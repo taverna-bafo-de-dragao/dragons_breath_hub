@@ -1,0 +1,32 @@
+// GERADO por scripts/hipoteticos-content.mjs a partir da tabela "Mapa do Bostil" do livro. Não edite à mão.
+// [região, território ("SP São Paulo"), adjacentes ("RJ, MG" ou "Nenhum")]
+export default [
+  ["Norte","AC Acre","AM, RO"],
+  ["Norte","AM Amazonas","AC, RO, RR, PA, MT"],
+  ["Norte","AP Amapá","PA"],
+  ["Norte","PA Pará","AP, AM, RR, MT, TO, MA"],
+  ["Norte","RO Rondônia","AC, AM, MT"],
+  ["Norte","RR Roraima","AM, PA"],
+  ["Norte","TO Tocantins","PA, MA, PI, BA, GO, MT"],
+  ["Nordeste","AL Alagoas","PE, BA, SE"],
+  ["Nordeste","BA Bahia","SE, AL, PE, PI, TO, GO, MG, ES"],
+  ["Nordeste","CE Ceará","PI, PE, PB, RN"],
+  ["Nordeste","MA Maranhão","PA, TO, PI"],
+  ["Nordeste","PB Paraíba","RN, CE, PE"],
+  ["Nordeste","PE Pernambuco","PB, CE, PI, BA, AL"],
+  ["Nordeste","PI Piauí","MA, TO, BA, PE, CE"],
+  ["Nordeste","RN Rio Grande do Norte","CE, PB"],
+  ["Nordeste","SE Sergipe","AL, BA"],
+  ["Centro-Oeste","GO Goiás","MT, TO, BA, MG, MS, DF"],
+  ["Centro-Oeste","MS Mato Grosso do Sul","MT, GO, MG, SP, PR"],
+  ["Centro-Oeste","MT Mato Grosso","RO, AM, PA, TO, GO, MS"],
+  ["Distrito Federal","DF Distrito Federal","GO, MG"],
+  ["Sudeste","ES Espírito Santo","BA, MG, RJ"],
+  ["Sudeste","MG Minas Gerais","BA, ES, RJ, SP, MS, GO, DF"],
+  ["Sudeste","RJ Rio de Janeiro","ES, MG, SP"],
+  ["Sudeste","SP São Paulo","RJ, MG, MS, PR"],
+  ["Sul","PR Paraná","SP, MS, SC"],
+  ["Sul","RS Rio Grande do Sul","SC"],
+  ["Sul","SC Santa Catarina","PR, RS"],
+  ["Exterior","Exterior","Nenhum"]
+]

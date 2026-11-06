@@ -1,0 +1,48 @@
+import { createApp } from 'vue'
+import { createRouter, createWebHashHistory } from 'vue-router'
+import App from './App.vue'
+import HubView from './hub/HubView.vue'
+import UniverseHome from './components/UniverseHome.vue'
+import ChapterView from './components/ChapterView.vue'
+import SheetHost from './components/SheetHost.vue'
+import BuilderHost from './components/BuilderHost.vue'
+import WikiHost from './games/WikiHost.vue'
+import './styles/main.css'
+import './styles/sheet.css'
+import './styles/wizard.css'
+import './hub/hub.css'
+import universes from './universes/index.js'
+import { registerUniverses, getUniverse, active } from './core/universe.js'
+
+registerUniverses(universes)
+
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes: [
+    { path: '/', name: 'hub', component: HubView },
+    { path: '/jogos/:g/wiki/:sec?/:id?', name: 'jogo', component: WikiHost },
+    { path: '/jogos/:g', redirect: to => `/jogos/${to.params.g}/wiki` },
+    { path: '/:u', name: 'home', component: UniverseHome },
+    { path: '/:u/ficha/:id?', name: 'ficha', component: SheetHost },
+    { path: '/:u/construir/:id?', name: 'construir', component: BuilderHost },
+    { path: '/:u/:cap/:a?/:b?', name: 'cap', component: ChapterView }
+  ],
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    // a rolagem até a seção é feita pelo ChapterView depois de renderizar
+    if (to.params.cap && to.params.u === from.params.u && to.params.cap === from.params.cap && to.params.a === from.params.a) return false
+    return { top: 0 }
+  }
+})
+
+// Ativa o universo da rota. Links antigos, sem universo (#/regras/...), seguem para a Vanguarda.
+router.beforeEach(to => {
+  if (to.name === 'hub' || to.name === 'jogo') { active.id = null; return true }
+  const u = to.params.u
+  if (getUniverse(u)) { active.id = u; return true }
+  const legacy = getUniverse('vanguarda')
+  if (legacy && (u === 'ficha' || legacy.book.chapterById[u])) return { path: '/vanguarda' + to.fullPath }
+  return { name: 'hub' }
+})
+
+createApp(App).use(router).mount('#app')
