@@ -48,8 +48,8 @@
 
 /* miniatura de carta */
 .cbw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
-.cbw-tile { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--rar); color: var(--ink-2); text-decoration: none !important; transition: transform .15s, border-color .15s; }
-.cbw-tile:hover { transform: translateY(-3px); border-color: var(--rar); }
+.cbw-tile { display: flex; flex-direction: column; background: var(--panel); border: 2px solid var(--el); /* contorno na cor do elemento */ color: var(--ink-2); text-decoration: none !important; transition: transform .15s, border-color .15s; }
+.cbw-tile:hover { transform: translateY(-3px); box-shadow: 0 0 16px color-mix(in srgb, var(--el) 45%, transparent); }
 .cbw-tile-art { position: relative; display: grid; place-items: center; height: 120px; background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--el) 22%, transparent), transparent 72%), #0b0d11; }
 .cbw-tile-art > img:first-child { width: 88px; height: 88px; object-fit: contain; }
 .cbw-lvl { position: absolute; left: 8px; top: 8px; min-width: 26px; height: 26px; display: grid; place-items: center; padding: 0 6px; background: #000; color: #fff; border: 2px solid var(--cb); font: 22px/1 var(--font-display); }
@@ -94,6 +94,7 @@
 .cbw-box h3 img { width: 20px; height: 20px; }
 .cbw-entry { display: flex; gap: 12px; padding: 9px 0; border-top: 1px dashed var(--line); }
 .cbw-entry:first-of-type { border-top: 0; }
+.cbw-ico { flex: none; width: 32px; height: 32px; display: grid; place-items: center; background: #0b0d11; border: 1px solid var(--line-2); box-sizing: border-box; color: var(--ink-2); }
 .cbw-entry > img, .cbw-noicon { flex: none; width: 32px; height: 32px; padding: 4px; background: #0b0d11; border: 1px solid var(--line-2); box-sizing: border-box; }
 .cbw-entry b { font: 700 16px var(--font-ui); color: var(--ink); }
 .cbw-entry p { margin: 2px 0 0; font: 500 15px/1.4 var(--font-ui); color: var(--ink-2); }

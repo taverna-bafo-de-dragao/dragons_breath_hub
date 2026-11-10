@@ -102,8 +102,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app" :class="{ 'nav-open': store.nav.open, 'in-hub': inHub, 'nav-mini': store.navMini, 'in-game': route.name === 'jogo' || route.name === 'jogar' }">
-    <TopBar />
+  <div class="app" :class="{ 'nav-open': store.nav.open, 'in-hub': inHub, 'nav-mini': store.navMini, 'in-game': route.name === 'jogo' || route.name === 'jogar', 'full-game': route.name === 'jogar' }">
+    <!-- O jogo ocupa a tela inteira: sem a barra do topo nem a bandeja de dados -->
+    <TopBar v-if="route.name !== 'jogar'" />
     <div class="shell">
       <SideNav v-if="!inHub" />
       <main class="main" id="conteudo">
@@ -113,7 +114,7 @@ onBeforeUnmount(() => {
       </main>
     </div>
     <div class="scrim" v-if="store.nav.open" @click="store.nav.open = false"></div>
-    <DiceTray />
+    <DiceTray v-if="route.name !== 'jogar'" />
     <component v-if="U()?.powers?.drawer" :is="U().powers.drawer" />
     <SearchPalette v-if="!inHub" />
     <TipLayer />

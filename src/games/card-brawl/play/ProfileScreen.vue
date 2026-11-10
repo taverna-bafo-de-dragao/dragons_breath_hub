@@ -9,6 +9,7 @@ import { MAX_NAME_LENGTH } from '../engine/economy/progress'
 import { img, wiki } from '../data.js'
 import { useProgress } from './store'
 import ScreenHead from './ScreenHead.vue'
+import GameIcon from '../GameIcon.vue'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
 const progress = useProgress()
@@ -27,10 +28,6 @@ const skills = computed(() => {
 })
 const needsElement = computed(() => skills.value.some(x => x.equipped && x.s.needs_element))
 const elements = Object.entries(ELEMENT_LABELS).map(([v, label]) => ({ v: Number(v), label })).filter(e => e.v !== Element.NONE)
-const elementIcon = (label: string): string => {
-  const g = (wiki.glossary as any)?.elements?.find((x: any) => x.name === label)
-  return g?.icon ? img(g.icon) : ''
-}
 const saveName = () => { progress.rename(name.value); name.value = progress.displayName }
 const toggle = (id: string) => progress.equipSkill(progress.equippedSkill === id ? '' : id)
 </script>
@@ -73,7 +70,7 @@ const toggle = (id: string) => progress.equipSkill(progress.equippedSkill === id
     <div v-if="needsElement" class="pf-elements">
       <span>Elemento do foco:</span>
       <button v-for="e in elements" :key="e.v" class="sp-chip" :class="{ on: progress.focusElement === e.v }" @click="progress.setFocusElement(e.v)">
-        <img v-if="elementIcon(e.label)" :src="elementIcon(e.label)" alt="" />{{ e.label }}
+        <GameIcon :name="e.label" :size="14" />{{ e.label }}
       </button>
     </div>
   </div>

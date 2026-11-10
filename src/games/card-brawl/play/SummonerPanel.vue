@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { Heart, Sparkles, Layers, Hand, Skull } from 'lucide-vue-next'
 import { ELEMENT_LABELS, Element } from '../engine/enums'
 import { img, wiki } from '../data.js'
+import GameIcon from '../GameIcon.vue'
 import type { MatchController } from './controller'
 
 const props = defineProps<{ ctl: MatchController; seat: number }>()
@@ -23,10 +24,6 @@ const view = computed(() => {
   }
 })
 const mine = computed(() => props.seat === props.ctl.human)
-const elementIcon = (e: number) => {
-  const g = (wiki.glossary as any)?.elements?.find((x: any) => x.name === ELEMENT_LABELS[e])
-  return g?.icon ? img(g.icon) : ''
-}
 const cardName = (id: string) => props.ctl.card(id)?.display_name ?? id
 const required = (id: string) => (props.ctl.card(id) as any)?.required_count ?? 0
 </script>
@@ -49,7 +46,7 @@ const required = (id: string) => (props.ctl.card(id) as any)?.required_count ?? 
       <span title="Cemitério"><Skull :size="15" /> {{ view.grave }}</span>
     </div>
     <div v-if="view.energy.length" class="sp-energy" title="Energia Elemental (criaturas em campo por elemento)">
-      <span v-for="x in view.energy" :key="x.e" class="sp-chip"><img v-if="elementIcon(x.e)" :src="elementIcon(x.e)" alt="" />{{ ELEMENT_LABELS[x.e] }} {{ x.n }}</span>
+      <span v-for="x in view.energy" :key="x.e" class="sp-chip"><GameIcon :name="ELEMENT_LABELS[x.e]" :size="14" />{{ ELEMENT_LABELS[x.e] }} {{ x.n }}</span>
     </div>
     <div v-if="view.scenarios.length || view.quests.length" class="sp-energy">
       <span v-for="s in view.scenarios" :key="'s' + s.id" class="sp-chip sp-scen" title="Cenário">{{ cardName(s.id) }}<small v-if="s.left >= 0"> · {{ s.left }}t</small></span>

@@ -12,6 +12,7 @@ import type { CreatureInstance } from '../engine/creature'
 import type { CardData, Cell } from '../engine/types'
 
 import { CARDS, STARTER_DECK, type MatchSetup } from './setup'
+import type { HoverTip } from './BoardScene'
 import { OpponentClient } from './opponentClient'
 import { evaluateScore, type MatchScore } from '../engine/economy/score'
 import { settleMatch, type MatchRewards } from '../engine/economy/rewards'
@@ -88,6 +89,8 @@ export class MatchController {
     busy: false,
     /** Carta em destaque na tela (Splash Art), por um instante. */
     entrance: null as { cardId: string; splash: string; key: number } | null,
+    /** Criatura sob o cursor, em px da tela (a ficha de atributos aparece ali). */
+    hoverTip: null as HoverTip | null,
   })
   log = reactive<LogEntry[]>([])
   /** Eventos novos para o tabuleiro animar (dano, morte...). */
@@ -240,7 +243,13 @@ export class MatchController {
 
   // --- seleção ------------------------------------------------------------------------
 
+  /** A câmera mostra o tabuleiro inteiro enquanto uma carta é jogada ou um efeito pede alvo. */
+  wantsWideView(): boolean {
+    return ['summon', 'spell', 'attach', 'play', 'choose'].includes(this.ui.mode)
+  }
+
   clearSelection(): void {
+    this.ui.inspect = null
     this.ui.handIndex = -1
     this.ui.creatureId = 0
     this.ui.payWithHp = false
@@ -269,9 +278,9 @@ export class MatchController {
     const id = this.me().hand[index]
     const card = id ? this.card(id) : null
     if (!card) return
-    this.ui.inspect = { kind: 'card', id: card.id }
     if (this.ui.handIndex === index) { this.clearSelection(); return }
     this.clearSelection()
+    this.ui.inspect = { kind: 'card', id: card.id }
     if (!this.isMyTurn()) return
     this.ui.handIndex = index
     switch (cardType(card)) {
@@ -359,13 +368,16 @@ export class MatchController {
     }
     // escolher uma criatura (ou só inspecionar)
     if (occupant) {
-      this.ui.inspect = { kind: 'creature', id: occupant.instanceId }
       if (occupant.ownerIndex === this.human && this.isMyTurn()) {
+        this.ui.inspect = { kind: 'creature', id: occupant.instanceId }
         this.ui.handIndex = -1
         this.ui.mode = 'creature'
         this.ui.creatureId = occupant.instanceId
         return
       }
+      this.clearSelection()
+      this.ui.inspect = { kind: 'creature', id: occupant.instanceId }
+      return
     }
     this.clearSelection()
   }

@@ -12,6 +12,7 @@ import { PROFILES, cardPool } from '../engine/ai/personality'
 import { CARDS } from './setup'
 import { wiki, img } from '../data.js'
 import SpriteAnim from '../SpriteAnim.vue'
+import GameIcon from '../GameIcon.vue'
 
 const emit = defineEmits<{ (e: 'pick', id: string | null): void; (e: 'exit'): void; (e: 'decks'): void }>()
 
@@ -26,10 +27,6 @@ const ARCHETYPES: Record<string, string> = {
   swarm: 'Enche o tabuleiro de criaturas e se espalha.',
 }
 
-const elementIcon = (label: string): string => {
-  const g = (wiki.glossary as any)?.elements?.find((x: any) => x.name === label)
-  return g?.icon ? img(g.icon) : ''
-}
 
 const roster = computed(() => PROFILES.map(p => {
   const pool = cardPool(p, CARDS)
@@ -42,7 +39,7 @@ const roster = computed(() => PROFILES.map(p => {
     name: p.display_name,
     archetype: p.personality.display_name,
     blurb: ARCHETYPES[p.personality.id] ?? '',
-    collections: p.collections.map(c => ({ label: COLLECTION_LABELS[c] ?? '?', icon: elementIcon(COLLECTION_LABELS[c] ?? '') })),
+    collections: p.collections.map(c => ({ label: COLLECTION_LABELS[c] ?? '?' })),
     creatures: creatures.length,
     spells: pool.filter(c => cardType(c) === CardType.SPELL).length,
     others: pool.length - creatures.length,
@@ -93,7 +90,7 @@ const fit = (s: { w: number; h: number }) => Math.max(1, Math.floor(64 / Math.ma
             <b class="op-name">{{ p.name }}</b>
             <span class="op-blurb">{{ p.blurb }}</span>
             <span class="op-cols">
-              <span v-for="c in p.collections" :key="c.label" class="sp-chip"><img v-if="c.icon" :src="c.icon" alt="" />{{ c.label }}</span>
+              <span v-for="c in p.collections" :key="c.label" class="sp-chip"><GameIcon :name="c.label" :size="14" />{{ c.label }}</span>
             </span>
             <span class="op-pool">{{ p.creatures }} criaturas · {{ p.others }} outras cartas</span>
           </div>

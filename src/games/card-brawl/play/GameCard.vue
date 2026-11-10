@@ -3,11 +3,12 @@
 // elemento, linha de tipo, efeitos e atributos; a borda de cima tem a cor da raridade.
 import { computed } from 'vue'
 import { CARD_TYPE_LABELS, CREATURE_CLASS_LABELS, CREATURE_TYPE_LABELS, ELEMENT_LABELS, RARITY_LABELS } from '../engine/enums'
-import { cardElement, headerCost, isCreature, isEquipment, isSpell, cardType, printedClassEffects } from '../engine/cards'
+import { cardElement, elementAffinity, headerCost, isCreature, isEquipment, isSpell, cardType, printedClassEffects } from '../engine/cards'
 import { classEffectLabel } from '../engine/classEffects'
 import { describeDefinition, describeEffect } from '../engine/effects'
 import { RARITY_COLORS, ELEMENT_COLORS, img, wiki } from '../data.js'
 import SpriteAnim from '../SpriteAnim.vue'
+import GameIcon from '../GameIcon.vue'
 import { CARDS } from './setup'
 import { settings } from './store'
 
@@ -20,7 +21,8 @@ const look = computed(() => (wiki.byId as Record<string, any>)[props.id] ?? null
 /** Splash Art de fundo, se a opção pede e a carta tem uma. */
 const splash = computed(() => settings.cardArt !== 'sprite' && !!look.value?.splash)
 const rarity = computed(() => (card.value ? RARITY_LABELS[card.value.rarity] : ''))
-const element = computed(() => (card.value ? ELEMENT_LABELS[cardElement(card.value)] : ''))
+// elemento da carta (criatura, magia, cenário ou equipamento elemental); sem elemento = Neutro
+const element = computed(() => (card.value ? ELEMENT_LABELS[elementAffinity(card.value) ?? cardElement(card.value)] : ''))
 const isSpellCard = computed(() => isSpell(card.value))
 const typeLine = computed(() => {
   const c = card.value
@@ -28,6 +30,8 @@ const typeLine = computed(() => {
   if (isCreature(c)) return `${CREATURE_CLASS_LABELS[c.creature_class]} · ${CREATURE_TYPE_LABELS[c.creature_type]}`
   return CARD_TYPE_LABELS[cardType(c)]
 })
+/** Ícone da linha de tipo: a classe, para criaturas; o tipo, para as outras cartas. */
+const kindName = computed(() => { const c = card.value; return !c ? '' : isCreature(c) ? CREATURE_CLASS_LABELS[c.creature_class] : CARD_TYPE_LABELS[cardType(c)] })
 const lookup = (id: string) => CARDS.get(id)
 const text = computed(() => {
   const c = card.value
@@ -53,7 +57,7 @@ const text = computed(() => {
     <header class="gc-head">
       <span class="gc-cost" :class="{ energy: isSpellCard }" :title="isSpellCard ? 'Energia Elemental' : 'Nível (EXP)'">{{ headerCost(card) }}</span>
       <b class="gc-name">{{ card.display_name }}</b>
-      <img v-if="look?.elementIcon" class="gc-el" :src="img(look.elementIcon)" :alt="element" :title="element" />
+      <GameIcon class="gc-el" :name="element" :size="16" :title="element" />
     </header>
     <div class="gc-art" :class="{ 'has-splash': splash }" :style="splash ? { backgroundImage: `url(&quot;${img(look.splash)}&quot;)` } : undefined">
       <template v-if="settings.cardArt !== 'splash' || !splash">
@@ -62,7 +66,7 @@ const text = computed(() => {
       </template>
     </div>
     <div class="gc-type">
-      <img v-if="look?.kindIcon" :src="img(look.kindIcon)" alt="" />{{ typeLine }}
+      <GameIcon :name="kindName" :size="12" />{{ typeLine }}
     </div>
     <p class="gc-text">{{ text }}</p>
     <footer class="gc-foot">

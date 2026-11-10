@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import { img, RARITY_COLORS, ELEMENT_COLORS, sectionCards, sectionInfo, sectionOf } from './data.js'
 import SpriteAnim from './SpriteAnim.vue'
+import GameIcon from './GameIcon.vue'
 
 const props = defineProps({ card: Object, base: String })
 const sec = computed(() => sectionOf(props.card))
@@ -59,8 +60,8 @@ const printedEntries = computed(() => props.card.entries.filter(e => !props.card
         <div class="cbw-badges">
           <span class="cbw-badge cbw-badge-lvl">{{ card.energyCost !== undefined ? 'Energia ' + card.energyCost : 'Nível ' + card.lvl }}</span>
           <span class="cbw-badge cbw-badge-rar">{{ card.rarity }}</span>
-          <span class="cbw-badge"><img v-if="card.elementIcon" :src="img(card.elementIcon)" alt="" />{{ card.element }}</span>
-          <span class="cbw-badge"><img v-if="card.kindIcon" :src="img(card.kindIcon)" alt="" />{{ card.creatureClass || card.typeLabel }}</span>
+          <span class="cbw-badge"><GameIcon :name="card.element" :size="18" />{{ card.element }}</span>
+          <span class="cbw-badge"><GameIcon :name="card.creatureClass || card.typeLabel" :size="18" />{{ card.creatureClass || card.typeLabel }}</span>
         </div>
         <div v-if="card.atk !== undefined" class="cbw-bigstats">
           <div><b>{{ card.atk }}</b>ATK</div>
@@ -79,7 +80,7 @@ const printedEntries = computed(() => props.card.entries.filter(e => !props.card
         <section v-if="classEntries.length" class="cbw-box">
           <h2>Efeitos de classe</h2>
           <div v-for="e in classEntries" :key="e.name" class="cbw-entry">
-            <img :src="img(e.icon)" alt="" />
+            <span class="cbw-ico"><GameIcon :name="e.name" :size="22" /></span>
             <div><b>{{ e.name }}</b><p v-for="l in lines(e.description)" :key="l">{{ l }}</p></div>
           </div>
         </section>
@@ -88,7 +89,7 @@ const printedEntries = computed(() => props.card.entries.filter(e => !props.card
           <h2>Efeito especial{{ card.effect?.continuous ? ' (contínuo)' : '' }}</h2>
           <p v-if="card.effect && card.effect.text !== card.effect.parts.join(', ')" class="cbw-effect-name">{{ card.effect.text }}</p>
           <div v-for="(e, i) in printedEntries" :key="i" class="cbw-entry">
-            <img :src="img(e.icon)" alt="" />
+            <span class="cbw-ico"><GameIcon :name="e.name" :size="22" /></span>
             <div><b v-if="e.name">{{ e.name }}</b><p v-for="l in lines(e.description)" :key="l">{{ l }}</p></div>
           </div>
         </section>

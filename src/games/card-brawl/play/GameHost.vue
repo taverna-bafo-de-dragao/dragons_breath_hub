@@ -20,6 +20,7 @@ import OptionsScreen from './OptionsScreen.vue'
 import CreditsScreen from './CreditsScreen.vue'
 import './play.css'
 import './meta.css'
+import './hud.css'
 
 const route = useRoute()
 const router = useRouter()
@@ -74,6 +75,6 @@ onBeforeUnmount(() => {
       <MatchView v-else :key="key" :ctl="ctl" @restart="rematch" @choose="endMatch" @exit="go('')" />
     </template>
     <component :is="SCREENS[screen]" v-else-if="SCREENS[screen]" @back="go('')" />
-    <MenuScreen v-else @go="go" @wiki="router.push('/jogos/card-brawl/wiki')" />
+    <MenuScreen v-else @go="go" @wiki="router.push('/jogos/card-brawl/wiki')" @hub="router.push('/')" />
   </div>
 </template>

@@ -2,6 +2,7 @@
 // Glossário de mecânicas, lido das mesmas tabelas que o jogo usa.
 import { computed } from 'vue'
 import { wiki, img } from './data.js'
+import GameIcon from './GameIcon.vue'
 const g = computed(() => wiki.glossary)
 const byClass = computed(() => {
   const m = {}
@@ -31,9 +32,9 @@ const lines = s => (s || '').split('\n').filter(Boolean)
       <p class="cbw-note">Cada criatura pertence a uma classe e carrega efeitos passivos dela.</p>
       <div class="cbw-classes">
         <div v-for="(list, cls) in byClass" :key="cls">
-          <h3><img v-if="classIcon(cls)" :src="img(classIcon(cls))" alt="" />{{ cls }}</h3>
+          <h3><GameIcon :name="cls" :size="20" />{{ cls }}</h3>
           <div v-for="e in list" :key="e.name" class="cbw-entry">
-            <img :src="img(e.icon)" alt="" />
+            <span class="cbw-ico"><GameIcon :name="e.name" :size="22" /></span>
             <div><b>{{ e.name }}</b><p>{{ e.description }}</p></div>
           </div>
         </div>
@@ -44,14 +45,14 @@ const lines = s => (s || '').split('\n').filter(Boolean)
       <section class="cbw-box">
         <h2>Ativadores</h2>
         <div v-for="e in g.triggers" :key="e.name" class="cbw-entry">
-          <img v-if="e.icon" :src="img(e.icon)" alt="" /><span v-else class="cbw-noicon"></span>
+          <span class="cbw-ico"><GameIcon :name="e.name" :size="22" /></span>
           <div><b>{{ e.name }}</b><p>{{ e.description }}</p></div>
         </div>
       </section>
       <section class="cbw-box">
         <h2>Formas de alvo</h2>
         <div v-for="e in g.shapes" :key="e.name" class="cbw-entry">
-          <img v-if="e.icon" :src="img(e.icon)" alt="" /><span v-else class="cbw-noicon"></span>
+          <span class="cbw-ico"><GameIcon :name="e.name" :size="22" /></span>
           <div><b>{{ e.name }}</b><p v-for="l in lines(e.description)" :key="l">{{ l }}</p></div>
         </div>
       </section>
@@ -61,7 +62,7 @@ const lines = s => (s || '').split('\n').filter(Boolean)
       <h2>Condições</h2>
       <div class="cbw-grid2">
         <div v-for="e in g.statuses" :key="e.name" class="cbw-entry">
-          <img v-if="e.icon" :src="img(e.icon)" alt="" /><span v-else class="cbw-noicon"></span>
+          <span class="cbw-ico"><GameIcon :name="e.name" :size="22" /></span>
           <div><b>{{ e.name }}</b><p>{{ e.description }}</p></div>
         </div>
       </div>
@@ -70,7 +71,7 @@ const lines = s => (s || '').split('\n').filter(Boolean)
     <section class="cbw-box">
       <h2>Elementos</h2>
       <div class="cbw-chips">
-        <span v-for="e in g.elements" :key="e.name" class="cbw-badge"><img v-if="e.icon" :src="img(e.icon)" alt="" />{{ e.name }}</span>
+        <span v-for="e in g.elements" :key="e.name" class="cbw-badge"><GameIcon :name="e.name" :size="18" />{{ e.name }}</span>
       </div>
       <h2 style="margin-top:18px">Raridades</h2>
       <div class="cbw-chips"><span v-for="r in g.rarities" :key="r" class="cbw-badge">{{ r }}</span></div>

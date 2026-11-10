@@ -1,0 +1,111 @@
+/* ---------- Card Brawl Tactics: HUD flutuante sobre o tabuleiro em tela cheia ---------- */
+.cbm { --peek: 52%; --edge: 12px; --side: 300px; --actions: 190px; }
+.cbm > :not(.cbm-board) { position: absolute; z-index: 2; }
+
+/* canto: menu e tela cheia; dica no topo */
+.hud-corner { top: var(--edge); left: var(--edge); display: flex; gap: 6px; }
+.hud-icon { width: 36px; height: 36px; display: grid; place-items: center; background: rgba(11, 13, 17, .7); color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 4px; cursor: pointer; }
+.hud-icon:hover { color: var(--cb); border-color: var(--cb); }
+.hud-hint { top: var(--edge); left: 50%; transform: translateX(-50%); max-width: calc(100% - 2 * var(--side) - 60px); padding: 6px 14px; background: rgba(7, 8, 11, .72); border-radius: 4px; font: 600 15px var(--font-ui); letter-spacing: .4px; color: var(--ink-3); text-align: center; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-hint.mine { color: var(--cb); }
+
+/* direita: oponente no canto superior, registro logo abaixo */
+.hud-right { top: var(--edge); right: var(--edge); bottom: calc(var(--edge) + 190px); width: var(--side); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.hud-right > * { pointer-events: auto; }
+.hud-log { display: flex; flex-direction: column; gap: 4px; min-height: 0; align-items: flex-end; }
+.hud-log.open { flex: 1; align-items: stretch; }
+.hud-last { margin: 0; max-width: 100%; padding: 4px 10px; background: rgba(7, 8, 11, .7); border-radius: 3px; font: 500 13px var(--font-ui); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* esquerda: inspetor acima, você no canto inferior */
+.hud-left { left: var(--edge); top: calc(var(--edge) + 46px); bottom: var(--edge); width: var(--side); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.hud-left > * { pointer-events: auto; }
+.hud-ins { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; justify-content: flex-end; pointer-events: none; }
+.hud-ins > * { pointer-events: auto; }
+.hud-ins.open { align-items: stretch; justify-content: flex-start; }
+.hud-ins .ins { flex: 1; }
+.hud-me { display: flex; flex-direction: column; gap: 6px; }
+.hud-me .cbm-auto { padding: 2px 6px; background: rgba(7, 8, 11, .6); border-radius: 3px; align-self: flex-start; }
+
+/* abas que recolhem e abrem os painéis */
+.hud-tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; background: rgba(11, 13, 17, .8); color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 4px; cursor: pointer; font: 700 11px var(--font-ui); letter-spacing: 1.2px; text-transform: uppercase; }
+.hud-tab:hover { color: var(--cb); border-color: var(--cb); }
+.hud-log .hud-tab { align-self: flex-end; }
+.hud-log.open .hud-chev { transform: rotate(90deg); }
+.hud-chev { transition: transform .15s; }
+
+/* painéis de vida mais compactos */
+.cbm .sp { background: color-mix(in srgb, var(--panel) 92%, transparent); padding: 8px 10px; gap: 6px; }
+.cbm .sp-name { font-size: 20px; }
+.cbm .sp-hp b { font-size: 26px; }
+
+/* embaixo, no centro: ações, e baralho | mão | cemitério */
+.hud-bottom { left: calc(var(--side) + 2 * var(--edge)); right: calc(var(--actions) + 2 * var(--edge)); bottom: 0; display: flex; justify-content: center; pointer-events: none; }
+.hud-bottom > * { pointer-events: auto; }
+/* ações no canto inferior direito, fora do caminho da mão e da grade */
+.hud-actions { right: var(--edge); bottom: var(--edge); width: var(--actions); }
+.hud-actions .cbm-actions { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
+.hud-actions .cb-btn { justify-content: center; }
+.hud-tray { display: flex; align-items: flex-end; gap: 10px; max-width: 100%; }
+.hud-tray .cbm-hand { flex: 1; }
+.pile { position: relative; width: 74px; height: 104px; margin-bottom: 10px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding: 0 0 6px; border: 2px solid #000; border-radius: 6px; box-shadow: 3px 3px 0 #000; cursor: pointer; overflow: hidden; color: #fff; font: inherit; background: #10141b; }
+.pile:disabled { cursor: default; }
+.pile b { position: relative; font: 26px/1 var(--font-display); text-shadow: 2px 2px 0 #000; }
+.pile small { position: relative; font: 700 9px var(--font-ui); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
+.pile-back { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #121a0c 0 8px, #0b0d11 8px 16px); border-top: 3px solid var(--cb); }
+.pile.deck.due { box-shadow: 3px 3px 0 #000, 0 0 0 2px var(--cb), 0 0 18px rgba(139, 224, 78, .45); animation: pile-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pile-pulse { to { transform: translateY(-4px); } }
+.pile-face { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 30px; color: #6b7280; background: linear-gradient(160deg, #1b1414, #0b0d11); border-top: 3px solid #6b7280; }
+.pile-wrap { position: relative; flex: none; }
+.grave-list { position: absolute; right: 0; bottom: calc(100% + 4px); width: 220px; max-height: 280px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; background: var(--panel); border: 1px solid var(--line-2); border-radius: 4px; box-shadow: 4px 4px 0 #000; }
+.grave-list button { width: 100%; text-align: left; padding: 4px 6px; background: none; border: 0; color: var(--ink-2); font: 500 13px var(--font-ui); cursor: pointer; border-radius: 3px; }
+.grave-list button:hover { background: #0b0d11; color: var(--ink); }
+
+/* ficha da criatura sob o cursor */
+.tip { pointer-events: none; z-index: 4 !important; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 8px; background: rgba(7, 8, 11, .9); border: 1px solid var(--line-2); border-top: 2px solid var(--cb); border-radius: 4px; box-shadow: 3px 3px 0 #000; white-space: nowrap; }
+.tip.theirs { border-top-color: var(--foe); }
+.tip-name { font: 700 14px var(--font-ui); color: var(--ink); letter-spacing: .3px; }
+.tip-stats { display: flex; gap: 10px; font: 24px/1 var(--font-display); color: var(--ink); }
+.tip-stats small { font: 700 10px var(--font-ui); letter-spacing: 1px; color: var(--ink-3); margin-right: 3px; }
+.tip-stats .atk { color: #ffb4a8; }
+.tip-stats .def { color: #b9e2ff; }
+.tip-stats .def.hurt { color: #f2c230; }
+.tip-stats i { font-style: normal; font-size: 13px; color: var(--ink-3); }
+
+/* avisos e entrada de carta por cima de tudo */
+.cbm .cbm-toast { bottom: 150px; z-index: 5; }
+.cbm .cbm-entrance { inset: 0; border-radius: 0; z-index: 6; }
+.cbm .cbm-end { z-index: 7; }
+
+/* telas médias: painéis mais estreitos */
+@media (max-width: 1200px) {
+  .cbm { --side: 240px; --actions: 170px; }
+  .hud-hint { font-size: 13px; }
+}
+/* celular: painéis empilhados em cima, mão rolando embaixo, inspetor e registro só quando abertos */
+@media (max-width: 760px) {
+  .cbm { --side: 46vw; --edge: 6px; --peek: 58%; }
+  .hud-hint { top: auto; bottom: 160px; max-width: 92vw; font-size: 12px; }
+  .hud-corner { top: auto; bottom: 6px; left: 6px; flex-direction: column; }
+  .hud-left { top: var(--edge); bottom: auto; }
+  .hud-left .hud-ins { order: 2; flex: none; }
+  .hud-left .hud-ins.open { position: fixed; inset: 60px 6px 140px; z-index: 6; }
+  .hud-me { order: 1; }
+  .hud-me .cbm-auto { display: none; }
+  .hud-right { bottom: auto; }
+  .hud-log.open { position: fixed; inset: 60px 6px 140px; width: auto; z-index: 6; }
+  .cbm .sp { padding: 5px 7px; gap: 3px; }
+  .cbm .sp-name { font-size: 15px; }
+  .cbm .sp-hp b { font-size: 20px; }
+  .cbm .sp-row { gap: 6px; font-size: 11px; }
+  .cbm .sp-energy { display: none; }
+  .hud-bottom { left: 50px; right: 0; }
+  .hud-actions { width: auto; bottom: 120px; }
+  .hud-actions .cbm-actions { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
+  .hud-tray { width: 100%; }
+  .hud-tray .cbm-hand { overflow-x: auto; justify-content: flex-start; }
+  .pile { width: 48px; height: 70px; }
+  .pile b { font-size: 18px; }
+  .pile small { display: none; }
+  .hud-actions .cb-btn { height: 30px; padding: 0 8px; font-size: 11px; }
+  .hud-actions kbd { display: none; }
+}

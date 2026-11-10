@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // Menu principal do jogo (main_menu.gd): os três mascotes, o resumo do jogador e as telas.
 import { computed } from 'vue'
-import { Swords, Layers, LibraryBig, Store, UserRound, Settings2, BookOpen, Info } from 'lucide-vue-next'
+import { Swords, Layers, LibraryBig, Store, UserRound, Settings2, BookOpen, Info, LayoutGrid } from 'lucide-vue-next'
 import { wiki } from '../data.js'
 import SpriteAnim from '../SpriteAnim.vue'
 import { CARDS } from './setup'
 import { useProgress } from './store'
 
-const emit = defineEmits<{ (e: 'go', screen: string): void; (e: 'wiki'): void }>()
+const emit = defineEmits<{ (e: 'go', screen: string): void; (e: 'wiki'): void; (e: 'hub'): void }>()
 const progress = useProgress()
 
 const MASCOTS = ['halfling_bard', 'goblin_occultist', 'lizardfolk_gladiator']
@@ -29,6 +29,7 @@ const ITEMS = [
 
 <template>
   <div class="mm">
+    <button class="cb-btn ghost mm-hub" title="Voltar ao Hub" @click="emit('hub')"><LayoutGrid :size="16" /> Hub</button>
     <div class="mm-hero">
       <div class="mm-mascots">
         <SpriteAnim v-for="(s, i) in mascots" :key="i" :sprite="s" :scale="6" :fps="5" />

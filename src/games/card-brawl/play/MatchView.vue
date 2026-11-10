@@ -1,18 +1,21 @@
 <script setup lang="ts">
-// Tela da partida: invocadores à esquerda, tabuleiro no centro, inspetor e registro à direita,
-// mão embaixo. Atalhos: D compra, Espaço passa a vez, Esc cancela.
+// Tela da partida: o tabuleiro ocupa a tela inteira e tudo o mais flutua por cima dele.
+//   canto superior direito: oponente, e abaixo o registro de batalha (recolhível)
+//   canto inferior esquerdo: você, e acima o inspetor (recolhível)
+//   embaixo, no centro: baralho | mão | cemitério, com as ações acima
+// Atalhos: D compra, Espaço passa a vez, Esc cancela.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Layers, SkipForward, X, Trash2, Play, Droplet, ZoomIn, ZoomOut, Maximize2 } from 'lucide-vue-next'
+import { SkipForward, X, Trash2, Play, Droplet, Home, Maximize, Minimize, ScrollText, PanelLeftClose, PanelLeftOpen, ChevronRight, Skull } from 'lucide-vue-next'
 import { playMusic } from './audio'
 import { CardType, ClassEffect } from '../engine/enums'
 import { cardType, isCreature, printedClassEffects } from '../engine/cards'
 import { BoardScene, type SpriteInfo } from './BoardScene'
-import { wiki } from '../data.js'
-import { img } from '../data.js'
+import { img, wiki } from '../data.js'
 import GameCard from './GameCard.vue'
 import SummonerPanel from './SummonerPanel.vue'
 import Inspector from './Inspector.vue'
 import ResultPanel from './ResultPanel.vue'
+import TokenTip from './TokenTip.vue'
 import { settings } from './store'
 import type { MatchController } from './controller'
 
@@ -33,11 +36,13 @@ onMounted(async () => {
   scene = new BoardScene(host.value!, ctl, spriteFor)
   await scene.init()
   window.addEventListener('keydown', onKey)
+  document.addEventListener('fullscreenchange', onFullscreen)
   playMusic('match')
 })
 onBeforeUnmount(() => {
   playMusic('menu')
   window.removeEventListener('keydown', onKey)
+  document.removeEventListener('fullscreenchange', onFullscreen)
   scene?.destroy()
 })
 watch(() => [ctl.version.value, ctl.ui.mode, ctl.ui.creatureId, ctl.ui.handIndex], () => scene?.sync())
@@ -49,11 +54,37 @@ function onKey(e: KeyboardEvent): void {
   if (e.key === ' ') { e.preventDefault(); ctl.endTurn() }
 }
 
+// --- tela cheia do navegador ---
+const fullscreen = ref(!!document.fullscreenElement)
+const onFullscreen = () => { fullscreen.value = !!document.fullscreenElement }
+function toggleFullscreen(): void {
+  if (document.fullscreenElement) void document.exitFullscreen()
+  else void document.documentElement.requestFullscreen?.().catch(() => {})
+}
+
+// --- mão, baralho e cemitério ---
 const hand = computed(() => {
   void ctl.version.value
   return ctl.me().hand.map((id, i) => ({ id, i, playable: !!ctl.card(id) && ctl.canPlay(ctl.card(id)!) }))
 })
-const oppHand = computed(() => { void ctl.version.value; return ctl.them().hand.length })
+const deckCount = computed(() => { void ctl.version.value; return ctl.me().deck.length })
+const grave = computed(() => { void ctl.version.value; return [...ctl.me().graveyard].reverse() })
+const graveOpen = ref(false)
+// cartas da mão se sobrepõem quando não cabem lado a lado
+const handEl = ref<HTMLElement | null>(null)
+const handWidth = ref(0)
+let handObserver: ResizeObserver | null = null
+const CARD_W = 136
+const overlap = computed(() => {
+  const n = hand.value.length
+  if (n < 2 || !handWidth.value) return 6
+  return Math.min(6, Math.floor((handWidth.value - n * CARD_W) / (n - 1)))
+})
+onMounted(() => {
+  handObserver = new ResizeObserver(() => { handWidth.value = handEl.value?.clientWidth ?? 0 })
+  if (handEl.value) handObserver.observe(handEl.value)
+})
+onBeforeUnmount(() => handObserver?.disconnect())
 const myTurn = computed(() => { void ctl.version.value; return ctl.isMyTurn() })
 const mustDraw = computed(() => { void ctl.version.value; return myTurn.value && !ctl.me().hasDrawnThisTurn && ctl.me().deck.length > 0 })
 const mustDiscard = computed(() => { void ctl.version.value; return myTurn.value && ctl.me().excessCards() > 0 })
@@ -72,7 +103,7 @@ const hint = computed(() => {
     case 'play': return 'Clique em Jogar para pôr a carta em jogo.'
     case 'creature': return 'Azul: mover · Vermelho: atacar.'
   }
-  if (mustDraw.value) return 'Compre uma carta para começar o turno (D).'
+  if (mustDraw.value) return 'Compre uma carta para começar o turno (D ou clique no baralho).'
   if (mustDiscard.value) return 'Mão cheia: escolha uma carta e descarte.'
   return 'Jogue cartas, mova e ataque. Espaço passa a vez.'
 })
@@ -81,64 +112,121 @@ const playLabel = computed(() => {
   if (!c) return ''
   return cardType(c) === CardType.SCENARIO ? 'Pôr cenário' : cardType(c) === CardType.QUEST ? 'Aceitar missão' : ''
 })
+
+// no celular os painéis cobrem o tabuleiro: abrem só quando o jogador toca na aba
+const narrowQuery = window.matchMedia('(max-width: 760px)')
+const narrow = ref(narrowQuery.matches)
+const onNarrow = () => { narrow.value = narrowQuery.matches }
+narrowQuery.addEventListener('change', onNarrow)
+onBeforeUnmount(() => narrowQuery.removeEventListener('change', onNarrow))
+
+// --- inspetor: abre com uma criatura inspecionada ou uma carta escolhida; o jogador força ---
+type Panel = 'auto' | 'open' | 'closed'
+const insMode = ref<Panel>('auto')
+const insContent = computed(() => !!ctl.ui.inspect)
+const insVisible = computed(() => insMode.value === 'open' || (insMode.value === 'auto' && insContent.value && !narrow.value))
+watch(() => ctl.ui.inspect, (now, before) => {
+  // algo novo para ver reabre um inspetor fechado à mão
+  if (now && (!before || JSON.stringify(now) !== JSON.stringify(before)) && insMode.value === 'closed') insMode.value = 'auto'
+})
+const toggleIns = () => { insMode.value = insVisible.value ? 'closed' : 'open' }
+
+// --- registro: abre sozinho quando chega algo novo e recolhe depois; o jogador força ---
+const logMode = ref<Panel>('auto')
+const logPeek = ref(false)
+let peekTimer: ReturnType<typeof setTimeout> | null = null
+watch(() => ctl.log.length && ctl.log[0]?.id, () => {
+  logPeek.value = true
+  if (peekTimer) clearTimeout(peekTimer)
+  peekTimer = setTimeout(() => { logPeek.value = false }, 3500)
+})
+const logVisible = computed(() => logMode.value === 'open' || (logMode.value === 'auto' && logPeek.value && !narrow.value))
+const toggleLog = () => { logMode.value = logVisible.value ? 'closed' : 'open' }
+const lastLine = computed(() => ctl.log[0]?.text ?? '')
 </script>
 
 <template>
   <div class="cbm">
-    <div class="cbm-left">
+    <div ref="host" class="cbm-board"></div>
+
+    <!-- topo: navegação e dica -->
+    <div class="hud-corner">
+      <button class="hud-icon" title="Sair para o menu" @click="emit('exit')"><Home :size="18" /></button>
+      <button class="hud-icon" :title="fullscreen ? 'Sair da tela cheia' : 'Tela cheia'" @click="toggleFullscreen">
+        <Minimize v-if="fullscreen" :size="18" /><Maximize v-else :size="18" />
+      </button>
+    </div>
+    <div class="hud-hint" :class="{ mine: myTurn }">{{ hint }}</div>
+
+    <!-- oponente e registro (direita) -->
+    <div class="hud-right">
       <SummonerPanel :ctl="ctl" :seat="ctl.opponent" />
-      <div class="cbm-opp-hand" :title="`${oppHand} cartas na mão do oponente`">
-        <span v-for="n in oppHand" :key="n" class="cbm-back"></span>
+      <div class="hud-log" :class="{ open: logVisible }">
+        <button class="hud-tab" :title="logVisible ? 'Recolher o registro' : 'Abrir o registro'" @click="toggleLog">
+          <ScrollText :size="15" /><span>Registro</span><ChevronRight :size="15" class="hud-chev" />
+        </button>
+        <ol v-if="logVisible" class="cbm-log">
+          <li v-for="l in ctl.log" :key="l.id" :class="'log-' + l.kind">{{ l.text }}</li>
+        </ol>
+        <p v-else-if="lastLine" class="hud-last">{{ lastLine }}</p>
       </div>
-      <div class="cbm-spacer"></div>
-      <SummonerPanel :ctl="ctl" :seat="ctl.human" />
-      <label class="cbm-auto"><input type="checkbox" v-model="ctl.ui.autoDraw" @change="settings.autoDraw = ctl.ui.autoDraw" /> Comprar automaticamente</label>
     </div>
 
-    <div class="cbm-center">
-      <div class="cbm-hint" :class="{ mine: myTurn }">{{ hint }}</div>
-      <div class="cbm-board-wrap">
-        <div ref="host" class="cbm-board"></div>
-        <div class="cbm-zoom">
-          <button class="cb-btn ghost" title="Aproximar (roda do mouse ou pinça)" @click="scene?.setZoom(scene.zoom * 1.4)"><ZoomIn :size="16" /></button>
-          <button class="cb-btn ghost" title="Afastar" @click="scene?.setZoom(scene.zoom / 1.4)"><ZoomOut :size="16" /></button>
-          <button class="cb-btn ghost" title="Tabuleiro inteiro (duplo clique)" @click="scene?.resetCamera()"><Maximize2 :size="16" /></button>
-        </div>
-        <transition name="cbm-splash">
-          <div v-if="ctl.ui.entrance" :key="ctl.ui.entrance.key" class="cbm-entrance">
-            <img :src="img(ctl.ui.entrance.splash)" alt="" />
-            <b>{{ ctl.card(ctl.ui.entrance.cardId)?.display_name }}</b>
-          </div>
-        </transition>
+    <!-- inspetor e você (esquerda) -->
+    <div class="hud-left">
+      <div class="hud-ins" :class="{ open: insVisible }">
+        <button class="hud-tab" :title="insVisible ? 'Recolher o inspetor' : 'Abrir o inspetor'" @click="toggleIns">
+          <PanelLeftClose v-if="insVisible" :size="15" /><PanelLeftOpen v-else :size="15" /><span>Inspetor</span>
+        </button>
+        <Inspector v-if="insVisible" :ctl="ctl" />
       </div>
-      <transition name="cbm-fade"><div v-if="ctl.ui.toast" class="cbm-toast">{{ ctl.ui.toast }}</div></transition>
+      <div class="hud-me">
+        <SummonerPanel :ctl="ctl" :seat="ctl.human" />
+        <label class="cbm-auto"><input type="checkbox" v-model="ctl.ui.autoDraw" @change="settings.autoDraw = ctl.ui.autoDraw" /> Comprar automaticamente</label>
+      </div>
     </div>
 
-    <div class="cbm-right">
-      <Inspector :ctl="ctl" />
-      <ol class="cbm-log">
-        <li v-for="l in ctl.log" :key="l.id" :class="'log-' + l.kind">{{ l.text }}</li>
-      </ol>
-    </div>
-
-    <div class="cbm-bottom">
+    <!-- mão (centro, embaixo) -->
+    <div class="hud-actions">
       <div class="cbm-actions">
-        <button class="cb-btn" :disabled="!mustDraw" @click="ctl.draw()"><Layers :size="16" /> Comprar <kbd>D</kbd></button>
         <button class="cb-btn primary" :disabled="!myTurn || mustDraw" @click="ctl.endTurn()"><SkipForward :size="16" /> Passar a vez <kbd>Espaço</kbd></button>
         <template v-if="selected && myTurn">
           <button v-if="playLabel" class="cb-btn" @click="ctl.playSelected()"><Play :size="16" /> {{ playLabel }}</button>
-          <button v-if="canRitual" class="cb-btn" title="Paga o Nível com vida em vez de EXP" @click="ctl.ui.payWithHp = !ctl.ui.payWithHp" :class="{ on: ctl.ui.payWithHp }"><Droplet :size="16" /> {{ ctl.ui.payWithHp ? 'Pagando com vida' : 'Pagar com vida (Ritual)' }}</button>
+          <button v-if="canRitual" class="cb-btn" title="Paga o Nível com vida em vez de EXP" :class="{ on: ctl.ui.payWithHp }" @click="ctl.ui.payWithHp = !ctl.ui.payWithHp"><Droplet :size="16" /> {{ ctl.ui.payWithHp ? 'Pagando com vida' : 'Pagar com vida (Ritual)' }}</button>
           <button class="cb-btn" @click="ctl.discardSelected()"><Trash2 :size="16" /> Descartar</button>
-          <button class="cb-btn ghost" @click="ctl.clearSelection()"><X :size="16" /> Cancelar <kbd>Esc</kbd></button>
+          <button class="cb-btn" @click="ctl.clearSelection()"><X :size="16" /> Cancelar <kbd>Esc</kbd></button>
         </template>
       </div>
-      <div class="cbm-hand">
-        <button v-for="c in hand" :key="c.i + c.id" class="cbm-hand-card" :class="{ up: ctl.ui.handIndex === c.i }" @click="ctl.pickHand(c.i)">
-          <GameCard :id="c.id" :playable="c.playable" :selected="ctl.ui.handIndex === c.i" />
+    </div>
+    <div class="hud-bottom">
+      <div class="hud-tray">
+        <button class="pile deck" :class="{ due: mustDraw }" :disabled="!mustDraw" :title="mustDraw ? 'Comprar (D)' : 'Baralho'" @click="ctl.draw()">
+          <span class="pile-back"></span><b>{{ deckCount }}</b><small>Baralho</small>
         </button>
+        <div ref="handEl" class="cbm-hand" :style="{ '--overlap': overlap + 'px' }">
+          <button v-for="c in hand" :key="c.i + c.id" class="cbm-hand-card" :class="{ up: ctl.ui.handIndex === c.i }" @click="ctl.pickHand(c.i)">
+            <GameCard :id="c.id" :playable="c.playable" :selected="ctl.ui.handIndex === c.i" />
+          </button>
+        </div>
+        <div class="pile-wrap">
+          <button class="pile grave" :title="grave.length ? 'Ver o cemitério' : 'Cemitério vazio'" :disabled="!grave.length" @click="graveOpen = !graveOpen">
+            <span class="pile-face"><Skull :size="22" /></span><b>{{ grave.length }}</b><small>Cemitério</small>
+          </button>
+          <ul v-if="graveOpen && grave.length" class="grave-list">
+            <li v-for="(id, i) in grave" :key="i"><button @click="ctl.ui.inspect = { kind: 'card', id }">{{ ctl.card(id)?.display_name ?? id }}</button></li>
+          </ul>
+        </div>
       </div>
     </div>
 
+    <TokenTip :ctl="ctl" />
+    <transition name="cbm-fade"><div v-if="ctl.ui.toast" class="cbm-toast">{{ ctl.ui.toast }}</div></transition>
+    <transition name="cbm-splash">
+      <div v-if="ctl.ui.entrance" :key="ctl.ui.entrance.key" class="cbm-entrance">
+        <img :src="img(ctl.ui.entrance.splash)" alt="" />
+        <b>{{ ctl.card(ctl.ui.entrance.cardId)?.display_name }}</b>
+      </div>
+    </transition>
     <ResultPanel v-if="over" :ctl="ctl" @again="emit('restart')" @choose="emit('choose')" @exit="emit('exit')" />
   </div>
 </template>

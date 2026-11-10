@@ -10,6 +10,8 @@ import { RARITY_COLORS, img, wiki } from '../data.js'
 import { CARDS } from './setup'
 import { useProgress } from './store'
 import PackOpening from './PackOpening.vue'
+import GameIcon from '../GameIcon.vue'
+import { gameIcon } from '../icons'
 import ScreenHead from './ScreenHead.vue'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
@@ -18,10 +20,6 @@ const receipt = ref<Receipt | null>(null)
 const opened = ref<BoosterPack | null>(null)
 const notice = ref('')
 
-const elementIcon = (label: string): string => {
-  const g = (wiki.glossary as any)?.elements?.find((x: any) => x.name === label)
-  return g?.icon ? img(g.icon) : ''
-}
 
 const shelf = computed(() => {
   void progress.revision
@@ -31,7 +29,7 @@ const shelf = computed(() => {
     return {
       pack: p,
       label: COLLECTION_LABELS[p.collection],
-      icon: elementIcon(COLLECTION_LABELS[p.collection] ?? ''),
+      icon: !!gameIcon(COLLECTION_LABELS[p.collection]),
       size: [...buckets.values()].reduce((a, b) => a + b.length, 0),
       rarities: [...buckets.keys()].sort((a, b) => a - b).map(r => ({ r, n: buckets.get(r)!.length, label: RARITY_LABELS[r], color: (RARITY_COLORS as any)[RARITY_LABELS[r]] })),
       locked: reason === 'locked',
@@ -60,7 +58,7 @@ function buy(p: BoosterPack): void {
       <li v-for="s in shelf" :key="s.pack.id">
         <article class="shop-pack" :class="{ locked: s.locked }">
           <div class="shop-face">
-            <img v-if="s.icon" :src="s.icon" alt="" />
+            <GameIcon v-if="s.icon" :name="s.label" :size="38" />
             <PackageOpen v-else :size="40" />
             <span class="shop-n">{{ s.pack.card_count }} cartas</span>
           </div>
