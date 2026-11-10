@@ -32,6 +32,10 @@ watch(() => active.id, id => {
   store.power = null; store.search.open = false
 }, { immediate: true })
 
+// Hub e Wiki dos jogos não têm universo ativo, então o watch acima não dispara entre eles:
+// ao voltar para o Hub, a aba ficava com o título da última carta aberta.
+watch(() => route.name, name => { if (name === 'hub') document.title = 'HUB · Universos de RPG' })
+
 watch(() => route.fullPath, () => { store.nav.open = false; store.tip = null })
 watch(() => route.path, () => { if (!route.query.p) store.power = null })
 
