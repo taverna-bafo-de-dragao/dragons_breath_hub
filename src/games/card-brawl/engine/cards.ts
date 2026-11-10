@@ -73,14 +73,48 @@ export function elementAffinity(card: CardData): number | null {
 /** Coleção de classe de cada classe de criatura (Marcial, Especialista, Conjurador, Guardião). */
 export const COLLECTION_BY_CLASS: Record<number, number> = { 0: Collection.MARTIAL, 1: Collection.SPECIALIST, 2: Collection.CONJURER, 3: Collection.GUARDIAN }
 
+/** Coleção básica de cada tipo de carta (a "coleção do tipo" do Godot). */
+export const BASIC_COLLECTION: Record<number, number> = {
+  [CardType.CREATURE]: Collection.CREATURE, [CardType.EQUIPMENT]: Collection.EQUIPMENT, [CardType.SPELL]: Collection.SPELLS,
+  [CardType.SCENARIO]: Collection.SCENARIO, [CardType.ABILITY]: Collection.SKILLS, [CardType.QUEST]: Collection.QUEST,
+}
+/** Facções pelo nome da carta (missões de facção incluídas), como pedem os testes do Godot. */
+const FACTION_BY_NAME: [string, number][] = [['halfling', Collection.HALFLINGS], ['goblin', Collection.GOBLINS], ['lizardfolk', Collection.LIZARDFOLK]]
+const FACTION_EXTRA: Record<string, number> = { quest_the_hunt: Collection.LIZARDFOLK }
+
+/** Classe que a carta serve: a da criatura, a que a habilidade ensina, a exigida pelo equipamento. */
+export function classAffinity(card: CardData): number | null {
+  if (isCreature(card)) return card.creature_class
+  if (isAbility(card)) return card.target_class
+  if (isEquipment(card) && card.restrict_to_class) return card.required_class
+  return null
+}
+
+const MEMBERSHIP = new WeakMap<CardData, Set<number>>()
+
+/**
+ * Todas as coleções da carta. Correção de dados (RULE_CHANGES #11 e #12): quase todas as cartas
+ * chegaram do Godot com a lista de coleções vazia depois das reorganizações, então a coleção
+ * é deduzida da própria carta: a básica do tipo, a do elemento, a da classe e a da facção, além
+ * das gravadas na carta.
+ */
+export function collectionsOf(card: CardData): Set<number> {
+  let set = MEMBERSHIP.get(card)
+  if (set) return set
+  set = new Set(card.collections)
+  set.add(BASIC_COLLECTION[cardType(card)])
+  const element = elementAffinity(card)
+  if (element !== null && COLLECTION_BY_ELEMENT[element] !== undefined) set.add(COLLECTION_BY_ELEMENT[element])
+  const cls = classAffinity(card)
+  if (cls !== null && COLLECTION_BY_CLASS[cls] !== undefined) set.add(COLLECTION_BY_CLASS[cls])
+  for (const [word, col] of FACTION_BY_NAME) if (card.id.includes(word)) set.add(col)
+  if (FACTION_EXTRA[card.id] !== undefined) set.add(FACTION_EXTRA[card.id])
+  MEMBERSHIP.set(card, set)
+  return set
+}
+
 export function isInCollection(card: CardData, collection: number): boolean {
-  if (card.collections.includes(collection)) return true
-  // Correção de dados (RULE_CHANGES #11): a criatura entra na coleção da sua classe, como já
-  // entrava na do seu elemento. No Godot essas quatro coleções não tinham carta nenhuma.
-  if (isCreature(card) && COLLECTION_BY_CLASS[card.creature_class] === collection) return true
-  const affinity = elementAffinity(card)
-  if (affinity === null) return false
-  return (COLLECTION_BY_ELEMENT[affinity] ?? -1) === collection
+  return collectionsOf(card).has(collection)
 }
 
 // --- criaturas ------------------------------------------------------------------------------

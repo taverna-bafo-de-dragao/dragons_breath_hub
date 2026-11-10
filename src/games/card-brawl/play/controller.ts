@@ -14,6 +14,9 @@ import type { CardData, Cell } from '../engine/types'
 import { CARDS, STARTER_DECK, type MatchSetup } from './setup'
 import { OpponentClient } from './opponentClient'
 import { evaluateScore, type MatchScore } from '../engine/economy/score'
+import { settleMatch, type MatchRewards } from '../engine/economy/rewards'
+import { Rng } from '../engine/rng'
+import { settings, useProgress } from './store'
 
 export { CARDS, STARTER_DECK }
 
@@ -77,7 +80,7 @@ export class MatchController {
     hover: null as Cell | null,
     inspect: null as { kind: 'card'; id: string } | { kind: 'creature'; id: number } | null,
     toast: '',
-    autoDraw: true,
+    autoDraw: settings.autoDraw,
     /** Ritual: a próxima invocação paga o Nível com vida. */
     payWithHp: false,
     busy: false,
@@ -99,14 +102,22 @@ export class MatchController {
     this.manager = new MatchManager(CARDS, setup.seed)
     this.manager.triggers.interactiveSeats = [setup.human]
     this.opponentAI = new OpponentClient(setup)
-    const r = this.manager.startMatch(setup.decks[0], setup.decks[1], setup.names)
+    const r = this.manager.startMatch(setup.decks[0], setup.decks[1], setup.names, setup.skills)
     this.absorb(r.events)
     this.afterAction()
   }
 
+  /** Recompensas já gravadas no progresso (uma vez, quando a partida acaba). */
+  rewards: MatchRewards | null = null
+
   /** Placar do jogador humano, quando a partida acaba. */
   score(): MatchScore | null {
-    return this.state.isOver() ? evaluateScore(this.state, this.human) : null
+    return this.rewards ?? (this.state.isOver() ? evaluateScore(this.state, this.human) : null)
+  }
+
+  private settle(): void {
+    if (this.rewards || !this.state.isOver()) return
+    this.rewards = settleMatch(useProgress(), this.state, this.human, this.setup.decks[this.opponent], new Rng(this.setup.seed ^ 0x2545f491))
   }
 
   dispose(): void {
@@ -154,13 +165,13 @@ export class MatchController {
       return
     }
     if (this.ui.mode === 'choose') this.ui.mode = 'idle'
-    if (this.state.isOver()) { this.clearSelection(); return }
+    if (this.state.isOver()) { this.settle(); this.clearSelection(); return }
     if (this.isMyTurn()) {
       // A mão inicial vem sozinha; a compra do turno também, se a opção estiver ligada.
       if (this.manager.isDealingOpeningHand(this.human)) { this.later(() => this.submit(Action.draw(this.human)), 180); return }
       if (this.ui.autoDraw && !this.me().hasDrawnThisTurn && this.me().deck.length) { this.later(() => this.submit(Action.draw(this.human)), 350); return }
     } else {
-      this.later(() => this.opponentStep(), 500)
+      this.later(() => this.opponentStep(), settings.opponentDelay)
     }
   }
 

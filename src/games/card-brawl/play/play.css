@@ -177,3 +177,4 @@
 .res-gain span { display: inline-flex; align-items: center; gap: 6px; }
 .res-gain b { font: 26px/1 var(--font-display); color: var(--ink); }
 .res-note { font-size: 13px !important; color: var(--ink-3) !important; margin: 10px 0 0; }
+.gc-art.has-splash { background-size: cover; background-position: center 30%; image-rendering: auto; }

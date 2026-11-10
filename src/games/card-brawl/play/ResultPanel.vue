@@ -1,13 +1,17 @@
 <script setup lang="ts">
-// Resultado da partida: placar detalhado (porte de match_score.gd), moedas e EXP de conta.
+// Resultado da partida: placar detalhado (porte de match_score.gd) e o que entrou no progresso:
+// moedas, EXP de conta, níveis, maestria da habilidade e o espólio da vitória.
 import { computed } from 'vue'
-import { Coins, Sparkles } from 'lucide-vue-next'
+import { Coins, Sparkles, Gift, TrendingUp, Star } from 'lucide-vue-next'
 import { BASE, DEFEAT_SHARE } from '../engine/economy/score'
+import { skillById } from '../engine/economy/levels'
+import GameCard from './GameCard.vue'
 import type { MatchController } from './controller'
 
 const props = defineProps<{ ctl: MatchController }>()
 const emit = defineEmits<{ (e: 'again'): void; (e: 'choose'): void; (e: 'exit'): void }>()
 const s = computed(() => props.ctl.score()!)
+const r = computed(() => props.ctl.rewards)
 const foe = computed(() => props.ctl.setup.names[1 - props.ctl.human])
 const title = computed(() => (s.value.flawless ? 'Vitória limpa' : s.value.won ? 'Vitória' : 'Derrota'))
 const rows = computed(() => [
@@ -16,6 +20,13 @@ const rows = computed(() => [
   { label: 'Economia', detail: `${s.value.cards} cartas jogadas (20 − cartas)`, pts: s.value.economy },
   { label: 'Sobrevivência', detail: `${s.value.hp} de vida × 100`, pts: s.value.survival },
 ])
+const level = computed(() => (r.value?.levels.length ? r.value.levels[r.value.levels.length - 1] : 0))
+const mastery = computed(() => {
+  const m = r.value?.mastery
+  if (!m) return ''
+  const name = skillById(m.skill)?.skill_name ?? m.skill
+  return m.tiers > 0 ? `${name} subiu para o grau ${m.tier + 1}!` : `${name}: +${m.gained} de maestria`
+})
 </script>
 
 <template>
@@ -23,20 +34,27 @@ const rows = computed(() => [
     <div class="cbm-end-box res" :class="s.won ? 'won' : 'lost'">
       <span class="cbm-end-kicker">Contra {{ foe }}</span>
       <h2>{{ title }}</h2>
-      <table class="res-table">
-        <tr v-for="r in rows" :key="r.label"><th>{{ r.label }}</th><td>{{ r.detail }}</td><td class="res-pts">{{ r.pts }}</td></tr>
+      <table class="res-table"><tbody>
+        <tr v-for="row in rows" :key="row.label"><th>{{ row.label }}</th><td>{{ row.detail }}</td><td class="res-pts">{{ row.pts }}</td></tr>
         <tr v-if="!s.won" class="res-cut"><th>Derrota</th><td>fica com {{ DEFEAT_SHARE * 100 }}% do total</td><td class="res-pts">×{{ DEFEAT_SHARE }}</td></tr>
         <tr class="res-total"><th>Total</th><td></td><td class="res-pts">{{ s.total }}</td></tr>
-      </table>
+      </tbody></table>
       <div class="res-gain">
-        <span><Coins :size="18" /> <b>{{ s.coins }}</b> moedas</span>
-        <span><Sparkles :size="18" /> <b>{{ s.accountExp }}</b> EXP de conta</span>
+        <span><Coins :size="18" /> <b>+{{ s.coins }}</b> moedas</span>
+        <span><Sparkles :size="18" /> <b>+{{ s.accountExp }}</b> EXP de conta</span>
       </div>
-      <p class="res-note">A coleção, as moedas e o nível de conta passam a ser guardados na próxima etapa do jogo.</p>
+      <div v-if="level || mastery" class="res-news">
+        <span v-if="level"><TrendingUp :size="16" /> Nível de conta {{ level }}!</span>
+        <span v-if="mastery"><Star :size="16" /> {{ mastery }}</span>
+      </div>
+      <div v-if="r?.spoils" class="res-spoils">
+        <span class="res-spoils-label"><Gift :size="16" /> Espólio: uma carta do baralho de {{ foe }}</span>
+        <div class="res-spoils-card"><GameCard :id="r.spoils" :playable="true" /></div>
+      </div>
       <div class="cbm-end-actions">
         <button class="cb-btn primary" @click="emit('again')">Revanche</button>
         <button class="cb-btn" @click="emit('choose')">Outro oponente</button>
-        <button class="cb-btn ghost" @click="emit('exit')">Wiki</button>
+        <button class="cb-btn ghost" @click="emit('exit')">Menu</button>
       </div>
     </div>
   </div>

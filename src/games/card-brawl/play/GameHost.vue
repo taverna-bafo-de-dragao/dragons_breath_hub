@@ -1,37 +1,63 @@
 <script setup lang="ts">
-// Rota #/jogos/card-brawl/jogar: carrega as imagens (as mesmas da Wiki), mostra a escolha do
-// oponente e abre a partida contra a IA.
-import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
-import { useRouter } from 'vue-router'
+// Rota #/jogos/card-brawl/jogar/<tela>: carrega as imagens (as mesmas da Wiki) e mostra o menu
+// ou uma das telas do jogo. A partida vive aqui enquanto a tela "jogar" estiver aberta.
+import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { loadWiki, wiki } from '../data.js'
 import { MatchController } from './controller'
 import { newSetup } from './setup'
+import { settings, useProgress } from './store'
+import { STARTER_DECK_NAME } from '../engine/economy/progress'
 import MatchView from './MatchView.vue'
+import MenuScreen from './MenuScreen.vue'
 import OpponentPicker from './OpponentPicker.vue'
+import DeckBuilder from './DeckBuilder.vue'
+import CollectionScreen from './CollectionScreen.vue'
+import ShopScreen from './ShopScreen.vue'
+import ProfileScreen from './ProfileScreen.vue'
+import OptionsScreen from './OptionsScreen.vue'
+import CreditsScreen from './CreditsScreen.vue'
 import './play.css'
+import './meta.css'
 
+const route = useRoute()
 const router = useRouter()
 const ctl = shallowRef<MatchController | null>(null)
 const ready = shallowRef(false)
 const key = shallowRef(0)
 
+const SCREENS: Record<string, any> = {
+  baralhos: DeckBuilder, colecao: CollectionScreen, loja: ShopScreen, perfil: ProfileScreen, opcoes: OptionsScreen, creditos: CreditsScreen,
+}
+const screen = computed(() => String(route.params.screen ?? ''))
+const TITLES: Record<string, string> = {
+  '': 'Menu', jogar: 'Partida', baralhos: 'Baralhos', colecao: 'Coleção', loja: 'Loja', perfil: 'Perfil', opcoes: 'Opções', creditos: 'Créditos',
+}
+watch(screen, s => {
+  document.title = `Card Brawl Tactics · ${TITLES[s] ?? 'Menu'}`
+  if (s !== 'jogar') endMatch()
+}, { immediate: true })
+
+const go = (s: string) => router.push(s ? `/jogos/card-brawl/jogar/${s}` : '/jogos/card-brawl/jogar')
+
 function start(profileId: string | null): void {
   ctl.value?.dispose()
-  ctl.value = new MatchController(newSetup(profileId))
+  const progress = useProgress()
+  const name = progress.deckNames().includes(settings.lastDeck) ? settings.lastDeck : STARTER_DECK_NAME
+  ctl.value = new MatchController(newSetup(profileId, { deck: progress.getDeck(name), deckName: name, name: progress.displayName, skill: progress.loadout() }))
   if (import.meta.env.DEV) (window as any).__cb = ctl.value
   key.value++
 }
 function rematch(): void { start(ctl.value?.setup.profileId ?? null) }
-function choose(): void { ctl.value?.dispose(); ctl.value = null }
-const exit = () => router.push('/jogos/card-brawl/wiki')
+function endMatch(): void { ctl.value?.dispose(); ctl.value = null }
 
 onMounted(async () => {
-  document.title = 'Card Brawl Tactics · Partida'
   await loadWiki()
+  useProgress()
   ready.value = true
 })
 onBeforeUnmount(() => {
-  ctl.value?.dispose()
+  endMatch()
   document.title = 'HUB · Universos de RPG'
 })
 </script>
@@ -40,7 +66,11 @@ onBeforeUnmount(() => {
   <div class="cb-game">
     <p v-if="wiki.error" class="cb-loading">Não foi possível carregar o jogo ({{ wiki.error }}).</p>
     <p v-else-if="!ready" class="cb-loading">Carregando…</p>
-    <OpponentPicker v-else-if="!ctl" @pick="start" @exit="exit" />
-    <MatchView v-else :key="key" :ctl="ctl" @restart="rematch" @choose="choose" @exit="exit" />
+    <template v-else-if="screen === 'jogar'">
+      <OpponentPicker v-if="!ctl" @pick="start" @exit="go('')" @decks="go('baralhos')" />
+      <MatchView v-else :key="key" :ctl="ctl" @restart="rematch" @choose="endMatch" @exit="go('')" />
+    </template>
+    <component :is="SCREENS[screen]" v-else-if="SCREENS[screen]" @back="go('')" />
+    <MenuScreen v-else @go="go" @wiki="router.push('/jogos/card-brawl/wiki')" />
   </div>
 </template>

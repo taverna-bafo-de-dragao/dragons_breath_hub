@@ -12,6 +12,7 @@ import GameCard from './GameCard.vue'
 import SummonerPanel from './SummonerPanel.vue'
 import Inspector from './Inspector.vue'
 import ResultPanel from './ResultPanel.vue'
+import { settings } from './store'
 import type { MatchController } from './controller'
 
 const props = defineProps<{ ctl: MatchController }>()
@@ -88,7 +89,7 @@ const playLabel = computed(() => {
       </div>
       <div class="cbm-spacer"></div>
       <SummonerPanel :ctl="ctl" :seat="ctl.human" />
-      <label class="cbm-auto"><input type="checkbox" v-model="ctl.ui.autoDraw" /> Comprar automaticamente</label>
+      <label class="cbm-auto"><input type="checkbox" v-model="ctl.ui.autoDraw" @change="settings.autoDraw = ctl.ui.autoDraw" /> Comprar automaticamente</label>
     </div>
 
     <div class="cbm-center">

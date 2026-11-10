@@ -8,7 +8,8 @@ import { classEffectLabel } from '../engine/classEffects'
 import { describeDefinition, describeEffect } from '../engine/effects'
 import { RARITY_COLORS, ELEMENT_COLORS, img, wiki } from '../data.js'
 import SpriteAnim from '../SpriteAnim.vue'
-import { CARDS } from './controller'
+import { CARDS } from './setup'
+import { settings } from './store'
 
 const props = withDefaults(defineProps<{ id: string; playable?: boolean; selected?: boolean; size?: 'hand' | 'big' }>(), {
   playable: false, selected: false, size: 'hand',
@@ -16,6 +17,8 @@ const props = withDefaults(defineProps<{ id: string; playable?: boolean; selecte
 
 const card = computed(() => CARDS.get(props.id))
 const look = computed(() => (wiki.byId as Record<string, any>)[props.id] ?? null)
+/** Splash Art de fundo, se a opção pede e a carta tem uma. */
+const splash = computed(() => settings.cardArt !== 'sprite' && !!look.value?.splash)
 const rarity = computed(() => (card.value ? RARITY_LABELS[card.value.rarity] : ''))
 const element = computed(() => (card.value ? ELEMENT_LABELS[cardElement(card.value)] : ''))
 const isSpellCard = computed(() => isSpell(card.value))
@@ -52,9 +55,11 @@ const text = computed(() => {
       <b class="gc-name">{{ card.display_name }}</b>
       <img v-if="look?.elementIcon" class="gc-el" :src="img(look.elementIcon)" :alt="element" :title="element" />
     </header>
-    <div class="gc-art">
-      <SpriteAnim v-if="look?.sprite" :sprite="look.sprite" :scale="size === 'big' ? 7 : 4" />
-      <img v-else-if="look?.art" :src="img(look.art)" alt="" />
+    <div class="gc-art" :class="{ 'has-splash': splash }" :style="splash ? { backgroundImage: `url(&quot;${img(look.splash)}&quot;)` } : undefined">
+      <template v-if="settings.cardArt !== 'splash' || !splash">
+        <SpriteAnim v-if="look?.sprite" :sprite="look.sprite" :scale="size === 'big' ? 7 : 4" />
+        <img v-else-if="look?.art" :src="img(look.art)" alt="" />
+      </template>
     </div>
     <div class="gc-type">
       <img v-if="look?.kindIcon" :src="img(look.kindIcon)" alt="" />{{ typeLine }}

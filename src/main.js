@@ -21,7 +21,7 @@ const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: '/', name: 'hub', component: HubView },
-    { path: '/jogos/card-brawl/jogar', name: 'jogar', component: GameHost },
+    { path: '/jogos/card-brawl/jogar/:screen?', name: 'jogar', component: GameHost },
     { path: '/jogos/:g/wiki/:sec?/:id?', name: 'jogo', component: WikiHost },
     { path: '/jogos/:g', redirect: to => `/jogos/${to.params.g}/wiki` },
     { path: '/:u', name: 'home', component: UniverseHome },

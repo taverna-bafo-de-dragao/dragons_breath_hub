@@ -2,7 +2,10 @@
 // Escolha do oponente: os 29 perfis, cada um com o arquétipo e as coleções de onde sai o baralho.
 // No Godot o oponente era sorteado; o sorteio continua como opção.
 import { computed } from 'vue'
-import { Shuffle, Swords, ArrowLeft } from 'lucide-vue-next'
+import { Shuffle, Swords, ArrowLeft, Layers, Star } from 'lucide-vue-next'
+import { STARTER_DECK_NAME } from '../engine/economy/progress'
+import { skillById } from '../engine/economy/levels'
+import { settings, useProgress } from './store'
 import { COLLECTION_LABELS, CardType } from '../engine/enums'
 import { cardType, isCreature } from '../engine/cards'
 import { PROFILES, cardPool } from '../engine/ai/personality'
@@ -10,7 +13,7 @@ import { CARDS } from './setup'
 import { wiki, img } from '../data.js'
 import SpriteAnim from '../SpriteAnim.vue'
 
-const emit = defineEmits<{ (e: 'pick', id: string | null): void; (e: 'exit'): void }>()
+const emit = defineEmits<{ (e: 'pick', id: string | null): void; (e: 'exit'): void; (e: 'decks'): void }>()
 
 /** O que cada arquétipo faz, em uma linha (os pesos estão em data/ai.json). */
 const ARCHETYPES: Record<string, string> = {
@@ -47,23 +50,41 @@ const roster = computed(() => PROFILES.map(p => {
   }
 }).sort((a, b) => a.archetype.localeCompare(b.archetype) || a.name.localeCompare(b.name)))
 
+const progress = useProgress()
+const deckNames = computed(() => { void progress.revision; return progress.deckNames() })
+const deckName = computed({
+  get: () => (settings.lastDeck && deckNames.value.includes(settings.lastDeck) ? settings.lastDeck : deckNames.value.includes(STARTER_DECK_NAME) ? STARTER_DECK_NAME : deckNames.value[0] ?? ''),
+  set: v => { settings.lastDeck = v },
+})
+const deckErrors = computed(() => { void progress.revision; return deckName.value ? progress.validateOwned(progress.getDeck(deckName.value)) : ['Monte um baralho primeiro.'] })
+const skill = computed(() => { void progress.revision; const l = progress.loadout(); return l ? `${skillById(l.id)?.skill_name} +${l.modifier}` : '' })
+const choose = (id: string | null) => { if (!deckErrors.value.length) emit('pick', id) }
+
 const fit = (s: { w: number; h: number }) => Math.max(1, Math.floor(64 / Math.max(s.w, s.h)))
 </script>
 
 <template>
   <div class="op">
     <header class="op-head">
-      <button class="cb-btn ghost" @click="emit('exit')"><ArrowLeft :size="16" /> Wiki</button>
+      <button class="cb-btn ghost" @click="emit('exit')"><ArrowLeft :size="16" /> Menu</button>
       <div>
         <span class="op-kicker">Card Brawl Tactics</span>
         <h1>Escolha o oponente</h1>
       </div>
-      <button class="cb-btn primary" @click="emit('pick', null)"><Shuffle :size="16" /> Aleatório</button>
+      <button class="cb-btn primary" :disabled="!!deckErrors.length" @click="choose(null)"><Shuffle :size="16" /> Aleatório</button>
     </header>
-    <p class="op-sub">Você joga com o baralho inicial. O oponente monta um baralho de 20 cartas com as coleções dele, do jeito do arquétipo.</p>
+    <div class="op-deck">
+      <label><Layers :size="16" /> Seu baralho
+        <select v-model="deckName"><option v-for="n in deckNames" :key="n" :value="n">{{ n }}</option></select>
+      </label>
+      <button class="cb-btn ghost" @click="emit('decks')">Editar baralhos</button>
+      <span v-if="skill" class="sp-chip"><Star :size="13" /> {{ skill }}</span>
+    </div>
+    <ul v-if="deckErrors.length" class="db-errors"><li v-for="e in deckErrors" :key="e">{{ e }}</li></ul>
+    <p class="op-sub">O oponente monta um baralho de 20 cartas com as coleções dele, do jeito do arquétipo. Vencer rende uma carta do baralho dele.</p>
     <ul class="op-grid">
       <li v-for="p in roster" :key="p.id">
-        <button class="op-card" @click="emit('pick', p.id)">
+        <button class="op-card" :disabled="!!deckErrors.length" @click="choose(p.id)">
           <div class="op-face">
             <SpriteAnim v-if="p.sprite" :sprite="p.sprite" :scale="fit(p.sprite)" />
           </div>

@@ -7,6 +7,7 @@ import { Rng } from '../engine/rng'
 import { buildDeck } from '../engine/ai/deckBuilder'
 import { PROFILES, type OpponentProfile } from '../engine/ai/personality'
 import type { CardData } from '../engine/types'
+import type { SummonerSkill } from '../engine/manager'
 
 export const CARDS = new CardRegistry(cardsJson as unknown as Record<string, CardData>)
 export const STARTER_DECK: string[] = (metaJson as { starter_deck: { card_ids: string[] } }).starter_deck.card_ids
@@ -20,19 +21,25 @@ export interface MatchSetup {
   profileId: string | null
   /** Semente do desempate da IA. */
   tieSeed: number
+  /** Habilidade de invocador de cada lugar (o oponente não tem). */
+  skills: [SummonerSkill | null, SummonerSkill | null]
+  /** Nome do baralho do jogador, para a revanche. */
+  deckName: string
 }
+
+export interface PlayerLoadout { deck: string[]; deckName: string; name: string; skill: SummonerSkill | null }
 
 export const profileById = (id: string | null): OpponentProfile | null => PROFILES.find(p => p.id === id) ?? null
 
 const randomSeed = () => (Math.floor(Math.random() * 0xffffffff) >>> 0) || 1
 
 /** Partida contra `profileId` (null = sorteia um perfil, como o match_setup.gd do Godot). */
-export function newSetup(profileId: string | null, playerDeck: string[] = STARTER_DECK): MatchSetup {
+export function newSetup(profileId: string | null, player: PlayerLoadout = { deck: STARTER_DECK, deckName: 'Baralho Inicial', name: 'Você', skill: null }): MatchSetup {
   const seed = randomSeed()
   const profile = profileById(profileId) ?? PROFILES[new Rng(seed).randiRange(0, PROFILES.length - 1)]
   const deck = buildDeck(profile, CARDS, new Rng(seed ^ 0x5bd1e995), STARTER_DECK)
   return {
-    seed, human: 0, decks: [[...playerDeck], deck], names: ['Você', profile.display_name],
-    profileId: profile.id, tieSeed: randomSeed(),
+    seed, human: 0, decks: [[...player.deck], deck], names: [player.name, profile.display_name],
+    profileId: profile.id, tieSeed: randomSeed(), skills: [player.skill, null], deckName: player.deckName,
   }
 }
