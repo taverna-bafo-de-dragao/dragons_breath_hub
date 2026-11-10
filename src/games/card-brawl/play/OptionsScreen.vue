@@ -38,6 +38,7 @@ function resetProgress(): void {
     <section class="opt-group">
       <h2 class="pf-h">Partida</h2>
       <label class="cbm-auto"><input v-model="settings.autoDraw" type="checkbox" /> Comprar a carta do turno automaticamente</label>
+      <label class="cbm-auto"><input v-model="settings.splashEntrance" type="checkbox" /> Mostrar a Splash Art em tela cheia quando a carta entra em jogo</label>
       <div class="opt-choices">
         <span>Ritmo do oponente:</span>
         <label v-for="s in SPEEDS" :key="s.ms" class="opt-choice" :class="{ on: settings.opponentDelay === s.ms }">
@@ -52,7 +53,7 @@ function resetProgress(): void {
         <input v-model.number="settings.volumes[v.key]" type="range" min="0" max="1" step="0.05" />
         <b>{{ Math.round(settings.volumes[v.key] * 100) }}%</b>
       </label>
-      <p class="ms-note">A música e os efeitos sonoros chegam na próxima atualização do jogo.</p>
+      <p class="ms-note">O som começa no primeiro clique (regra dos navegadores). Algumas cartas trazem tema e voz próprios.</p>
     </section>
     <section class="opt-group">
       <h2 class="pf-h">Progresso</h2>

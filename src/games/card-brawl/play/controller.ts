@@ -17,6 +17,8 @@ import { evaluateScore, type MatchScore } from '../engine/economy/score'
 import { settleMatch, type MatchRewards } from '../engine/economy/rewards'
 import { Rng } from '../engine/rng'
 import { settings, useProgress } from './store'
+import { playSfx, playTheme, playVoice, soundsFor } from './audio'
+import { wiki } from '../data.js'
 
 export { CARDS, STARTER_DECK }
 
@@ -84,6 +86,8 @@ export class MatchController {
     /** Ritual: a próxima invocação paga o Nível com vida. */
     payWithHp: false,
     busy: false,
+    /** Carta em destaque na tela (Splash Art), por um instante. */
+    entrance: null as { cardId: string; splash: string; key: number } | null,
   })
   log = reactive<LogEntry[]>([])
   /** Eventos novos para o tabuleiro animar (dano, morte...). */
@@ -154,7 +158,30 @@ export class MatchController {
       if (line) this.log.unshift({ id: ++this.logId, ...line })
     }
     if (this.log.length > 120) this.log.splice(120)
+    soundsFor(events, this.human)
+    this.entranceFor(events)
     this.version.value++
+  }
+
+  /**
+   * Entrada de carta (match_controller.gd): uma carta com Splash Art, tema ou voz aparece em tela
+   * cheia por um instante, com a voz e o tema por cima da música da partida.
+   */
+  private entranceFor(events: MatchEvent[]): void {
+    for (const e of events) {
+      if (e.type !== Ev.CREATURE_SUMMONED && e.type !== Ev.CARD_PLAYED) continue
+      const card = this.card(e.data.card_id) as (CardData & { voice?: string | null; theme?: string | null }) | null
+      if (!card || (e.type === Ev.CARD_PLAYED && isCreature(card))) continue
+      const splash = (wiki.byId as Record<string, any>)[card.id]?.splash ?? ''
+      if (!splash && !card.voice && !card.theme) continue
+      if (splash && settings.splashEntrance) {
+        this.ui.entrance = { cardId: card.id, splash, key: ++this.logId }
+        setTimeout(() => { if (this.ui.entrance?.cardId === card.id) this.ui.entrance = null }, 1800)
+        playSfx('splash_art')
+      }
+      playVoice(card.voice)
+      playTheme(card.theme)
+    }
   }
 
   /** Depois de cada ação: modo de mira, compras automáticas, vez do oponente. */
@@ -238,6 +265,7 @@ export class MatchController {
   /** Clique numa carta da mão: escolhe (ou joga, se não precisa de alvo). */
   pickHand(index: number): void {
     if (this.ui.mode === 'choose') return
+    playSfx('select')
     const id = this.me().hand[index]
     const card = id ? this.card(id) : null
     if (!card) return

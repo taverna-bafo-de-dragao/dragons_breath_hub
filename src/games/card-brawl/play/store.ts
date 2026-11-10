@@ -51,12 +51,14 @@ export interface Settings {
   autoDraw: boolean
   /** Atraso entre os passos do oponente, em ms. */
   opponentDelay: number
+  /** Mostra a Splash Art em tela cheia quando uma carta que tem uma entra em jogo. */
+  splashEntrance: boolean
   /** Último baralho escolhido (para jogar e para abrir no construtor). */
   lastDeck: string
 }
 
 const SETTINGS_KEY = 'card-brawl/settings'
-const DEFAULTS: Settings = { version: 1, volumes: { master: 0.8, music: 0.6, effects: 0.8 }, cardArt: 'sprite', autoDraw: true, opponentDelay: 500, lastDeck: '' }
+const DEFAULTS: Settings = { version: 1, volumes: { master: 0.8, music: 0.6, effects: 0.8 }, cardArt: 'sprite', autoDraw: true, opponentDelay: 500, splashEntrance: true, lastDeck: '' }
 
 function loadSettings(): Settings {
   try {

@@ -9,7 +9,9 @@ import { PROFILES, type OpponentProfile } from '../engine/ai/personality'
 import type { CardData } from '../engine/types'
 import type { SummonerSkill } from '../engine/manager'
 
-export const CARDS = new CardRegistry(cardsJson as unknown as Record<string, CardData>)
+/** Os dados crus das cartas (o Worker da IA recebe estes, em vez de importar outra cópia). */
+export const CARDS_DATA = cardsJson as unknown as Record<string, CardData>
+export const CARDS = new CardRegistry(CARDS_DATA)
 export const STARTER_DECK: string[] = (metaJson as { starter_deck: { card_ids: string[] } }).starter_deck.card_ids
 
 export interface MatchSetup {

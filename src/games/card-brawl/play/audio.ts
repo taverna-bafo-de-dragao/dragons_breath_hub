@@ -1,0 +1,119 @@
+// Som do jogo (porte de game_sounds.gd e da música do Godot): efeitos curtos, música de fundo por
+// tela, e o tema e a voz das cartas que têm. Os volumes vêm das Opções (geral × música/efeitos).
+// O navegador só toca som depois de um gesto do jogador: a música espera o primeiro clique.
+import { watch } from 'vue'
+import { Ev, type MatchEvent } from '../engine/actions'
+import { settings } from './store'
+import { CARDS } from './setup'
+
+const BASE = './games/card-brawl-web/'
+export type Sfx = 'attack' | 'card_draw' | 'cursor' | 'equip' | 'hit' | 'select' | 'summon' | 'splash_art'
+const SFX_FILE: Record<Sfx, string> = {
+  attack: 'sfx/attack.wav', card_draw: 'sfx/card_draw.wav', cursor: 'sfx/cursor.wav', equip: 'sfx/equip.wav',
+  hit: 'sfx/hit.wav', select: 'sfx/select.wav', summon: 'sfx/summon.wav', splash_art: 'sfx/splash_art.mp3',
+}
+export type Track = 'menu' | 'match'
+const TRACK_FILE: Record<Track, string> = { menu: 'music/menu.mp3', match: 'music/match.mp3' }
+
+const hasAudio = typeof window !== 'undefined' && typeof Audio !== 'undefined'
+const effectsVolume = () => settings.volumes.master * settings.volumes.effects
+const musicVolume = () => settings.volumes.master * settings.volumes.music
+
+let unlocked = false
+let music: HTMLAudioElement | null = null
+let wanted: { src: string; loop: boolean } | null = null
+const lastPlayed = new Map<string, number>()
+
+/** Caminho público de um res:// do Godot (temas e vozes das cartas). */
+export function cardAudio(res: string | null | undefined): string {
+  if (!res) return ''
+  const file = res.split('/').pop()!
+  return BASE + (res.includes('/music/') ? 'themes/' : 'voices/') + file
+}
+
+export function playSfx(name: Sfx): void {
+  if (!hasAudio || !unlocked) return
+  const v = effectsVolume()
+  if (v <= 0) return
+  // o mesmo som várias vezes no mesmo instante (um golpe em área) toca uma vez só
+  const now = performance.now()
+  if (now - (lastPlayed.get(name) ?? 0) < 60) return
+  lastPlayed.set(name, now)
+  const a = new Audio(BASE + SFX_FILE[name])
+  a.volume = Math.min(1, v)
+  void a.play().catch(() => {})
+}
+
+export function playVoice(res: string | null | undefined): void {
+  const src = cardAudio(res)
+  if (!hasAudio || !unlocked || !src || effectsVolume() <= 0) return
+  const a = new Audio(src)
+  a.volume = Math.min(1, effectsVolume())
+  void a.play().catch(() => {})
+}
+
+function startMusic(): void {
+  if (!hasAudio || !unlocked || !wanted) return
+  const full = new URL(wanted.src, location.href).href
+  if (music && music.src === full) { music.volume = Math.min(1, musicVolume()); if (music.paused && musicVolume() > 0) void music.play().catch(() => {}); return }
+  music?.pause()
+  music = new Audio(wanted.src)
+  music.loop = wanted.loop
+  music.volume = Math.min(1, musicVolume())
+  if (!wanted.loop) music.onended = () => { if (resumeTrack) playMusic(resumeTrack) }
+  if (musicVolume() > 0) void music.play().catch(() => {})
+}
+
+let resumeTrack: Track | null = null
+
+/** Música de fundo de uma tela (null = silêncio). */
+export function playMusic(track: Track | null): void {
+  resumeTrack = track
+  wanted = track ? { src: BASE + TRACK_FILE[track], loop: true } : null
+  if (!wanted) { music?.pause(); music = null; return }
+  startMusic()
+}
+
+/** Tema de uma carta: toca uma vez por cima da música da partida, que volta depois. */
+export function playTheme(res: string | null | undefined): void {
+  const src = cardAudio(res)
+  if (!src) return
+  wanted = { src, loop: false }
+  startMusic()
+}
+
+if (hasAudio) {
+  const unlock = () => {
+    if (unlocked) return
+    unlocked = true
+    startMusic()
+    window.removeEventListener('pointerdown', unlock)
+    window.removeEventListener('keydown', unlock)
+  }
+  window.addEventListener('pointerdown', unlock)
+  window.addEventListener('keydown', unlock)
+  watch(() => [settings.volumes.master, settings.volumes.music], () => {
+    if (!music) return
+    music.volume = Math.min(1, musicVolume())
+    if (musicVolume() <= 0) music.pause()
+    else if (music.paused && unlocked) void music.play().catch(() => {})
+  })
+}
+
+/** Os sons de uma leva de eventos da partida, do ponto de vista de `human`. */
+export function soundsFor(events: MatchEvent[], human: number): void {
+  for (const e of events) {
+    const d = e.data
+    switch (e.type) {
+      case Ev.CARD_DRAWN: if (d.player === human && !d.opening_hand) playSfx('card_draw'); break
+      case Ev.CREATURE_SUMMONED: playSfx('summon'); break
+      case Ev.CARD_PLAYED: {
+        const c = CARDS.get(d.card_id)
+        if (c?.$class === 'EquipmentCard' || c?.$class === 'AbilityCard') playSfx('equip')
+        break
+      }
+      case Ev.CREATURE_ATTACKED: playSfx('attack'); break
+      case Ev.CREATURE_DAMAGED: case Ev.SUMMONER_DAMAGED: if (d.amount > 0) playSfx('hit'); break
+    }
+  }
+}

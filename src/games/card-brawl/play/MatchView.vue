@@ -2,7 +2,8 @@
 // Tela da partida: invocadores à esquerda, tabuleiro no centro, inspetor e registro à direita,
 // mão embaixo. Atalhos: D compra, Espaço passa a vez, Esc cancela.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Layers, SkipForward, X, Trash2, Play, Droplet } from 'lucide-vue-next'
+import { Layers, SkipForward, X, Trash2, Play, Droplet, ZoomIn, ZoomOut, Maximize2 } from 'lucide-vue-next'
+import { playMusic } from './audio'
 import { CardType, ClassEffect } from '../engine/enums'
 import { cardType, isCreature, printedClassEffects } from '../engine/cards'
 import { BoardScene, type SpriteInfo } from './BoardScene'
@@ -32,8 +33,10 @@ onMounted(async () => {
   scene = new BoardScene(host.value!, ctl, spriteFor)
   await scene.init()
   window.addEventListener('keydown', onKey)
+  playMusic('match')
 })
 onBeforeUnmount(() => {
+  playMusic('menu')
   window.removeEventListener('keydown', onKey)
   scene?.destroy()
 })
@@ -94,7 +97,20 @@ const playLabel = computed(() => {
 
     <div class="cbm-center">
       <div class="cbm-hint" :class="{ mine: myTurn }">{{ hint }}</div>
-      <div ref="host" class="cbm-board"></div>
+      <div class="cbm-board-wrap">
+        <div ref="host" class="cbm-board"></div>
+        <div class="cbm-zoom">
+          <button class="cb-btn ghost" title="Aproximar (roda do mouse ou pinça)" @click="scene?.setZoom(scene.zoom * 1.4)"><ZoomIn :size="16" /></button>
+          <button class="cb-btn ghost" title="Afastar" @click="scene?.setZoom(scene.zoom / 1.4)"><ZoomOut :size="16" /></button>
+          <button class="cb-btn ghost" title="Tabuleiro inteiro (duplo clique)" @click="scene?.resetCamera()"><Maximize2 :size="16" /></button>
+        </div>
+        <transition name="cbm-splash">
+          <div v-if="ctl.ui.entrance" :key="ctl.ui.entrance.key" class="cbm-entrance">
+            <img :src="img(ctl.ui.entrance.splash)" alt="" />
+            <b>{{ ctl.card(ctl.ui.entrance.cardId)?.display_name }}</b>
+          </div>
+        </transition>
+      </div>
       <transition name="cbm-fade"><div v-if="ctl.ui.toast" class="cbm-toast">{{ ctl.ui.toast }}</div></transition>
     </div>
 

@@ -4,7 +4,7 @@ import { OpponentAI } from '../engine/ai/opponent'
 import { BALANCED } from '../engine/ai/personality'
 import type { MatchAction } from '../engine/actions'
 import type { MatchState } from '../engine/state'
-import { CARDS, profileById, type MatchSetup } from './setup'
+import { CARDS, CARDS_DATA, profileById, type MatchSetup } from './setup'
 import type { FromWorker, ToWorker } from './aiWorker'
 
 export class OpponentClient {
@@ -23,7 +23,7 @@ export class OpponentClient {
         done?.(e.data.action)
       }
       this.worker.onerror = () => this.dropWorker()
-      this.post({ kind: 'init', setup })
+      this.post({ kind: 'init', setup: structuredClone(setup), cards: CARDS_DATA })
     } catch {
       this.worker = null
     }

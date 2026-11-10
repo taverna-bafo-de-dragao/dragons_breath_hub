@@ -3,7 +3,8 @@
 import { AnimatedSprite, Application, Assets, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
 import { HEIGHT, WIDTH, cellKey } from '../engine/board'
 import { Ev, type MatchEvent } from '../engine/actions'
-import { DEPLOYMENT_ROWS } from '../engine/manager'
+import { DEPLOYMENT_ROWS, MatchManager } from '../engine/manager'
+import { CARDS } from './setup'
 import type { CreatureInstance } from '../engine/creature'
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController } from './controller'
@@ -30,7 +31,24 @@ const HIGHLIGHT: Record<Highlight, { color: number; alpha: number; border?: bool
 }
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif'
 
+/** Folhas de efeito do Godot: quadros de 64×64, 9 linhas de cor (EffectColor). */
+const FX_BASE = './games/card-brawl-web/fx/'
+const FX_FRAME = 64
+const FX_ROWS = 9
+type SheetName = 'summon' | 'attack' | 'death'
+/** Linha da folha para cada elemento (GameEnums.ELEMENT_EFFECT_COLORS). */
+const ELEMENT_ROW: Record<number, number> = { 0: 5, 1: 0, 2: 2, 3: 3, 4: 5, 5: 2, 6: 2, 7: 4, 8: 8, 9: 7, 10: 1, 11: 6, 12: 3 }
+const RED_ROW = 7
+/** Tom de cada elemento para os realces de área (GameEnums.ELEMENT_TINTS). */
+const ELEMENT_TINT: Record<number, number> = {
+  0: 0xd9d9e0, 1: 0xff7326, 2: 0x4099ff, 3: 0x8cbf4d, 4: 0xccf2ff, 5: 0x99e6ff, 6: 0xffe64d,
+  7: 0xfff7b3, 8: 0x734da6, 9: 0xcc66ff, 10: 0xff66bf, 11: 0xbfd933, 12: 0x7acc4d,
+}
+const MIN_ZOOM = 1
+const MAX_ZOOM = 3
+
 interface Token {
+  lunge: { dx: number; dy: number; t: number } | null
   root: Container
   plate: Graphics
   body: Container
@@ -54,6 +72,14 @@ export class BoardScene {
   cell = 48
   private ready = false
   private resizeObserver: ResizeObserver | null = null
+  private sheets = new Map<SheetName, Texture[][]>()
+  /** Câmera: zoom sobre o tamanho que cabe na tela, e deslocamento em px. */
+  zoom = 1
+  private pan = { x: 0, y: 0 }
+  private fit = { cell: 48, x: 0, y: 0 }
+  private pointers = new Map<number, { x: number; y: number }>()
+  private gesture: { moved: boolean; startDist: number; startZoom: number; last: { x: number; y: number } } | null = null
+  private listeners: [string, EventListener][] = []
 
   constructor(private host: HTMLElement, private ctl: MatchController, private spriteFor: (cardId: string) => SpriteInfo | null) {}
 
@@ -63,16 +89,14 @@ export class BoardScene {
     this.board.addChild(this.grid, this.marks, this.hover, this.tokens, this.fx)
     this.app.stage.addChild(this.board)
     this.app.stage.eventMode = 'static'
-    this.app.stage.on('pointertap', e => {
-      const c = this.cellAt(e.global.x, e.global.y)
-      if (c) this.ctl.clickCell(c)
-    })
     this.app.stage.on('pointermove', e => {
       const c = this.cellAt(e.global.x, e.global.y)
       const prev = this.ctl.ui.hover
       if (c?.x !== prev?.x || c?.y !== prev?.y) { this.ctl.ui.hover = c; this.drawHover() }
     })
     this.app.stage.on('pointerleave', () => { this.ctl.ui.hover = null; this.drawHover() })
+    this.bindGestures(this.app.canvas)
+    void this.loadSheets()
     this.app.ticker.add(t => this.tick(t.deltaMS))
     this.resizeObserver = new ResizeObserver(() => this.layout())
     this.resizeObserver.observe(this.host)
@@ -81,23 +105,105 @@ export class BoardScene {
   }
 
   destroy(): void {
+    for (const [type, fn] of this.listeners) this.app.canvas.removeEventListener(type, fn)
     this.resizeObserver?.disconnect()
     this.ready = false
     this.app.destroy(true, { children: true })
   }
 
-  /** Ajusta o tamanho da casa ao espaço disponível (o tabuleiro sempre inteiro na tela). */
+  /** Ajusta o tamanho da casa ao espaço disponível (o tabuleiro inteiro na tela no zoom 1). */
   private layout(): void {
     if (!this.ready) return
     const w = this.host.clientWidth, h = this.host.clientHeight
     if (!w || !h) return
     this.app.renderer.resize(w, h)
     this.app.stage.hitArea = new Rectangle(0, 0, w, h)
-    this.cell = Math.max(24, Math.floor(Math.min(w / WIDTH, h / HEIGHT)))
-    this.board.x = Math.floor((w - this.cell * WIDTH) / 2)
-    this.board.y = Math.floor((h - this.cell * HEIGHT) / 2)
-    this.drawGrid()
-    this.sync(true)
+    const cell = Math.max(16, Math.floor(Math.min(w / WIDTH, h / HEIGHT)))
+    this.fit = { cell, x: Math.floor((w - cell * WIDTH) / 2), y: Math.floor((h - cell * HEIGHT) / 2) }
+    this.applyCamera(true)
+  }
+
+  /** Aplica zoom e deslocamento; com zoom, o arrasto para nas bordas do tabuleiro. */
+  private applyCamera(redraw = false): void {
+    const w = this.host.clientWidth, h = this.host.clientHeight
+    const cell = Math.max(16, Math.round(this.fit.cell * this.zoom))
+    const changed = cell !== this.cell
+    this.cell = cell
+    const bw = cell * WIDTH, bh = cell * HEIGHT
+    // deslocamento a partir do centro: até metade do que sobra para fora da tela
+    const clamp = (v: number, size: number, room: number) => (size <= room ? 0 : Math.max(-(size - room) / 2, Math.min((size - room) / 2, v)))
+    this.pan.x = clamp(this.pan.x, bw, w)
+    this.pan.y = clamp(this.pan.y, bh, h)
+    this.board.x = Math.floor((w - bw) / 2 + this.pan.x)
+    this.board.y = Math.floor((h - bh) / 2 + this.pan.y)
+    if (changed || redraw) {
+      this.drawGrid()
+      this.sync(true)
+    }
+  }
+
+  /** Zoom em torno de um ponto da tela (o ponto fica parado sob o dedo ou o cursor). */
+  setZoom(z: number, at?: { x: number; y: number }): void {
+    const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z))
+    if (Math.abs(next - this.zoom) < 1e-3) return
+    const w = this.host.clientWidth, h = this.host.clientHeight
+    const p = at ?? { x: w / 2, y: h / 2 }
+    const k = next / this.zoom
+    this.pan.x = (this.pan.x - (p.x - w / 2)) * k + (p.x - w / 2)
+    this.pan.y = (this.pan.y - (p.y - h / 2)) * k + (p.y - h / 2)
+    this.zoom = next
+    this.applyCamera()
+  }
+
+  resetCamera(): void { this.zoom = 1; this.pan = { x: 0, y: 0 }; this.applyCamera() }
+
+  /** Toque/clique, arrasto (com zoom), pinça e roda do mouse, direto no canvas. */
+  private bindGestures(canvas: HTMLCanvasElement): void {
+    canvas.style.touchAction = 'none'
+    const local = (e: PointerEvent | WheelEvent) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
+    const on = (type: string, fn: (e: any) => void, opts?: AddEventListenerOptions) => { canvas.addEventListener(type, fn, opts); this.listeners.push([type, fn]) }
+    const spread = () => { const [a, b] = [...this.pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
+    on('pointerdown', (e: PointerEvent) => {
+      const p = local(e)
+      this.pointers.set(e.pointerId, p)
+      if (this.pointers.size === 1) this.gesture = { moved: false, startDist: 0, startZoom: this.zoom, last: p }
+      else if (this.pointers.size === 2 && this.gesture) { this.gesture.moved = true; this.gesture.startDist = spread(); this.gesture.startZoom = this.zoom }
+    })
+    on('pointermove', (e: PointerEvent) => {
+      if (!this.pointers.has(e.pointerId) || !this.gesture) return
+      const p = local(e)
+      this.pointers.set(e.pointerId, p)
+      if (this.pointers.size >= 2) {
+        const pts = [...this.pointers.values()]
+        const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }
+        if (this.gesture.startDist > 0) this.setZoom(this.gesture.startZoom * spread() / this.gesture.startDist, mid)
+        return
+      }
+      const dx = p.x - this.gesture.last.x, dy = p.y - this.gesture.last.y
+      if (!this.gesture.moved && Math.hypot(dx, dy) < 8) return
+      if (this.zoom > MIN_ZOOM) {
+        this.gesture.moved = true
+        this.pan.x += dx; this.pan.y += dy
+        this.gesture.last = p
+        this.applyCamera()
+      }
+    })
+    const end = (e: PointerEvent) => {
+      if (!this.pointers.has(e.pointerId)) return
+      const p = local(e)
+      this.pointers.delete(e.pointerId)
+      if (this.pointers.size === 0) {
+        if (this.gesture && !this.gesture.moved) {
+          const c = this.cellAt(p.x, p.y)
+          if (c) this.ctl.clickCell(c)
+        }
+        this.gesture = null
+      }
+    }
+    on('pointerup', end)
+    on('pointercancel', (e: PointerEvent) => { this.pointers.delete(e.pointerId); if (!this.pointers.size) this.gesture = null })
+    on('wheel', (e: WheelEvent) => { e.preventDefault(); this.setZoom(this.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), local(e)) }, { passive: false })
+    on('dblclick', () => this.resetCamera())
   }
 
   private cellAt(x: number, y: number): Cell | null {
@@ -174,7 +280,7 @@ export class BoardScene {
     const def = new Text({ text: '', style: { ...style, fill: 0xd2efff } })
     root.addChild(plate, body, atk, def)
     this.tokens.addChild(root)
-    const t: Token = { root, plate, body, atk, def, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
+    const t: Token = { lunge: null, root, plate, body, atk, def, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
     void this.framesFor(c.card.id).then(frames => {
       if (!frames || root.destroyed) return
       const sprite = frames.length > 1 ? new AnimatedSprite(frames) : new Sprite(frames[0])
@@ -269,17 +375,113 @@ export class BoardScene {
 
   private playFx(events: MatchEvent[]): void {
     for (const e of events) {
-      if (e.type === Ev.CREATURE_DAMAGED && e.data.amount > 0) this.floatAtCreature(e.data.creature_id, `−${e.data.amount}`, 0xff6b5e)
-      else if (e.type === Ev.CREATURE_HEALED) this.floatAtCreature(e.data.creature_id, `+${e.data.amount}`, 0x8be04e)
-      else if (e.type === Ev.STATUS_APPLIED && e.data.status) this.floatAtCreature(e.data.creature_id, e.data.label, 0xf2c230, 14)
+      const d = e.data
+      switch (e.type) {
+        case Ev.CREATURE_DAMAGED: if (d.amount > 0) this.floatAtCreature(d.creature_id, `−${d.amount}`, 0xff6b5e); break
+        case Ev.CREATURE_HEALED: this.floatAtCreature(d.creature_id, `+${d.amount}`, 0x8be04e); break
+        case Ev.STATUS_APPLIED: if (d.status) this.floatAtCreature(d.creature_id, d.label, 0xf2c230, 14); break
+        case Ev.CREATURE_SUMMONED: this.sheetAtCreature('summon', d.creature_id, this.rowFor(d.card_id)); break
+        case Ev.CREATURE_ATTACKED: {
+          const attacker = this.ctl.state.getCreature(d.attacker_id)
+          this.lungeAt(d.attacker_id, this.where(d.defender_id))
+          const el = attacker ? attacker.getAttackElement() : (CARDS.get(d.attacker_card_id) as any)?.element ?? 0
+          this.sheetAtCreature('attack', d.defender_id, el ? ELEMENT_ROW[el] ?? RED_ROW : RED_ROW)
+          break
+        }
+        case Ev.SUMMONER_DAMAGED: this.hitSummoner(d.player, d.attacker_id); break
+        case Ev.CREATURE_DIED: this.sheetAtCreature('death', d.creature_id, this.rowFor(d.card_id)); break
+        case Ev.EFFECT_RESOLVED:
+          if (Array.isArray(d.cells) && d.cells.length) this.flashCells(d.cells, ELEMENT_TINT[(CARDS.get(d.card_id) as any)?.element ?? 0] ?? 0xffffff)
+          break
+      }
     }
+  }
+
+  private rowFor(cardId: string): number { return ELEMENT_ROW[(CARDS.get(cardId) as any)?.element ?? 0] ?? 5 }
+
+  private where(id: number): { x: number; y: number; extent: number } | null {
+    const t = this.tokenMap.get(id)
+    return t ? { x: t.target.x, y: t.target.y, extent: t.extent } : this.lastSeen.get(id) ?? null
+  }
+
+  private async loadSheets(): Promise<void> {
+    for (const name of ['summon', 'attack', 'death'] as SheetName[]) {
+      try {
+        const base = await Assets.load<Texture>(FX_BASE + name + '.webp')
+        base.source.scaleMode = 'nearest'
+        const cols = Math.floor(base.width / FX_FRAME)
+        const rows: Texture[][] = []
+        for (let r = 0; r < FX_ROWS; r++) {
+          const frames: Texture[] = []
+          for (let c = 0; c < cols; c++) frames.push(new Texture({ source: base.source, frame: new Rectangle(c * FX_FRAME, r * FX_FRAME, FX_FRAME, FX_FRAME) }))
+          rows.push(frames)
+        }
+        this.sheets.set(name, rows)
+      } catch { /* sem a folha, o efeito só não aparece */ }
+    }
+  }
+
+  /** Toca uma folha de efeito centrada numa área do tabuleiro (em px do tabuleiro). */
+  private playSheet(name: SheetName, row: number, at: { x: number; y: number; extent: number }, scale = 1.5): void {
+    const frames = this.sheets.get(name)?.[Math.max(0, Math.min(FX_ROWS - 1, row))]
+    if (!frames?.length) return
+    const anim = new AnimatedSprite(frames)
+    anim.loop = false
+    anim.animationSpeed = 15 / 60
+    anim.anchor.set(0.5)
+    const size = this.cell * at.extent
+    anim.scale.set((size * scale) / FX_FRAME)
+    anim.x = at.x + size / 2
+    anim.y = at.y + size / 2
+    anim.onComplete = () => anim.destroy()
+    this.fx.addChild(anim)
+    anim.play()
+  }
+
+  private sheetAtCreature(name: SheetName, id: number, row: number): void {
+    const at = this.where(id)
+    if (at) this.playSheet(name, row, at)
+  }
+
+  private lungeAt(attackerId: number, target: { x: number; y: number; extent: number } | null): void {
+    const t = this.tokenMap.get(attackerId)
+    if (!t || !target) return
+    const s = this.cell
+    const ax = t.target.x + (t.extent * s) / 2, ay = t.target.y + (t.extent * s) / 2
+    const bx = target.x + (target.extent * s) / 2, by = target.y + (target.extent * s) / 2
+    const len = Math.hypot(bx - ax, by - ay) || 1
+    t.lunge = { dx: (bx - ax) / len, dy: (by - ay) / len, t: 0 }
+  }
+
+  /** O invocador não tem token: a fileira dele pisca e o golpe aparece na frente do atacante. */
+  private hitSummoner(player: number, attackerId?: number): void {
+    const row = MatchManager.summonerRow(player)
+    const s = this.cell
+    const g = new Graphics()
+    g.rect(0, row * s, WIDTH * s, s).fill({ color: 0xff5a4f, alpha: 0.35 })
+    this.fx.addChild(g)
+    this.flashes.push({ node: g, life: 500, total: 500 })
+    const attacker = attackerId ? this.tokenMap.get(attackerId) : null
+    if (attacker) {
+      const c = this.ctl.state.getCreature(attackerId!)
+      this.lungeAt(attackerId!, { x: attacker.target.x, y: row * s, extent: 1 })
+      this.playSheet('attack', c ? ELEMENT_ROW[c.getAttackElement()] ?? RED_ROW : RED_ROW, { x: attacker.target.x + ((attacker.extent - 1) * s) / 2, y: row * s, extent: 1 })
+    }
+  }
+
+  private flashes: { node: Graphics; life: number; total: number }[] = []
+
+  private flashCells(cells: number[][], color: number): void {
+    const g = new Graphics(), s = this.cell
+    for (const [x, y] of cells) g.rect(x * s + 2, y * s + 2, s - 4, s - 4).fill({ color, alpha: 0.45 }).stroke({ width: 2, color, alpha: 0.9 })
+    this.fx.addChild(g)
+    this.flashes.push({ node: g, life: 650, total: 650 })
   }
 
   private lastSeen = new Map<number, { x: number; y: number; extent: number }>()
 
   private floatAtCreature(id: number, text: string, color: number, size = 20): void {
-    const t = this.tokenMap.get(id)
-    const at = t ? { x: t.target.x, y: t.target.y, extent: t.extent } : this.lastSeen.get(id)
+    const at = this.where(id)
     if (!at) return
     const node = new Text({ text, style: { fontFamily: FONT, fontWeight: '800', fontSize: size, fill: color, stroke: { color: 0x000000, width: 4 } } })
     const s = this.cell * at.extent
@@ -295,6 +497,20 @@ export class BoardScene {
     for (const t of this.tokenMap.values()) {
       t.root.x += (t.target.x - t.root.x) * Math.min(1, dt / 90)
       t.root.y += (t.target.y - t.root.y) * Math.min(1, dt / 90)
+      if (t.lunge) {
+        // investida: vai e volta em 260 ms, um terço de casa na direção do alvo
+        t.lunge.t += dt
+        const k = Math.sin(Math.PI * Math.min(1, t.lunge.t / 260)) * this.cell * 0.35
+        t.root.x = t.target.x + t.lunge.dx * k
+        t.root.y = t.target.y + t.lunge.dy * k
+        if (t.lunge.t >= 260) { t.lunge = null; t.root.x = t.target.x; t.root.y = t.target.y }
+      }
+    }
+    for (let i = this.flashes.length - 1; i >= 0; i--) {
+      const f = this.flashes[i]
+      f.life -= dt
+      f.node.alpha = Math.max(0, f.life / f.total)
+      if (f.life <= 0) { f.node.destroy(); this.flashes.splice(i, 1) }
     }
     for (let i = this.floats.length - 1; i >= 0; i--) {
       const f = this.floats[i]

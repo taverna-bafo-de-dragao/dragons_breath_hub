@@ -8,6 +8,7 @@ import { MatchController } from './controller'
 import { newSetup } from './setup'
 import { settings, useProgress } from './store'
 import { STARTER_DECK_NAME } from '../engine/economy/progress'
+import { playMusic } from './audio'
 import MatchView from './MatchView.vue'
 import MenuScreen from './MenuScreen.vue'
 import OpponentPicker from './OpponentPicker.vue'
@@ -36,6 +37,7 @@ const TITLES: Record<string, string> = {
 watch(screen, s => {
   document.title = `Card Brawl Tactics · ${TITLES[s] ?? 'Menu'}`
   if (s !== 'jogar') endMatch()
+  if (!ctl.value) playMusic('menu')
 }, { immediate: true })
 
 const go = (s: string) => router.push(s ? `/jogos/card-brawl/jogar/${s}` : '/jogos/card-brawl/jogar')
@@ -58,6 +60,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   endMatch()
+  playMusic(null)
   document.title = 'HUB · Universos de RPG'
 })
 </script>

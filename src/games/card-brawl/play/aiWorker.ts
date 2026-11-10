@@ -2,16 +2,20 @@
 // ações aceitas dão o mesmo estado (o motor é determinístico), então só as ações cruzam a fronteira.
 import { MatchManager } from '../engine/manager'
 import { OpponentAI } from '../engine/ai/opponent'
-import { BALANCED } from '../engine/ai/personality'
+import { BALANCED, PROFILES } from '../engine/ai/personality'
+import { CardRegistry } from '../engine/cards'
 import type { MatchAction } from '../engine/actions'
-import { CARDS, profileById, type MatchSetup } from './setup'
+import type { CardData } from '../engine/types'
+import type { MatchSetup } from './setup'
 
 export type ToWorker =
-  | { kind: 'init'; setup: MatchSetup }
+  | { kind: 'init'; setup: MatchSetup; cards: Record<string, CardData> }
   | { kind: 'observe'; action: MatchAction }
   | { kind: 'think'; id: number }
 export type FromWorker = { kind: 'action'; id: number; action: MatchAction | null; candidates: number; ms: number }
 
+// As cartas chegam da página no 'init' (não importa o cards.json: o Worker não leva outra cópia).
+let CARDS: CardRegistry | null = null
 let mirror: MatchManager | null = null
 let brain: OpponentAI | null = null
 
@@ -19,10 +23,11 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
   const msg = e.data
   if (msg.kind === 'init') {
     const s = msg.setup
+    CARDS ??= new CardRegistry(msg.cards)
     mirror = new MatchManager(CARDS, s.seed)
     mirror.triggers.interactiveSeats = [s.human]
     mirror.startMatch(s.decks[0], s.decks[1], s.names, s.skills)
-    brain = new OpponentAI(CARDS, 1 - s.human, profileById(s.profileId)?.personality ?? BALANCED, s.tieSeed)
+    brain = new OpponentAI(CARDS, 1 - s.human, PROFILES.find(p => p.id === s.profileId)?.personality ?? BALANCED, s.tieSeed)
   } else if (msg.kind === 'observe') {
     mirror?.submit(msg.action)
   } else if (msg.kind === 'think') {

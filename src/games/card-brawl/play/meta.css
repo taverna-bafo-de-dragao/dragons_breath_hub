@@ -154,3 +154,9 @@
   .ms-split.deck .ms-side { order: 0; }
 }
 .res, .po-box { max-height: 94vh; overflow-y: auto; }
+@media (max-width: 480px) {
+  .mm-mascots { gap: 12px; }
+  .mm-mascots .cbw-sprite { transform: scale(.8); }
+  .mm-grid { grid-template-columns: 1fr; }
+  .ms-title h1, .op-head h1 { font-size: 34px; }
+}
