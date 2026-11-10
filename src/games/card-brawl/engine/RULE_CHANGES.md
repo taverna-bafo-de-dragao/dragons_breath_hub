@@ -1,6 +1,6 @@
 # Mudanças de regra em relação ao jogo Godot
 
-O motor Web é um porte fiel do Godot (`scripts/core`, `scripts/effects`, `scripts/status`). As exceções estão listadas abaixo: são comportamentos do Godot que contradiziam o texto da carta, a intenção dos testes originais, ou simplesmente não faziam nada. Cada item tem testes em `__tests__/ruleChanges.test.ts`, e o item 1 também em `__tests__/effectPipeline.test.ts`.
+O motor Web é um porte fiel do Godot (`scripts/core`, `scripts/effects`, `scripts/status`). As exceções estão listadas abaixo: são comportamentos do Godot que contradiziam o texto da carta, a intenção dos testes originais, ou simplesmente não faziam nada. Cada item tem testes em `__tests__/ruleChanges.test.ts` (o item 11, em `__tests__/ai.test.ts`), e o item 1 também em `__tests__/effectPipeline.test.ts`.
 
 | # | Regra | Godot | Web |
 |---|---|---|---|
@@ -14,6 +14,7 @@ O motor Web é um porte fiel do Godot (`scripts/core`, `scripts/effects`, `scrip
 | 8 | **Missões com elemento exigido** | `restrict_to_element` era ignorado. Nenhuma missão atual usa isso. | Só contam criaturas invocadas, vítimas, atacantes ou magias do elemento exigido. |
 | 9 | **Clone de criatura** (usado pela IA para simular lances) | Perdia o elemento alterado e o elemento de ataque. | Copia tudo, inclusive os campos novos dos itens 3 e 6. |
 | 10 | **Cura do invocador** | O teto era sempre 20, mesmo com a Vitalidade elevando a vida inicial. | O teto é a vida máxima do invocador: 20, ou mais com a Vitalidade. |
+| 11 | **Coleções dos oponentes** (dados) | Os perfis apontavam para a numeração antiga das coleções: "Ignar, a Fornalha" pedia Humanoides em vez de Fogo, e 10 dos 29 oponentes não tinham carta nenhuma (os testes de perfil falhavam). As coleções de classe (Marcial, Especialista, Conjurador, Guardião) não tinham cartas. | Os números antigos voltam para o elemento que nomeiam, e cada criatura entra na coleção da sua classe, como já entrava na do seu elemento. Todo oponente monta um baralho com as próprias cartas. |
 
 ## Testes originais adaptados
 

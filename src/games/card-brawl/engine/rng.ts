@@ -51,6 +51,9 @@ export class Rng {
     return from + (this.nextU32() % span)
   }
 
+  /** Real em [0, 1). */
+  randf(): number { return this.nextU32() / 4294967296 }
+
   rollD20(): number { return this.randiRange(1, 20) }
   roll(sides: number): number { return this.randiRange(1, Math.max(1, sides)) }
 

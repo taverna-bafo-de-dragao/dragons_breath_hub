@@ -2,10 +2,8 @@
 // O motor é a única fonte da verdade; aqui só ficam a seleção, os realces do tabuleiro, o
 // registro de ações em português e quem joga pelo oponente.
 import { reactive, shallowRef } from 'vue'
-import cardsJson from '../data/cards.json'
-import metaJson from '../data/meta.json'
 import { Action, Ev, type ActionResult, type MatchAction, type MatchEvent } from '../engine/actions'
-import { CardRegistry, cardType, isCreature, isSpell } from '../engine/cards'
+import { cardType, isCreature, isSpell } from '../engine/cards'
 import { CardType, MatchPhase, TargetShape } from '../engine/enums'
 import { MatchManager } from '../engine/manager'
 import { cellKey, footprint, footprintReach, isInside } from '../engine/board'
@@ -13,8 +11,11 @@ import { needsAim } from '../engine/targeting'
 import type { CreatureInstance } from '../engine/creature'
 import type { CardData, Cell } from '../engine/types'
 
-export const CARDS = new CardRegistry(cardsJson as unknown as Record<string, CardData>)
-export const STARTER_DECK: string[] = (metaJson as { starter_deck: { card_ids: string[] } }).starter_deck.card_ids
+import { CARDS, STARTER_DECK, type MatchSetup } from './setup'
+import { OpponentClient } from './opponentClient'
+import { evaluateScore, type MatchScore } from '../engine/economy/score'
+
+export { CARDS, STARTER_DECK }
 
 /** O que um clique no tabuleiro faz agora. */
 export type Mode =
@@ -88,12 +89,29 @@ export class MatchController {
   private logId = 0
   private toastTimer: ReturnType<typeof setTimeout> | null = null
 
-  constructor(public human = 0, seed = 0, decks: [string[], string[]] = [STARTER_DECK, STARTER_DECK], names: [string, string] = ['Você', 'Oponente']) {
-    this.manager = new MatchManager(CARDS, seed)
-    this.manager.triggers.interactiveSeats = [human]
-    const r = this.manager.startMatch(decks[0], decks[1], names)
+  human: number
+  /** Quem joga pelo oponente (IA no Worker). */
+  opponentAI: OpponentClient
+  private disposed = false
+
+  constructor(public setup: MatchSetup) {
+    this.human = setup.human
+    this.manager = new MatchManager(CARDS, setup.seed)
+    this.manager.triggers.interactiveSeats = [setup.human]
+    this.opponentAI = new OpponentClient(setup)
+    const r = this.manager.startMatch(setup.decks[0], setup.decks[1], setup.names)
     this.absorb(r.events)
     this.afterAction()
+  }
+
+  /** Placar do jogador humano, quando a partida acaba. */
+  score(): MatchScore | null {
+    return this.state.isOver() ? evaluateScore(this.state, this.human) : null
+  }
+
+  dispose(): void {
+    this.disposed = true
+    this.opponentAI.dispose()
   }
 
   get state() { return this.manager.state }
@@ -106,9 +124,13 @@ export class MatchController {
   // --- ações --------------------------------------------------------------------------
 
   submit(action: MatchAction): ActionResult {
+    if (this.disposed) return { ok: false, reason: 'match_over', events: [] }
     const r = this.manager.submit(action)
     if (!r.ok) this.toast(reasonText(r.reason))
-    else this.absorb(r.events)
+    else {
+      this.opponentAI.observe(action)
+      this.absorb(r.events)
+    }
     this.afterAction()
     return r
   }
@@ -144,17 +166,29 @@ export class MatchController {
 
   private later(fn: () => void, ms: number): void {
     this.ui.busy = true
-    setTimeout(() => { this.ui.busy = false; if (!this.state.isOver()) fn() }, ms)
+    setTimeout(() => { this.ui.busy = false; if (!this.state.isOver() && !this.disposed) fn() }, ms)
   }
 
-  /** Oponente provisório (a IA de verdade chega na fase 4): compra e passa a vez. */
-  private opponentStep(): void {
+  /** Um passo do oponente: a IA pensa no Worker, a partida real confere e aplica. */
+  private async opponentStep(): Promise<void> {
     const i = this.opponent
-    if (this.state.activePlayer !== i || this.state.isOver()) return
-    const p = this.state.getPlayer(i)
-    if (this.manager.isDealingOpeningHand(i) || (!p.hasDrawnThisTurn && p.deck.length)) { this.submit(Action.draw(i)); return }
-    while (p.excessCards() > 0) this.submit(Action.discard(i, p.hand[0]))
-    this.submit(Action.endTurn(i))
+    if (this.state.activePlayer !== i || this.state.isOver() || this.disposed) return
+    this.ui.busy = true
+    let action = await this.opponentAI.think(this.state)
+    if (this.disposed) return
+    if (!action) action = this.opponentAI.fallback(this.state)
+    this.ui.busy = false
+    if (!action) return
+    const r = this.manager.submit(action)
+    if (r.ok) {
+      this.opponentAI.observe(action)
+      this.absorb(r.events)
+      this.afterAction()
+      return
+    }
+    // O espelho do Worker saiu de sincronia: a IA local assume e o turno continua.
+    const local = this.opponentAI.fallback(this.state)
+    this.submit(local ?? Action.endTurn(i))
   }
 
   draw(): void { if (this.isMyTurn()) this.submit(Action.draw(this.human)) }
@@ -336,7 +370,9 @@ export class MatchController {
 
   // --- registro -----------------------------------------------------------------------
 
-  private who(p: number): string { return p === this.human ? 'Você' : 'Oponente' }
+  /** Nome curto do oponente no registro ("Ignar, a Fornalha" → "Ignar"). */
+  get foeName(): string { return (this.setup.names[this.opponent] ?? 'Oponente').split(',')[0].trim() || 'Oponente' }
+  private who(p: number): string { return p === this.human ? 'Você' : this.foeName }
   private creatureName(id: number): string { return this.names.get(id) ?? 'Criatura' }
 
   private describe(e: MatchEvent): Omit<LogEntry, 'id'> | null {
@@ -345,7 +381,7 @@ export class MatchController {
     const k: LogEntry['kind'] = mine ? 'mine' : 'theirs'
     switch (e.type) {
       case Ev.TURN_STARTED: return { kind: 'turn', text: `Turno ${d.turn} · ${this.who(d.player)}` }
-      case Ev.CARD_DRAWN: return d.opening_hand ? null : { kind: k, text: mine ? `Você comprou ${this.card(d.card_id)?.display_name}` : 'Oponente comprou uma carta' }
+      case Ev.CARD_DRAWN: return d.opening_hand ? null : { kind: k, text: mine ? `Você comprou ${this.card(d.card_id)?.display_name}` : `${this.foeName} comprou uma carta` }
       case Ev.CARD_PLAYED: return { kind: k, text: `${this.who(d.player)} jogou ${this.card(d.card_id)?.display_name}` }
       case Ev.CARD_DISCARDED: return { kind: k, text: `${this.who(d.player)} descartou ${this.card(d.card_id)?.display_name}` }
       case Ev.CREATURE_ATTACKED: return { kind: 'combat', text: `${this.creatureName(d.attacker_id)} atacou ${this.creatureName(d.defender_id)} (${d.damage})` }

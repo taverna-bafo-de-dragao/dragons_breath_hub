@@ -2,7 +2,7 @@
 // Porte de scripts/data/{tactic,creature,spell,equipment,ability,quest,scenario}_card.gd e
 // scripts/data/card_database.gd. O motor nunca lê um JSON direto: pergunta a um CardRegistry,
 // o que deixa os testes registrarem cartas próprias (fixtures).
-import { CardType, Element, Size, COLLECTION_BY_ELEMENT, SIZE_ORDER } from './enums'
+import { CardType, Collection, Element, Size, COLLECTION_BY_ELEMENT, SIZE_ORDER } from './enums'
 import type {
   CardData, CreatureCardData, SpellCardData, EquipmentCardData, AbilityCardData,
   QuestCardData, ScenarioCardData, EffectDefinitionData,
@@ -70,8 +70,14 @@ export function elementAffinity(card: CardData): number | null {
   return null
 }
 
+/** Coleção de classe de cada classe de criatura (Marcial, Especialista, Conjurador, Guardião). */
+export const COLLECTION_BY_CLASS: Record<number, number> = { 0: Collection.MARTIAL, 1: Collection.SPECIALIST, 2: Collection.CONJURER, 3: Collection.GUARDIAN }
+
 export function isInCollection(card: CardData, collection: number): boolean {
   if (card.collections.includes(collection)) return true
+  // Correção de dados (RULE_CHANGES #11): a criatura entra na coleção da sua classe, como já
+  // entrava na do seu elemento. No Godot essas quatro coleções não tinham carta nenhuma.
+  if (isCreature(card) && COLLECTION_BY_CLASS[card.creature_class] === collection) return true
   const affinity = elementAffinity(card)
   if (affinity === null) return false
   return (COLLECTION_BY_ELEMENT[affinity] ?? -1) === collection

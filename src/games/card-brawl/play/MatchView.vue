@@ -11,10 +11,11 @@ import { img } from '../data.js'
 import GameCard from './GameCard.vue'
 import SummonerPanel from './SummonerPanel.vue'
 import Inspector from './Inspector.vue'
+import ResultPanel from './ResultPanel.vue'
 import type { MatchController } from './controller'
 
 const props = defineProps<{ ctl: MatchController }>()
-const emit = defineEmits<{ (e: 'restart'): void; (e: 'exit'): void }>()
+const emit = defineEmits<{ (e: 'restart'): void; (e: 'choose'): void; (e: 'exit'): void }>()
 const ctl = props.ctl
 const host = ref<HTMLElement | null>(null)
 let scene: BoardScene | null = null
@@ -55,7 +56,6 @@ const mustDiscard = computed(() => { void ctl.version.value; return myTurn.value
 const selected = computed(() => { void ctl.version.value; return ctl.selectedHandCard() })
 const canRitual = computed(() => isCreature(selected.value) && printedClassEffects(selected.value).includes(ClassEffect.RITUAL))
 const over = computed(() => { void ctl.version.value; return ctl.state.isOver() })
-const won = computed(() => ctl.state.winner === ctl.human)
 const hint = computed(() => {
   void ctl.version.value
   if (over.value) return ''
@@ -122,16 +122,6 @@ const playLabel = computed(() => {
       </div>
     </div>
 
-    <div v-if="over" class="cbm-end">
-      <div class="cbm-end-box" :class="won ? 'won' : 'lost'">
-        <span class="cbm-end-kicker">Fim de partida</span>
-        <h2>{{ won ? 'Vitória' : 'Derrota' }}</h2>
-        <p>{{ won ? 'O invocador inimigo caiu.' : 'Seu invocador caiu.' }}</p>
-        <div class="cbm-end-actions">
-          <button class="cb-btn primary" @click="emit('restart')">Jogar de novo</button>
-          <button class="cb-btn" @click="emit('exit')">Voltar à Wiki</button>
-        </div>
-      </div>
-    </div>
+    <ResultPanel v-if="over" :ctl="ctl" @again="emit('restart')" @choose="emit('choose')" @exit="emit('exit')" />
   </div>
 </template>

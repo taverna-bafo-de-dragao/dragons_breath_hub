@@ -43,8 +43,13 @@ export class MatchManager {
 
   /** Cópia independente para a IA testar lances (com o próprio gerador aleatório). */
   static simulated(source: MatchManager, seed = 0): MatchManager {
-    const sim = new MatchManager(source.cards, seed)
-    sim.state = source.state.clone()
+    return MatchManager.fromState(source.cards, source.state, seed)
+  }
+
+  /** Cópia de um estado com gerador próprio (a IA não enxerga a ordem real do baralho). */
+  static fromState(cards: CardRegistry, state: MatchState, seed = 0): MatchManager {
+    const sim = new MatchManager(cards, seed)
+    sim.state = state.clone()
     sim.triggers = new TriggerBus(sim, sim.state)
     return sim
   }
@@ -353,9 +358,15 @@ export class MatchManager {
     return success(events)
   }
 
-  private effectOpts(action: MatchAction, source: CreatureInstance): TriggerOpts {
-    const aim = hasEffectAim(action) ? action.effectCell : source.anchor
-    return { aim_cell: cellArr(aim), aim_direction: cellArr(action.aimDirection) }
+  /**
+   * Mira de equipamentos e habilidades. Só vai mira se o jogador mirou: sem ela, uma pessoa é
+   * perguntada e os demais usam o padrão da forma (RULE_CHANGES #1). O Godot mandava a casa da
+   * própria criatura, que agora contaria como mira escolhida.
+   */
+  private effectOpts(action: MatchAction, _source: CreatureInstance): TriggerOpts {
+    const opts: TriggerOpts = { aim_direction: cellArr(action.aimDirection) }
+    if (hasEffectAim(action)) opts.aim_cell = cellArr(action.effectCell)
+    return opts
   }
 
   private playEquipment(action: MatchAction, p: PlayerState, card: EquipmentCardData): ActionResult {
