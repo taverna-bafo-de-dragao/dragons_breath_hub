@@ -196,6 +196,15 @@ export class MatchManager {
     for (const c of this.state.getCreatures(index)) {
       for (const expired of c.tickStatuses()) {
         events.push(event(Ev.STATUS_REMOVED, { creature_id: c.instanceId, status: expired, label: statusLabel(expired), reason: 'expired' }))
+        events.push(...this.onStatusRemoved(c, expired))
+      }
+      // "Ataques causam dano de X" agora tem duração (RULE_CHANGES #3).
+      if (c.attackElement !== NO_OVERRIDE && c.attackElementTurns > 0) {
+        c.attackElementTurns -= 1
+        if (c.attackElementTurns === 0) {
+          c.attackElement = NO_OVERRIDE
+          events.push(event(Ev.EFFECT_RESOLVED, { effect: 'attack_element_expired', creature_id: c.instanceId }))
+        }
       }
     }
     events.push(...this.tickScenarios(index))
@@ -322,7 +331,7 @@ export class MatchManager {
         aim_cell: action.cell, aim_cells: aims, aim_direction: cellArr(action.aimDirection),
       }))
     }
-    events.push(...this.advanceQuests(p.index, QuestCondition.SPELLS_CAST, 1))
+    events.push(...this.advanceQuests(p.index, QuestCondition.SPELLS_CAST, 1, card.element))
     events.push(...this.collectDeaths())
     return success(events)
   }
@@ -410,7 +419,7 @@ export class MatchManager {
     if (facing.x !== 0 || facing.y !== 0) battlecry.aim_direction = cellArr(facing)
     events.push(...this.triggers.fire(TriggerType.BATTLECRY, battlecry))
     events.push(...this.triggers.fire(TriggerType.AMBUSH, { owner_index: 1 - index, exclude_creature_id: c.instanceId, aim_cell: cellArr(cell) }))
-    events.push(...this.advanceQuests(index, QuestCondition.CREATURES_SUMMONED, 1))
+    events.push(...this.advanceQuests(index, QuestCondition.CREATURES_SUMMONED, 1, c.getElement()))
     events.push(...this.collectDeaths())
     return events
   }
@@ -488,9 +497,9 @@ export class MatchManager {
     }
   }
 
-  /** Cartas de uma criatura que podem irradiar aura: a própria e os equipamentos. */
+  /** Cartas de uma criatura que podem irradiar aura: a própria, equipamentos e habilidades persistentes. */
   protected auraCardsOf(c: CreatureInstance): CardData[] {
-    return [c.card, ...c.equipment]
+    return [c.card, ...c.equipment, ...c.abilities]
   }
 
   private applyAura(card: CardData | null, owner: number, source: CreatureInstance | null): void {
@@ -556,9 +565,10 @@ export class MatchManager {
     if (!c.canMove()) return failure('creature_cannot_move')
     if (!isInside(action.cell)) return failure('out_of_bounds')
     const extent = c.getExtent()
-    const steps = this.state.board.pathCost(c.anchor, action.cell, extent, c.getVel(), c.instanceId)
+    const steps = this.state.board.pathCost(c.anchor, action.cell, extent, c.getMoveBudget(), c.instanceId, undefined, this.ignoresBlockers(c))
     if (steps < 0) return failure('unreachable')
     if (!this.state.canStandAt(c, footprint(action.cell, extent))) return failure('held_by_threat')
+    if (!this.respectsFear(c, action.cell)) return failure('frightened')
     const from = { ...c.anchor }
     if (!this.state.board.move(c.instanceId, action.cell, extent)) return failure('cell_occupied')
     c.anchor = { ...action.cell }
@@ -575,9 +585,36 @@ export class MatchManager {
     const c = this.state.getCreature(creatureId)
     if (!c || !c.canMove()) return []
     const extent = c.getExtent()
-    const reachable = this.state.board.reachableAnchors(c.anchor, extent, c.getVel(), c.instanceId)
+    const reachable = this.state.board.reachableAnchors(c.anchor, extent, c.getMoveBudget(), c.instanceId, undefined, this.ignoresBlockers(c))
+      .filter(a => this.respectsFear(c, a))
     if (!this.state.getThreatenersOf(c, c.getFootprint()).length) return reachable
     return reachable.filter(a => this.state.canStandAt(c, footprint(a, extent)))
+  }
+
+  /**
+   * Amedrontado/Medo: não pode chegar mais perto de quem causou o medo (RULE_CHANGES #5).
+   * Se a origem já saiu de campo, o medo não prende mais nada.
+   */
+  respectsFear(c: CreatureInstance, anchor: Cell): boolean {
+    for (const s of c.statuses) {
+      if (!STATUS_TABLE[s.id]?.cannot_approach_source) continue
+      const source = this.state.getCreature(s.sourceCreatureId)
+      if (!source || !source.isAlive()) continue
+      const now = footprintReach(c.getFootprint(), source.getFootprint())
+      const then = footprintReach(footprint(anchor, c.getExtent()), source.getFootprint())
+      if (then < now) return false
+    }
+    return true
+  }
+
+  /** Voo: atravessa criaturas no caminho (RULE_CHANGES #5). */
+  ignoresBlockers(c: CreatureInstance): boolean {
+    return c.statuses.some(s => STATUS_TABLE[s.id]?.ignores_blockers)
+  }
+
+  /** Encantado: não ataca nem mira efeitos em quem o encantou (RULE_CHANGES #5). */
+  isCharmedBy(c: CreatureInstance, target: CreatureInstance): boolean {
+    return c.statuses.some(s => STATUS_TABLE[s.id]?.avoids_source && s.sourceCreatureId === target.instanceId)
   }
 
   // --- ataque ---------------------------------------------------------------------------
@@ -610,6 +647,7 @@ export class MatchManager {
     if (!defender || !defender.isAlive()) return failure('creature_not_found')
     if (defender.ownerIndex === attacker.ownerIndex) return failure('cannot_attack_ally')
     if (!defender.canBeAttacked()) return failure('target_not_targetable')
+    if (this.isCharmedBy(attacker, defender)) return failure('charmed')
     if (this.reachableDefenders(attacker, defender.ownerIndex).length && !defender.hasClassEffect(ClassEffect.DEFENDER)) return failure('must_attack_defender')
     const distance = footprintReach(attacker.getFootprint(), defender.getFootprint())
     if (distance < 0 || distance > attacker.getAttackRange()) return failure('out_of_range')
@@ -639,7 +677,7 @@ export class MatchManager {
     }
     if (lethal || !defender.isAlive()) events.push(...this.destroyCreature(defender, attacker))
     attacker.actsUsed += 1
-    events.push(...this.advanceQuests(attacker.ownerIndex, QuestCondition.DAMAGE_DEALT, dealt))
+    events.push(...this.advanceQuests(attacker.ownerIndex, QuestCondition.DAMAGE_DEALT, dealt, attacker.getAttackElement()))
     events.push(...this.collectDeaths())
     return success(events)
   }
@@ -652,14 +690,41 @@ export class MatchManager {
   applyStatusSideEffects(c: CreatureInstance, id: number, sourceCell: Cell): MatchEvent[] {
     const events: MatchEvent[] = []
     const row = STATUS_TABLE[id] ?? {}
-    if (row.strips_equipment && c.equipment.length) {
-      c.equipment = []
-      c.currentDef = Math.min(c.currentDef, c.getMaxDef())
-    }
+    if (row.strips_equipment && c.equipment.length) c.dropEquipment()
     const shove = Status.displacementOnApply(id)
     if (shove !== 0) events.push(...this.shoveCreature(c, sourceCell, shove))
-    if (row.destroys_on_apply || row.banishes_on_apply) events.push(...this.destroyCreature(c, null))
+    // Correção de regra (RULE_CHANGES #2): Banir expulsa de verdade, sem cobrar vida nem
+    // disparar Sacrifício; no Godot ele caía no mesmo caminho de Destruir.
+    if (row.banishes_on_apply) events.push(...this.banishCreature(c))
+    else if (row.destroys_on_apply) events.push(...this.destroyCreature(c, null))
+    if (row.changes_controller) {
+      const status = c.getStatus(id)
+      if (status && status.sourcePlayer >= 0) events.push(...this.setController(c, status.sourcePlayer))
+    }
     return events
+  }
+
+  /**
+   * Passa a criatura para outro invocador (Controle Mental, RULE_CHANGES #6). Lembra o dono de
+   * verdade para devolver quando a condição acabar; a criatura chega cansada no novo lado.
+   */
+  setController(c: CreatureInstance, controller: number): MatchEvent[] {
+    if (c.ownerIndex === controller || !this.state.creatures.has(c.instanceId)) return []
+    const from = c.ownerIndex
+    if (c.originalOwner < 0) c.originalOwner = from
+    if (controller === c.originalOwner) c.originalOwner = -1
+    this.state.getPlayer(from).creatures = this.state.getPlayer(from).creatures.filter(id => id !== c.instanceId)
+    this.state.getPlayer(controller).creatures.push(c.instanceId)
+    c.ownerIndex = controller
+    c.movesUsed = Math.max(c.movesUsed, 99)
+    c.actsUsed = Math.max(c.actsUsed, 99)
+    return [event(Ev.EFFECT_RESOLVED, { effect: 'controller_changed', creature_id: c.instanceId, from, to: controller })]
+  }
+
+  /** Uma condição saiu (expirou ou foi removida): desfaz o que ela tinha mudado. */
+  onStatusRemoved(c: CreatureInstance, id: number): MatchEvent[] {
+    if (STATUS_TABLE[id]?.changes_controller && c.originalOwner >= 0) return this.setController(c, c.originalOwner)
+    return []
   }
 
   private shoveCreature(c: CreatureInstance, origin: Cell, cells: number): MatchEvent[] {
@@ -723,7 +788,7 @@ export class MatchManager {
     attacker.hasDealtDamage = true
     attacker.actsUsed += 1
     events.push(...this.damageSummoner(target, damage, attacker.instanceId, true))
-    events.push(...this.advanceQuests(attacker.ownerIndex, QuestCondition.DAMAGE_DEALT, damage))
+    events.push(...this.advanceQuests(attacker.ownerIndex, QuestCondition.DAMAGE_DEALT, damage, attacker.getAttackElement()))
     return success(events)
   }
 
@@ -781,7 +846,7 @@ export class MatchManager {
     if (killer && this.state.creatures.has(killer.instanceId)) {
       this.state.getPlayer(killer.ownerIndex).creaturesKilled += 1
       events.push(...this.triggers.fire(TriggerType.BLOODTHIRSTY, MatchManager.reactionAim(killer.instanceId, c.anchor)))
-      events.push(...this.advanceQuests(killer.ownerIndex, QuestCondition.CREATURES_KILLED, 1))
+      events.push(...this.advanceQuests(killer.ownerIndex, QuestCondition.CREATURES_KILLED, 1, c.getElement()))
     }
     this.dying.delete(c.instanceId)
     return events
@@ -815,16 +880,26 @@ export class MatchManager {
     if (!c || !c.isAlive()) return failure('creature_not_found')
     if (c.ownerIndex !== action.playerIndex) return failure('not_your_creature')
     if (!c.canUseAbilities()) return failure('creature_cannot_act')
+    // Só efeitos de ativação manual. As habilidades com outros ativadores agora disparam sozinhas
+    // (RULE_CHANGES #4); antes, "Ativar" pegava a primeira habilidade com efeito, fosse qual fosse.
     let def = c.card.special_effect?.trigger === TriggerType.MANUAL ? c.card.special_effect : null
-    if (!def) for (const a of c.abilities) if (a.special_effect) { def = a.special_effect; break }
+    let source: CardData = c.card
+    if (!def) {
+      const manual = c.abilities.find(a => a.special_effect?.trigger === TriggerType.MANUAL)
+      if (manual) { def = manual.special_effect; source = manual }
+    }
     if (!def) return failure('no_activatable_effect')
     c.actsUsed += 1
-    const events = this.triggers.resolveDefinition(def, c, c.ownerIndex, c.card, { aim_cell: cellArr(action.cell) })
+    const events = this.triggers.resolveDefinition(def, c, c.ownerIndex, source, { aim_cell: cellArr(action.cell) })
     events.push(...this.collectDeaths())
     return success(events)
   }
 
-  private advanceQuests(index: number, condition: number, amount: number): MatchEvent[] {
+  /**
+   * Avança as missões do jogador. element = elemento do que contou (criatura invocada, vítima,
+   * atacante, magia); missões com elemento exigido só contam esse (RULE_CHANGES #8).
+   */
+  private advanceQuests(index: number, condition: number, amount: number, element = -1): MatchEvent[] {
     const events: MatchEvent[] = []
     if (amount <= 0) return events
     const p = this.state.getPlayer(index)
@@ -832,6 +907,7 @@ export class MatchManager {
       const entry = p.quests[i]
       const card = this.cards.get(entry.card_id)
       if (!isQuest(card) || card.condition !== condition) continue
+      if (card.restrict_to_element && element !== card.required_element) continue
       entry.progress += amount
       if (entry.progress < card.required_count) continue
       p.quests.splice(i, 1)

@@ -36,6 +36,12 @@ export class CreatureInstance {
   summonedThisTurn = true
   elementOverride = NO_OVERRIDE
   attackElement = NO_OVERRIDE
+  /** Turnos do dono que o elemento de ataque emprestado ainda dura; 0 = sem prazo (RULE_CHANGES #3). */
+  attackElementTurns = 0
+  /** Equipamento que emprestou o elemento de ataque ('' = não veio de equipamento). */
+  attackElementFrom = ''
+  /** Dono de verdade enquanto está sob Controle Mental (-1 = não está). RULE_CHANGES #6. */
+  originalOwner = -1
 
   constructor(public instanceId: number, public card: CreatureCardData, public ownerIndex: number) {
     this.currentDef = card.def
@@ -98,9 +104,16 @@ export class CreatureInstance {
     return Math.max(1, value + Status.defModifier(this.statuses))
   }
 
+  /** VEL da criatura. Perfurado não entra aqui: só pesa quando ela anda (RULE_CHANGES #7). */
   getVel(): number {
     const base = this.card.vel + this.velBonus + this.auraVel + this.equipmentSum('vel_bonus')
-    return Status.applySpeed(this.statuses, base)
+    return Status.applySpeed(this.statuses.filter(s => s.id !== StatusId.PIERCED), base)
+  }
+
+  /** Casas que ela pode andar agora: a VEL menos o que Perfurado tira ao se mover. */
+  getMoveBudget(): number {
+    const pierced = this.statuses.filter(s => s.id === StatusId.PIERCED).reduce((n, s) => n + Math.max(1, s.stacks), 0)
+    return Math.max(0, this.getVel() - pierced)
   }
 
   getAttackRange(): number {
@@ -115,7 +128,7 @@ export class CreatureInstance {
     if (!this.isAlive()) return false
     if (this.summonedThisTurn && !this.hasClassEffect(ClassEffect.INITIATIVE)) return false
     if (Status.blocksMove(this.statuses)) return false
-    return this.remainingMoves() > 0 && this.getVel() > 0
+    return this.remainingMoves() > 0 && this.getMoveBudget() > 0
   }
 
   canAttack(): boolean {
@@ -170,6 +183,17 @@ export class CreatureInstance {
 
   canBeAffected(): boolean { return this.isAlive() }
   isConcealed(): boolean { return this.hasClassEffect(ClassEffect.STEALTH) && !this.canBeAttacked() }
+
+  /** Perde todo o equipamento (Desintegrado, Polimorfia) e o que ele emprestava. */
+  dropEquipment(): void {
+    if (this.attackElementFrom && this.equipment.some(e => e.id === this.attackElementFrom)) {
+      this.attackElement = NO_OVERRIDE
+      this.attackElementFrom = ''
+      this.attackElementTurns = 0
+    }
+    this.equipment = []
+    this.currentDef = Math.min(this.currentDef, this.getMaxDef())
+  }
 
   hasStatus(id: number): boolean { return this.statuses.some(s => s.id === id) }
   getStatus(id: number): StatusEffect | null { return this.statuses.find(s => s.id === id) ?? null }
@@ -226,6 +250,9 @@ export class CreatureInstance {
     // Correção de regra: o Godot perdia estes dois no clone (a IA simulava sem eles).
     c.elementOverride = this.elementOverride
     c.attackElement = this.attackElement
+    c.attackElementTurns = this.attackElementTurns
+    c.attackElementFrom = this.attackElementFrom
+    c.originalOwner = this.originalOwner
     return c
   }
 }

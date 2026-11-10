@@ -7,11 +7,12 @@ import metaJson from '../../data/meta.json'
 import { CardRegistry, sizeExtent } from '../cards'
 import { CreatureInstance } from '../creature'
 import { MatchManager } from '../manager'
-import { MatchPhase } from '../enums'
+import { ClassEffect, EffectKind, Element, MatchPhase, StatusId, TargetSide, TriggerType } from '../enums'
 import { HEIGHT } from '../board'
 import { Action } from '../actions'
 import { STARTING_HAND } from '../player'
-import type { CardData, Cell, CreatureCardData } from '../types'
+import { EffectContext } from '../targeting'
+import type { CardData, CardEffectData, Cell, CreatureCardData, EffectDefinitionData, TargetPatternData } from '../types'
 
 export const CARDS = new CardRegistry(cardsJson as unknown as Record<string, CardData>)
 const LEGACY = fixturesJson as unknown as Record<string, CreatureCardData>
@@ -111,3 +112,48 @@ export function deployCell(player: number, offset = 0, extent = 1): Cell {
 }
 
 export const at = (x: number, y: number): Cell => ({ x, y })
+
+/** Valores padrão de cada efeito, os mesmos do Godot (o equivalente a XEffect.new()). */
+const FX_DEFAULTS: Record<string, Record<string, unknown>> = {
+  DamageEffect: { kind: EffectKind.MAGIC_DAMAGE, amount: 1, element: Element.ARCANE },
+  HealEffect: { kind: EffectKind.MAGIC_HEAL, amount: 1, use_source_lvl: false },
+  ApplyStatusEffect: { kind: EffectKind.APPLY_STATUS, status_id: StatusId.SLOWED, duration: 2, stacks: 1, element: Element.NONE, remove_instead: false },
+  StatModifierEffect: { kind: EffectKind.FORTIFY, atk_delta: 0, def_delta: 0, vel_delta: 0, range_delta: 0, def_delta_heals: true },
+  ClassEffectGrant: { kind: EffectKind.GRANT_CLASS_EFFECT, class_effect: ClassEffect.DEFENDER, revoke: false },
+  DestroyEffect: { kind: EffectKind.DESTROY, banish: false },
+  DrawEffect: { kind: EffectKind.DRAW, count: 1, target_opponent: false },
+  DiscardEffect: { kind: EffectKind.DISCARD, count: 1, target_opponent: true, at_random: true },
+  AddCardEffect: { kind: EffectKind.ADD_CARD, card: null, count: 1, target_opponent: false },
+  RevealEffect: { kind: EffectKind.REVEAL, count: 1, from_deck: false, target_opponent: true },
+  ShuffleEffect: { kind: EffectKind.SHUFFLE, target_opponent: false, hand_into_deck: false },
+  SwapEffect: { kind: EffectKind.SWAP, with_source: true },
+  PolymorphEffect: { kind: EffectKind.POLYMORPH, into: null, heals_on_change: true, keeps_modifiers: false },
+  PushPullEffect: { kind: EffectKind.PUSH, distance: 1, pull: false },
+  ResurrectEffect: { kind: EffectKind.RESURRECT, count: 1, max_lvl: 3, search_radius: 3, from_opponent: false },
+  SummonEffect: { kind: EffectKind.SUMMON, creature: null, count: 1, search_radius: 3 },
+  ElementChangeEffect: { kind: EffectKind.CHANGE_ELEMENT, element: Element.NONE },
+  ElementalAttackEffect: { kind: EffectKind.ELEMENTAL_ATTACK, element: Element.POISON },
+}
+
+export function fx(cls: string, changes: Record<string, unknown> = {}): CardEffectData {
+  return { $class: cls, ...(FX_DEFAULTS[cls] ?? {}), ...changes } as CardEffectData
+}
+
+export const ref = (id: string) => ({ $ref: id })
+
+export function pattern(shape: number, changes: Partial<TargetPatternData> = {}): TargetPatternData {
+  return { $class: 'TargetPattern', shape, side: TargetSide.ANY, filter: 0, max_targets: 1, radius: 1, can_target_summoner: false, ...changes }
+}
+
+export function definition(p: TargetPatternData | null, effects: CardEffectData[], trigger: number = TriggerType.BATTLECRY, changes: Partial<EffectDefinitionData> = {}): EffectDefinitionData {
+  return { $class: 'EffectDefinition', display_name: '', trigger, pattern: p, effects, continuous: false, ...changes }
+}
+
+/** Contexto avulso de efeito, como EffectContext.new(manager, state) nos testes do Godot. */
+export function context(m: MatchManager, sourcePlayer = 0, origin: Cell = { x: 0, y: 0 }): EffectContext {
+  const ctx = new EffectContext(m, m.state)
+  ctx.sourcePlayer = sourcePlayer
+  ctx.originCell = { ...origin }
+  ctx.aimCell = { ...origin }
+  return ctx
+}

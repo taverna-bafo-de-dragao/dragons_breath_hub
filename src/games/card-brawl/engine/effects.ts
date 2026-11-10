@@ -77,7 +77,10 @@ export const EFFECTS: Record<string, EffectImpl> = {
       const events: MatchEvent[] = []
       for (const t of ctx.targets) {
         if (fx.remove_instead) {
-          if (t.removeStatus(fx.status_id)) events.push(event(Ev.STATUS_REMOVED, { creature_id: t.instanceId, status: fx.status_id, label: statusLabel(fx.status_id) }))
+          if (t.removeStatus(fx.status_id)) {
+            events.push(event(Ev.STATUS_REMOVED, { creature_id: t.instanceId, status: fx.status_id, label: statusLabel(fx.status_id) }))
+            events.push(...ctx.manager.onStatusRemoved(t, fx.status_id))
+          }
           continue
         }
         if (t.isImmuneTo(fx.status_id)) continue
@@ -211,8 +214,13 @@ export const EFFECTS: Record<string, EffectImpl> = {
 
   ElementalAttackEffect: {
     apply(fx, ctx) {
+      // Correção de regra (RULE_CHANGES #3): no Godot nunca acabava. Vindo de um equipamento,
+      // dura enquanto ele estiver na criatura (turnos 0 = sem prazo); senão, 2 turnos do dono.
+      const fromEquipment = ctx.sourceCard?.$class === 'EquipmentCard'
       return ctx.targets.map(t => {
         t.attackElement = fx.element
+        t.attackElementTurns = fromEquipment ? 0 : Number(fx.duration ?? 2)
+        t.attackElementFrom = fromEquipment ? ctx.sourceCard!.id : ''
         return event(Ev.STATUS_APPLIED, { creature_id: t.instanceId, status: StatusId.NONE, label: EFFECTS.ElementalAttackEffect.describe(fx, () => null) })
       })
     },
@@ -232,7 +240,7 @@ export const EFFECTS: Record<string, EffectImpl> = {
         ctx.state.board.move(t.instanceId, t.anchor, extent)
         if (!fx.keeps_modifiers) {
           t.atkBonus = 0; t.defBonus = 0; t.velBonus = 0; t.rangeBonus = 0
-          t.equipment = []
+          t.dropEquipment()
         }
         t.currentDef = fx.heals_on_change !== false ? t.getMaxDef() : Math.min(t.currentDef, t.getMaxDef())
         events.push(event(Ev.CREATURE_TRANSFORMED, { creature_id: t.instanceId, from_card_id: was.id, into_card_id: into.id, cell: [t.anchor.x, t.anchor.y] }))

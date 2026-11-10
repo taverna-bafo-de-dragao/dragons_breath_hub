@@ -1,0 +1,252 @@
+// Correções de regra da versão Web em relação ao Godot. Uma seção por item de RULE_CHANGES.md.
+import { beforeEach, describe, expect, it } from 'vitest'
+import { Action, Ev, hasEvent } from '../actions'
+import { applyEffect } from '../effects'
+import { ClassEffect, Element, StatusId, TargetShape, TargetSide, TriggerType } from '../enums'
+import { NO_OVERRIDE } from '../creature'
+import { QuestCondition } from '../types'
+import { StatusEffect } from '../statuses'
+import type { MatchManager } from '../manager'
+import type { AbilityCardData, CreatureCardData, QuestCardData, SpellCardData } from '../types'
+import {
+  CARDS, at, card, context, copyCard, definition, empty, fx, giveCard, grantExp, legacyCard, pattern, place, placeCard, placeWithElement,
+} from './fixture'
+
+let m: MatchManager
+beforeEach(() => { m = empty(0) })
+
+const statusFrom = (id: number, source: { instanceId: number; ownerIndex: number }, duration = 2) => {
+  const s = new StatusEffect(id, duration)
+  s.sourceCreatureId = source.instanceId
+  s.sourcePlayer = source.ownerIndex
+  return s
+}
+
+describe('#1 a mira informada é respeitada', () => {
+  it('uma magia mirada por uma pessoa não pede a mira de novo', () => {
+    m.triggers.interactiveSeats = [0]
+    const spell = card<SpellCardData>('spell_fire_fireball')
+    for (let i = 0; i < spell.elemental_energy_cost; i++) placeWithElement(m, spell.element, 0, at(2 + i, 10))
+    const victim = place(m, 'lizardfolk_gladiator', 1, at(8, 8))
+    const before = victim.currentDef
+    giveCard(m, 0, 'spell_fire_fireball')
+    expect(m.submit(Action.playCard(0, 'spell_fire_fireball', at(8, 8))).ok).toBe(true)
+    expect(m.triggers.isAwaitingChoice()).toBe(false)
+    expect(victim.currentDef).toBeLessThan(before)
+  })
+  it('sem mira, uma pessoa ainda é perguntada', () => {
+    m.triggers.interactiveSeats = [0]
+    place(m, 'lizardfolk_spearman', 1, at(5, 7))
+    const crier = copyCard(legacyCard('goblin_fighter'), {
+      id: 'test_crier', special_effect: definition(pattern(TargetShape.LINE, { radius: 3, side: TargetSide.ENEMY, max_targets: -1 }), [fx('DamageEffect')]),
+    })
+    m.summonCreature(0, crier, at(5, 9))
+    expect(m.triggers.isAwaitingChoice()).toBe(true)
+    expect(m.pendingTargetChoice()!.owner).toBe(0)
+  })
+})
+
+describe('#2 Banir expulsa de verdade', () => {
+  it('sem perda de vida e sem Sacrifício', () => {
+    const target = place(m, 'lizardfolk_spearman', 1, at(6, 8))
+    const hp = m.state.getPlayer(1).hp
+    const ctx = context(m, 0)
+    ctx.targets = [target]
+    const events = applyEffect(fx('ApplyStatusEffect', { status_id: StatusId.BANISHED, duration: 1 }), ctx)
+    expect(m.state.getCreature(target.instanceId)).toBeNull()
+    expect(m.state.getPlayer(1).hp).toBe(hp)
+    expect(events.find(e => e.type === Ev.CREATURE_DIED)?.data.banished).toBe(true)
+    expect(m.state.getPlayer(1).graveyard).not.toContain('lizardfolk_spearman')
+  })
+})
+
+describe('#3 "Ataques causam dano de X" tem duração', () => {
+  it('vindo de magia/habilidade, acaba depois de 2 turnos do dono', () => {
+    const c = place(m, 'goblin_fighter', 0, at(4, 9))
+    const ctx = context(m, 0)
+    ctx.targets = [c]
+    applyEffect(fx('ElementalAttackEffect', { element: Element.POISON }), ctx)
+    expect(c.getAttackElement()).toBe(Element.POISON)
+    m.submit(Action.endTurn(0)); m.submit(Action.endTurn(1))
+    expect(c.getAttackElement()).toBe(Element.POISON)
+    m.submit(Action.endTurn(0))
+    expect(c.attackElement).toBe(NO_OVERRIDE)
+  })
+  it('vindo de equipamento, dura enquanto ele estiver na criatura', () => {
+    const c = place(m, 'halfling_rogue', 0, at(4, 9))
+    const dagger = card('equip_dagger_of_venom')
+    c.equipment.push(dagger as never)
+    const ctx = context(m, 0, c.anchor)
+    ctx.sourceCard = dagger
+    ctx.targets = [c]
+    applyEffect(fx('ElementalAttackEffect', { element: Element.POISON }), ctx)
+    for (let i = 0; i < 4; i++) { m.submit(Action.endTurn(0)); m.submit(Action.endTurn(1)) }
+    expect(c.getAttackElement()).toBe(Element.POISON)
+    c.dropEquipment()
+    expect(c.attackElement).toBe(NO_OVERRIDE)
+  })
+})
+
+describe('#4 habilidades persistentes funcionam', () => {
+  const focusAbility = (): AbilityCardData => ({
+    ...structuredClone(card<AbilityCardData>(CARDS.all().find(c => c.$class === 'AbilityCard')!.id)),
+    id: 'test_focus_ability', is_persistent: true,
+    special_effect: definition(pattern(TargetShape.SELF, { side: TargetSide.ALLY }), [fx('StatModifierEffect', { atk_delta: 1 })], TriggerType.FOCUS),
+  })
+  it('uma habilidade de Concentração dispara no início de cada turno do dono', () => {
+    const c = place(m, 'goblin_fighter', 0, at(4, 9))
+    c.abilities.push(focusAbility())
+    const atk = c.getAtk()
+    m.submit(Action.endTurn(0)); m.submit(Action.endTurn(1))
+    expect(c.getAtk()).toBe(atk + 1)
+  })
+  it('Ativar só usa efeitos manuais', () => {
+    const c = place(m, 'goblin_fighter', 0, at(4, 9))
+    c.abilities.push(focusAbility())
+    const r = m.submit(Action.activate(0, c.instanceId))
+    expect(r.ok).toBe(false)
+    expect(r.reason).toBe('no_activatable_effect')
+  })
+})
+
+describe('#5 Encantado, Amedrontado, Medo e Voo', () => {
+  it('Encantado não ataca quem o encantou', () => {
+    const attacker = place(m, 'goblin_fighter', 0, at(5, 8))
+    const charmer = place(m, 'lizardfolk_spearman', 1, at(6, 8))
+    attacker.addStatus(statusFrom(StatusId.CHARMED, charmer))
+    const r = m.submit(Action.attack(0, attacker.instanceId, charmer.instanceId))
+    expect(r.ok).toBe(false)
+    expect(r.reason).toBe('charmed')
+  })
+  it('Encantado ataca os outros normalmente', () => {
+    const attacker = place(m, 'goblin_fighter', 0, at(5, 8))
+    const charmer = place(m, 'lizardfolk_spearman', 1, at(9, 2))
+    const other = place(m, 'lizardfolk_spearman', 1, at(6, 8))
+    attacker.addStatus(statusFrom(StatusId.CHARMED, charmer))
+    expect(m.submit(Action.attack(0, attacker.instanceId, other.instanceId)).ok).toBe(true)
+  })
+  it('Amedrontado não chega mais perto da origem, mas pode se afastar', () => {
+    const scared = place(m, 'lizardfolk_spearman', 0, at(8, 9))
+    const source = place(m, 'lizardfolk_spearman', 1, at(8, 5))
+    scared.addStatus(statusFrom(StatusId.FRIGHTENED, source))
+    const closer = m.submit(Action.move(0, scared.instanceId, at(8, 8)))
+    expect(closer.ok).toBe(false)
+    expect(closer.reason).toBe('frightened')
+    expect(m.getLegalMoves(scared.instanceId)).not.toContainEqual(at(8, 8))
+    expect(m.submit(Action.move(0, scared.instanceId, at(8, 10))).ok).toBe(true)
+  })
+  it('Voo passa por cima de quem está no caminho', () => {
+    const flyer = place(m, 'lizardfolk_spearman', 0, at(8, 10))
+    place(m, 'lizardfolk_spearman', 0, at(8, 9))
+    place(m, 'lizardfolk_spearman', 0, at(7, 10))
+    place(m, 'lizardfolk_spearman', 0, at(9, 10))
+    place(m, 'lizardfolk_spearman', 0, at(8, 11))
+    expect(m.submit(Action.move(0, flyer.instanceId, at(8, 8))).ok).toBe(false)
+    flyer.addStatus(new StatusEffect(StatusId.FLYING, 2))
+    expect(m.submit(Action.move(0, flyer.instanceId, at(8, 8))).ok).toBe(true)
+  })
+  it('Voo não pousa em casa ocupada', () => {
+    const flyer = place(m, 'lizardfolk_spearman', 0, at(8, 10))
+    place(m, 'lizardfolk_spearman', 0, at(8, 9))
+    flyer.addStatus(new StatusEffect(StatusId.FLYING, 2))
+    expect(m.submit(Action.move(0, flyer.instanceId, at(8, 9))).ok).toBe(false)
+  })
+})
+
+describe('#6 Controle Mental troca o controlador', () => {
+  it('a criatura passa para quem controla e volta quando a condição acaba', () => {
+    const mine = place(m, 'goblin_fighter', 0, at(4, 9))
+    const victim = place(m, 'lizardfolk_spearman', 1, at(6, 3))
+    const ctx = context(m, 0)
+    ctx.sourceCreature = mine
+    ctx.targets = [victim]
+    applyEffect(fx('ApplyStatusEffect', { status_id: StatusId.MIND_CONTROLLED, duration: 1 }), ctx)
+    expect(victim.ownerIndex).toBe(0)
+    expect(m.state.getPlayer(0).creatures).toContain(victim.instanceId)
+    expect(m.state.getPlayer(1).creatures).not.toContain(victim.instanceId)
+    m.submit(Action.endTurn(0))
+    expect(victim.ownerIndex).toBe(1)
+    expect(m.state.getPlayer(1).creatures).toContain(victim.instanceId)
+  })
+  it('remover a condição devolve a criatura', () => {
+    const mine = place(m, 'goblin_fighter', 0, at(4, 9))
+    const victim = place(m, 'lizardfolk_spearman', 1, at(6, 3))
+    const ctx = context(m, 0)
+    ctx.sourceCreature = mine
+    ctx.targets = [victim]
+    applyEffect(fx('ApplyStatusEffect', { status_id: StatusId.MIND_CONTROLLED, duration: 3 }), ctx)
+    applyEffect(fx('ApplyStatusEffect', { status_id: StatusId.MIND_CONTROLLED, remove_instead: true }), ctx)
+    expect(victim.ownerIndex).toBe(1)
+  })
+})
+
+describe('#7 Perfurado só pesa ao se mover', () => {
+  it('a VEL da criatura não muda, mas ela anda uma casa a menos', () => {
+    const c = place(m, 'lizardfolk_scout', 0, at(8, 10))
+    const vel = c.getVel()
+    c.addStatus(new StatusEffect(StatusId.PIERCED, 2))
+    expect(c.getVel()).toBe(vel)
+    expect(c.getMoveBudget()).toBe(vel - 1)
+    expect(m.submit(Action.move(0, c.instanceId, at(8, 10 - vel))).reason).toBe('unreachable')
+    expect(m.submit(Action.move(0, c.instanceId, at(8, 10 - vel + 1))).ok).toBe(true)
+  })
+})
+
+describe('#8 missões respeitam o elemento exigido', () => {
+  it('só contam criaturas do elemento', () => {
+    const base = CARDS.all().find(c => c.$class === 'QuestCard' && (c as QuestCardData).condition === QuestCondition.CREATURES_SUMMONED)! as QuestCardData
+    const quest: QuestCardData = { ...structuredClone(base), id: 'test_fire_muster', restrict_to_element: true, required_element: Element.FIRE, required_count: 1, special_effect: null }
+    CARDS.add(quest)
+    m.state.getPlayer(0).quests.push({ card_id: quest.id, progress: 0 })
+    const water = copyCard(card<CreatureCardData>('goblin_fighter'), { id: 'test_water', element: Element.WATER })
+    const fire = copyCard(card<CreatureCardData>('goblin_fighter'), { id: 'test_fire', element: Element.FIRE })
+    m.summonCreature(0, water, at(1, 10))
+    expect(m.state.getPlayer(0).quests[0].progress).toBe(0)
+    m.summonCreature(0, fire, at(2, 10))
+    expect(m.state.getPlayer(0).quests).toHaveLength(0)
+    expect(m.state.getPlayer(0).graveyard).toContain(quest.id)
+  })
+})
+
+describe('#9 o clone leva tudo', () => {
+  it('elemento alterado, elemento de ataque e dono original', () => {
+    const c = place(m, 'goblin_fighter', 0, at(4, 9))
+    c.elementOverride = Element.ICE
+    c.attackElement = Element.FIRE
+    c.attackElementTurns = 2
+    c.originalOwner = 1
+    const copy = c.clone()
+    expect(copy.getElement()).toBe(Element.ICE)
+    expect(copy.getAttackElement()).toBe(Element.FIRE)
+    expect(copy.attackElementTurns).toBe(2)
+    expect(copy.originalOwner).toBe(1)
+  })
+})
+
+describe('#10 a cura do invocador respeita a Vitalidade', () => {
+  it('com Vitalidade, cura até a vida máxima elevada', () => {
+    m.applySummonerSkill(0, { id: 'vitality', modifier: 5 })
+    const p = m.state.getPlayer(0)
+    expect(p.hp).toBe(25)
+    m.damageSummoner(0, 10)
+    m.healSummoner(0, 20)
+    expect(p.hp).toBe(25)
+  })
+})
+
+describe('regressões', () => {
+  it('Ritual paga com vida e o resto do fluxo continua igual', () => {
+    const c = copyCard(card<CreatureCardData>('goblin_fighter'), { id: 'test_ritual', class_effects: [ClassEffect.RITUAL], lvl: 2 })
+    CARDS.add(c)
+    giveCard(m, 0, c.id)
+    grantExp(m, 0, 0)
+    const r = m.submit(Action.playCard(0, c.id, at(3, 10), { payWithHp: true }))
+    expect(r.ok).toBe(true)
+    expect(hasEvent(r, Ev.SUMMONER_DAMAGED)).toBe(true)
+    expect(m.state.getPlayer(0).hp).toBe(18)
+  })
+  it('a fixture congelada e a carta atual são coisas distintas', () => {
+    expect(legacyCard('goblin_fighter')).not.toBe(card('goblin_fighter'))
+    expect(placeCard).toBeTypeOf('function')
+  })
+})

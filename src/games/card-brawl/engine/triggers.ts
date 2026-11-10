@@ -6,11 +6,11 @@ import { ClassEffect, TriggerType } from './enums'
 import { Ev, event, type MatchEvent } from './actions'
 import * as Status from './statuses'
 import { applyEffect, describeDefinition } from './effects'
-import { EffectContext, cellsFor, creaturesIn, eligibleAims, needsAim, resolveTargets } from './targeting'
+import { EffectContext, eligibleAims, needsAim, resolveTargets } from './targeting'
 import type { CreatureInstance } from './creature'
 import type { MatchState } from './state'
 import type { MatchManager } from './manager'
-import type { CardData, Cell, EffectDefinitionData, TargetPatternData } from './types'
+import type { CardData, Cell, EffectDefinitionData } from './types'
 
 interface TriggerRow {
   phase: number; order: number; persists: boolean; owner_turn_only: boolean
@@ -144,9 +144,12 @@ export class TriggerBus {
     return events
   }
 
-  /** Cartas de uma criatura que ouvem ativadores: a própria e os equipamentos. */
+  /**
+   * Cartas de uma criatura que ouvem ativadores: a própria, os equipamentos e as habilidades
+   * persistentes que aprendeu (RULE_CHANGES #4: no Godot as habilidades nunca disparavam).
+   */
   protected cardsOf(creature: CreatureInstance): CardData[] {
-    return [creature.card, ...creature.equipment]
+    return [creature.card, ...creature.equipment, ...creature.abilities]
   }
 
   private cardMayAnswer(c: CreatureInstance, t: number): boolean {
@@ -205,16 +208,17 @@ export class TriggerBus {
     const facing = opts.aim_direction as number[] | undefined
     if (Array.isArray(facing) && facing.length === 2) ctx.aimDirection = { x: Number(facing[0]), y: Number(facing[1]) }
 
-    if (needsAim(def.pattern) && !opts.aim_chosen) {
-      const choices = eligibleAims(this.state, def.pattern, ctx)
-      if (!choices.length) return events
+    // Correção de regra (RULE_CHANGES.md #1): uma mira informada é respeitada. O Godot a
+    // descartava e escolhia sozinho entre as casas perto da origem, o que perdia o alvo da magia,
+    // da Evasão e do Grito de Guerra mirado, e pedia a mira de novo a quem já tinha mirado.
+    // Sem mira: um lugar controlado por gente é perguntado; os outros usam o padrão da forma.
+    if (needsAim(def.pattern) && !opts.aim_chosen && !('aim_cell' in opts)) {
       if (this.interactiveSeats.includes(owner)) {
+        const choices = eligibleAims(this.state, def.pattern, ctx)
+        if (!choices.length) return events
         this.awaiting = { definition: def, creature: source, owner, card, opts, origin: ctx.originCell, cells: choices, phase: this.currentPhase }
         return events
       }
-      const picked = this.autoAim(choices, def.pattern, ctx)
-      ctx.aimCell = picked
-      ctx.aimCells = [picked]
     }
 
     resolveTargets(this.state, def.pattern, ctx)
@@ -255,16 +259,5 @@ export class TriggerBus {
     this.draining = false
     events.push(...this.drain(true))
     return events
-  }
-
-  /** Mira automática (IA e lugares não interativos): a primeira que pega mais criaturas. */
-  private autoAim(choices: Cell[], pattern: TargetPatternData | null, ctx: EffectContext): Cell {
-    let best = choices[0], bestCount = -1
-    for (const aim of choices) {
-      const swept = cellsFor(pattern, ctx.originCell, aim, ctx.aimDirection)
-      const count = creaturesIn(this.state, swept, pattern, ctx.sourcePlayer, ctx.sourceCreature).length
-      if (count > bestCount) { bestCount = count; best = aim }
-    }
-    return best
   }
 }

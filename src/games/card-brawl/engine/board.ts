@@ -120,8 +120,16 @@ export class Board {
     return footprintDistance(this.getCellsOf(a), this.getCellsOf(b))
   }
 
-  /** Âncoras alcançáveis em até maxSteps passos ortogonais (BFS), sem atravessar ninguém. */
-  reachableAnchors(origin: Cell, extent: number, maxSteps: number, id = EMPTY, blocked?: Set<number>): Cell[] {
+  /** O corpo cabe inteiro dentro do tabuleiro (ocupado ou não): é por onde quem voa passa. */
+  private fitsBoard(anchor: Cell, extent: number): boolean {
+    return footprint(anchor, extent).every(isInside)
+  }
+
+  /**
+   * Âncoras alcançáveis em até maxSteps passos ortogonais (BFS). Sem fly, não atravessa
+   * ninguém; com fly (Voo), passa por cima, mas só para onde o corpo cabe livre.
+   */
+  reachableAnchors(origin: Cell, extent: number, maxSteps: number, id = EMPTY, blocked?: Set<number>, fly = false): Cell[] {
     const result: Cell[] = []
     if (maxSteps <= 0) return result
     const visited = new Map<number, number>([[cellKey(origin), 0]])
@@ -134,19 +142,21 @@ export class Board {
         const cand = add(current, d)
         const k = cellKey(cand)
         if (visited.has(k)) continue
-        if (!this.canPlace(cand, extent, id)) continue
+        const free = this.canPlace(cand, extent, id)
+        if (!free && !(fly && this.fitsBoard(cand, extent))) continue
         if (this.footprintBlocked(cand, extent, blocked)) continue
         visited.set(k, steps + 1)
         queue.push(cand)
-        result.push(cand)
+        if (free) result.push(cand)
       }
     }
     return result
   }
 
-  /** Passos do menor caminho até target (-1 = inalcançável em maxSteps). */
-  pathCost(origin: Cell, target: Cell, extent: number, maxSteps: number, id = EMPTY, blocked?: Set<number>): number {
+  /** Passos do menor caminho até target (-1 = inalcançável em maxSteps). fly: ver reachableAnchors. */
+  pathCost(origin: Cell, target: Cell, extent: number, maxSteps: number, id = EMPTY, blocked?: Set<number>, fly = false): number {
     if (sameCell(origin, target)) return 0
+    if (fly && !this.canPlace(target, extent, id)) return -1
     const visited = new Map<number, number>([[cellKey(origin), 0]])
     const queue: Cell[] = [origin]
     while (queue.length) {
@@ -157,7 +167,8 @@ export class Board {
         const cand = add(current, d)
         const k = cellKey(cand)
         if (visited.has(k)) continue
-        if (!this.canPlace(cand, extent, id)) continue
+        const free = this.canPlace(cand, extent, id)
+        if (!free && !(fly && this.fitsBoard(cand, extent))) continue
         if (this.footprintBlocked(cand, extent, blocked)) continue
         if (sameCell(cand, target)) return steps + 1
         visited.set(k, steps + 1)
