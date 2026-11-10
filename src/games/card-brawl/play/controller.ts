@@ -1,0 +1,365 @@
+// Controlador da partida: liga o motor (engine/) à interface (Vue + Pixi).
+// O motor é a única fonte da verdade; aqui só ficam a seleção, os realces do tabuleiro, o
+// registro de ações em português e quem joga pelo oponente.
+import { reactive, shallowRef } from 'vue'
+import cardsJson from '../data/cards.json'
+import metaJson from '../data/meta.json'
+import { Action, Ev, type ActionResult, type MatchAction, type MatchEvent } from '../engine/actions'
+import { CardRegistry, cardType, isCreature, isSpell } from '../engine/cards'
+import { CardType, MatchPhase, TargetShape } from '../engine/enums'
+import { MatchManager } from '../engine/manager'
+import { cellKey, footprint, footprintReach, isInside } from '../engine/board'
+import { needsAim } from '../engine/targeting'
+import type { CreatureInstance } from '../engine/creature'
+import type { CardData, Cell } from '../engine/types'
+
+export const CARDS = new CardRegistry(cardsJson as unknown as Record<string, CardData>)
+export const STARTER_DECK: string[] = (metaJson as { starter_deck: { card_ids: string[] } }).starter_deck.card_ids
+
+/** O que um clique no tabuleiro faz agora. */
+export type Mode =
+  | 'idle'      // nada escolhido
+  | 'summon'    // carta de criatura na mão: escolher casa de invocação
+  | 'spell'     // magia: escolher a casa-alvo
+  | 'attach'    // equipamento/habilidade: escolher criatura aliada
+  | 'play'      // cenário/missão: confirmar
+  | 'creature'  // criatura em campo escolhida: mover ou atacar
+  | 'choose'    // o motor pediu uma mira
+
+export type Highlight = 'deploy' | 'move' | 'attack' | 'aim' | 'choose' | 'ally' | 'threat'
+
+export interface LogEntry { id: number; text: string; kind: 'turn' | 'mine' | 'theirs' | 'combat' | 'effect' | 'end' }
+
+const REASONS: Record<string, string> = {
+  match_over: 'A partida acabou.',
+  not_your_turn: 'Não é a sua vez.',
+  must_draw_opening_hand: 'Compre a mão inicial primeiro.',
+  must_draw_first: 'Compre uma carta antes de agir (D).',
+  already_drew_this_turn: 'Você já comprou neste turno.',
+  must_discard: 'Mão cheia: descarte até ficar com 6 cartas.',
+  deck_empty: 'O baralho acabou.',
+  card_not_in_hand: 'Essa carta não está na mão.',
+  out_of_bounds: 'Fora do tabuleiro.',
+  outside_deployment_zone: 'Invoque nas 4 linhas do seu lado.',
+  cell_occupied: 'Casa ocupada.',
+  card_has_no_ritual: 'Essa criatura não tem Ritual.',
+  not_enough_hp: 'Vida insuficiente para o Ritual.',
+  not_enough_exp: 'EXP insuficiente.',
+  not_enough_elemental_energy: 'Energia Elemental insuficiente.',
+  creature_not_found: 'Criatura não encontrada.',
+  not_your_creature: 'Essa criatura não é sua.',
+  wrong_creature_class: 'Classe de criatura errada para esta carta.',
+  no_creature_to_equip: 'Você precisa de uma criatura em campo.',
+  creature_cannot_move: 'Essa criatura não pode se mover agora.',
+  unreachable: 'Fora do alcance de movimento.',
+  held_by_threat: 'Presa pela Ameaça de um inimigo.',
+  frightened: 'Amedrontada: não pode se aproximar da origem do medo.',
+  charmed: 'Encantada: não ataca quem a encantou.',
+  creature_cannot_act: 'Essa criatura não pode agir agora.',
+  cannot_attack_ally: 'Não dá para atacar um aliado.',
+  target_not_targetable: 'Esse alvo está escondido.',
+  must_attack_defender: 'Um Defensor inimigo precisa ser atacado primeiro.',
+  out_of_range: 'Fora de alcance.',
+  no_activatable_effect: 'Nada para ativar.',
+  awaiting_target: 'Escolha o alvo do efeito.',
+}
+export const reasonText = (r: string) => REASONS[r] ?? r
+
+export class MatchController {
+  manager: MatchManager
+  /** Muda a cada ação aceita: a interface relê o estado do motor quando ele muda. */
+  version = shallowRef(0)
+  ui = reactive({
+    mode: 'idle' as Mode,
+    handIndex: -1,
+    creatureId: 0,
+    hover: null as Cell | null,
+    inspect: null as { kind: 'card'; id: string } | { kind: 'creature'; id: number } | null,
+    toast: '',
+    autoDraw: true,
+    /** Ritual: a próxima invocação paga o Nível com vida. */
+    payWithHp: false,
+    busy: false,
+  })
+  log = reactive<LogEntry[]>([])
+  /** Eventos novos para o tabuleiro animar (dano, morte...). */
+  pendingFx: MatchEvent[] = []
+  private names = new Map<number, string>()
+  private logId = 0
+  private toastTimer: ReturnType<typeof setTimeout> | null = null
+
+  constructor(public human = 0, seed = 0, decks: [string[], string[]] = [STARTER_DECK, STARTER_DECK], names: [string, string] = ['Você', 'Oponente']) {
+    this.manager = new MatchManager(CARDS, seed)
+    this.manager.triggers.interactiveSeats = [human]
+    const r = this.manager.startMatch(decks[0], decks[1], names)
+    this.absorb(r.events)
+    this.afterAction()
+  }
+
+  get state() { return this.manager.state }
+  get opponent() { return 1 - this.human }
+  card(id: string): CardData | null { return CARDS.get(id) }
+  isMyTurn(): boolean { return this.state.activePlayer === this.human && !this.state.isOver() }
+  me() { return this.state.getPlayer(this.human) }
+  them() { return this.state.getPlayer(this.opponent) }
+
+  // --- ações --------------------------------------------------------------------------
+
+  submit(action: MatchAction): ActionResult {
+    const r = this.manager.submit(action)
+    if (!r.ok) this.toast(reasonText(r.reason))
+    else this.absorb(r.events)
+    this.afterAction()
+    return r
+  }
+
+  private absorb(events: MatchEvent[]): void {
+    for (const e of events) {
+      if (e.type === Ev.CREATURE_SUMMONED) this.names.set(e.data.creature_id, this.card(e.data.card_id)?.display_name ?? '?')
+      this.pendingFx.push(e)
+      const line = this.describe(e)
+      if (line) this.log.unshift({ id: ++this.logId, ...line })
+    }
+    if (this.log.length > 120) this.log.splice(120)
+    this.version.value++
+  }
+
+  /** Depois de cada ação: modo de mira, compras automáticas, vez do oponente. */
+  private afterAction(): void {
+    const choice = this.manager.pendingTargetChoice()
+    if (choice && choice.owner === this.human) {
+      this.ui.mode = 'choose'
+      return
+    }
+    if (this.ui.mode === 'choose') this.ui.mode = 'idle'
+    if (this.state.isOver()) { this.clearSelection(); return }
+    if (this.isMyTurn()) {
+      // A mão inicial vem sozinha; a compra do turno também, se a opção estiver ligada.
+      if (this.manager.isDealingOpeningHand(this.human)) { this.later(() => this.submit(Action.draw(this.human)), 180); return }
+      if (this.ui.autoDraw && !this.me().hasDrawnThisTurn && this.me().deck.length) { this.later(() => this.submit(Action.draw(this.human)), 350); return }
+    } else {
+      this.later(() => this.opponentStep(), 500)
+    }
+  }
+
+  private later(fn: () => void, ms: number): void {
+    this.ui.busy = true
+    setTimeout(() => { this.ui.busy = false; if (!this.state.isOver()) fn() }, ms)
+  }
+
+  /** Oponente provisório (a IA de verdade chega na fase 4): compra e passa a vez. */
+  private opponentStep(): void {
+    const i = this.opponent
+    if (this.state.activePlayer !== i || this.state.isOver()) return
+    const p = this.state.getPlayer(i)
+    if (this.manager.isDealingOpeningHand(i) || (!p.hasDrawnThisTurn && p.deck.length)) { this.submit(Action.draw(i)); return }
+    while (p.excessCards() > 0) this.submit(Action.discard(i, p.hand[0]))
+    this.submit(Action.endTurn(i))
+  }
+
+  draw(): void { if (this.isMyTurn()) this.submit(Action.draw(this.human)) }
+  endTurn(): void { if (this.isMyTurn()) { this.clearSelection(); this.submit(Action.endTurn(this.human)) } }
+
+  toast(text: string): void {
+    this.ui.toast = text
+    if (this.toastTimer) clearTimeout(this.toastTimer)
+    this.toastTimer = setTimeout(() => { this.ui.toast = '' }, 2600)
+  }
+
+  // --- seleção ------------------------------------------------------------------------
+
+  clearSelection(): void {
+    this.ui.handIndex = -1
+    this.ui.creatureId = 0
+    this.ui.payWithHp = false
+    // Uma mira pedida pelo motor não pode ser cancelada pela interface: a partida esperaria por ela.
+    const choice = this.manager.pendingTargetChoice()
+    this.ui.mode = choice && choice.owner === this.human ? 'choose' : 'idle'
+  }
+
+  selectedHandCard(): CardData | null {
+    const id = this.me().hand[this.ui.handIndex]
+    return id ? this.card(id) : null
+  }
+
+  selectedCreature(): CreatureInstance | null {
+    return this.ui.creatureId ? this.state.getCreature(this.ui.creatureId) : null
+  }
+
+  canPlay(card: CardData): boolean {
+    return this.isMyTurn() && this.me().hasDrawnThisTurn && this.manager.canPlay(this.human, card)
+  }
+
+  /** Clique numa carta da mão: escolhe (ou joga, se não precisa de alvo). */
+  pickHand(index: number): void {
+    if (this.ui.mode === 'choose') return
+    const id = this.me().hand[index]
+    const card = id ? this.card(id) : null
+    if (!card) return
+    this.ui.inspect = { kind: 'card', id: card.id }
+    if (this.ui.handIndex === index) { this.clearSelection(); return }
+    this.clearSelection()
+    if (!this.isMyTurn()) return
+    this.ui.handIndex = index
+    switch (cardType(card)) {
+      case CardType.CREATURE: this.ui.mode = 'summon'; break
+      case CardType.SPELL: this.ui.mode = 'spell'; break
+      case CardType.EQUIPMENT: case CardType.ABILITY: this.ui.mode = 'attach'; break
+      default: this.ui.mode = 'play'
+    }
+  }
+
+  /** Cenários e missões: sem alvo. */
+  playSelected(payWithHp = false): void {
+    const card = this.selectedHandCard()
+    if (!card) return
+    const r = this.submit(Action.playCard(this.human, card.id, { x: 0, y: 0 }, { payWithHp }))
+    if (r.ok) this.clearSelection()
+  }
+
+  discardSelected(): void {
+    const card = this.selectedHandCard()
+    if (!card) return
+    const r = this.submit(Action.discard(this.human, card.id))
+    if (r.ok) this.clearSelection()
+  }
+
+  attackSummoner(): void {
+    const c = this.selectedCreature()
+    if (!c) return
+    const r = this.submit(Action.attackSummoner(this.human, c.instanceId, this.opponent))
+    if (r.ok) this.clearSelection()
+  }
+
+  activateSelected(): void {
+    const c = this.selectedCreature()
+    if (!c) return
+    this.submit(Action.activate(this.human, c.instanceId, c.anchor))
+  }
+
+  canReachSummoner(): boolean {
+    const c = this.selectedCreature()
+    return !!c && c.canAttack() && this.manager.canReachSummoner(c, this.opponent)
+  }
+
+  /** Clique numa casa do tabuleiro. */
+  clickCell(cell: Cell): void {
+    if (!isInside(cell)) return
+    const occupant = this.state.getCreatureAt(cell)
+    const mode = this.ui.mode
+
+    if (mode === 'choose') {
+      this.submit(Action.chooseTarget(this.human, cell))
+      return
+    }
+    const card = this.selectedHandCard()
+    if (mode === 'summon' && card) {
+      const r = this.submit(Action.playCard(this.human, card.id, cell, { payWithHp: this.ui.payWithHp }))
+      if (r.ok) this.clearSelection()
+      return
+    }
+    if (mode === 'spell' && card) {
+      // Linha/Cone de magia: aponta "para a frente" do jogador.
+      const facing = this.human === 0 ? { x: 0, y: -1 } : { x: 0, y: 1 }
+      const r = this.submit(Action.playCard(this.human, card.id, cell, { aimDirection: facing }))
+      if (r.ok) this.clearSelection()
+      return
+    }
+    if (mode === 'attach' && card) {
+      if (occupant && occupant.ownerIndex === this.human) {
+        const r = this.submit(Action.playCard(this.human, card.id, cell, { creatureId: occupant.instanceId }))
+        if (r.ok) this.clearSelection()
+      } else this.toast('Escolha uma criatura sua.')
+      return
+    }
+    if (mode === 'creature') {
+      const me = this.selectedCreature()
+      if (me && occupant && occupant.ownerIndex !== this.human) {
+        const r = this.submit(Action.attack(this.human, me.instanceId, occupant.instanceId))
+        if (r.ok && !me.canAttack()) this.clearSelection()
+        return
+      }
+      if (me && !occupant && this.isMyTurn()) {
+        this.submit(Action.move(this.human, me.instanceId, cell))
+        return
+      }
+    }
+    // escolher uma criatura (ou só inspecionar)
+    if (occupant) {
+      this.ui.inspect = { kind: 'creature', id: occupant.instanceId }
+      if (occupant.ownerIndex === this.human && this.isMyTurn()) {
+        this.ui.handIndex = -1
+        this.ui.mode = 'creature'
+        this.ui.creatureId = occupant.instanceId
+        return
+      }
+    }
+    this.clearSelection()
+  }
+
+  // --- realces ------------------------------------------------------------------------
+
+  /** Casas a pintar no tabuleiro conforme o modo. */
+  highlights(): Map<number, Highlight> {
+    void this.version.value
+    const out = new Map<number, Highlight>()
+    const set = (c: Cell, h: Highlight) => out.set(cellKey(c), h)
+    const mode = this.ui.mode
+    if (mode === 'choose') {
+      for (const c of this.manager.pendingTargetChoice()?.cells ?? []) set(c, 'choose')
+      return out
+    }
+    const card = this.selectedHandCard()
+    if (mode === 'summon' && isCreature(card)) {
+      for (const c of this.manager.getDeploymentCells(this.human, this.manager.extentOf(card))) set(c, 'deploy')
+    } else if (mode === 'spell' && isSpell(card)) {
+      const p = card.special_effect?.pattern ?? null
+      if (needsAim(p) || p?.shape === TargetShape.ALL) for (const c of this.state.getCreatures()) for (const f of c.getFootprint()) set(f, 'aim')
+    } else if (mode === 'attach') {
+      for (const c of this.state.getCreatures(this.human)) for (const f of c.getFootprint()) set(f, 'ally')
+    } else if (mode === 'creature') {
+      const me = this.selectedCreature()
+      if (me) {
+        for (const t of this.manager.state.getThreatCellsFor(this.human)) set({ x: t % 1000, y: Math.floor(t / 1000) }, 'threat')
+        for (const a of this.manager.getLegalMoves(me.instanceId)) for (const f of footprint(a, me.getExtent())) set(f, 'move')
+        if (me.canAttack()) {
+          for (const enemy of this.state.getCreatures(this.opponent)) {
+            if (!enemy.canBeAttacked()) continue
+            const d = footprintReach(me.getFootprint(), enemy.getFootprint())
+            if (d >= 0 && d <= me.getAttackRange()) for (const f of enemy.getFootprint()) set(f, 'attack')
+          }
+        }
+      }
+    }
+    return out
+  }
+
+  // --- registro -----------------------------------------------------------------------
+
+  private who(p: number): string { return p === this.human ? 'Você' : 'Oponente' }
+  private creatureName(id: number): string { return this.names.get(id) ?? 'Criatura' }
+
+  private describe(e: MatchEvent): Omit<LogEntry, 'id'> | null {
+    const d = e.data
+    const mine = d.player === this.human
+    const k: LogEntry['kind'] = mine ? 'mine' : 'theirs'
+    switch (e.type) {
+      case Ev.TURN_STARTED: return { kind: 'turn', text: `Turno ${d.turn} · ${this.who(d.player)}` }
+      case Ev.CARD_DRAWN: return d.opening_hand ? null : { kind: k, text: mine ? `Você comprou ${this.card(d.card_id)?.display_name}` : 'Oponente comprou uma carta' }
+      case Ev.CARD_PLAYED: return { kind: k, text: `${this.who(d.player)} jogou ${this.card(d.card_id)?.display_name}` }
+      case Ev.CARD_DISCARDED: return { kind: k, text: `${this.who(d.player)} descartou ${this.card(d.card_id)?.display_name}` }
+      case Ev.CREATURE_ATTACKED: return { kind: 'combat', text: `${this.creatureName(d.attacker_id)} atacou ${this.creatureName(d.defender_id)} (${d.damage})` }
+      case Ev.CREATURE_DAMAGED: return d.amount > 0 ? { kind: 'combat', text: `${this.creatureName(d.creature_id)} sofreu ${d.amount} (DEF ${Math.max(0, d.current_def)})` } : null
+      case Ev.CREATURE_HEALED: return { kind: 'effect', text: `${this.creatureName(d.creature_id)} recuperou ${d.amount}` }
+      case Ev.CREATURE_DIED: return { kind: 'combat', text: d.banished ? `${this.creatureName(d.creature_id)} foi banida` : `${this.creatureName(d.creature_id)} morreu (−${d.lvl} de vida)` }
+      case Ev.SUMMONER_DAMAGED: return { kind: 'combat', text: `${this.who(d.player)}: −${d.amount} de vida (${d.hp})` }
+      case Ev.SUMMONER_HEALED: return { kind: 'effect', text: `${this.who(d.player)}: +${d.amount} de vida (${d.hp})` }
+      case Ev.STATUS_APPLIED: return d.status ? { kind: 'effect', text: `${this.creatureName(d.creature_id)}: ${d.label}` } : null
+      case Ev.EFFECT_RESOLVED: return d.name ? { kind: 'effect', text: `Efeito: ${d.name}` } : null
+      case Ev.MATCH_ENDED: return { kind: 'end', text: d.winner === this.human ? 'Vitória!' : 'Derrota.' }
+      default: return null
+    }
+  }
+
+  isOver(): boolean { return this.state.phase === MatchPhase.ENDED }
+}

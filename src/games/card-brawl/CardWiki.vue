@@ -73,6 +73,7 @@ watch([card, info, () => props.game], () => {
     <aside class="cbw-side">
       <RouterLink :to="base" class="cbw-side-title"><BookOpen :size="18" /> {{ game.name }}</RouterLink>
       <a :href="game.src" target="_blank" rel="noopener" class="cbw-play"><Gamepad2 :size="16" /> Jogar</a>
+      <RouterLink to="/jogos/card-brawl/jogar" class="cbw-play cbw-play-beta"><Gamepad2 :size="16" /> Versão Web (beta)</RouterLink>
       <div class="cbw-side-h">Criaturas</div>
       <RouterLink v-for="g in groups" :key="g.id" :to="base + '/' + g.sec" class="cbw-side-link"
         :class="{ on: sec === g.sec || (card && card.group === g.id) }">{{ g.name }}<small>{{ g.cards.length }}</small></RouterLink>

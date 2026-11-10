@@ -1,0 +1,59 @@
+<script setup lang="ts">
+// Painel de um invocador: vida, EXP, Energia Elemental, mão/baralho/cemitério, cenários e missões.
+import { computed } from 'vue'
+import { Heart, Sparkles, Layers, Hand, Skull } from 'lucide-vue-next'
+import { ELEMENT_LABELS, Element } from '../engine/enums'
+import { img, wiki } from '../data.js'
+import type { MatchController } from './controller'
+
+const props = defineProps<{ ctl: MatchController; seat: number }>()
+
+const view = computed(() => {
+  void props.ctl.version.value
+  const st = props.ctl.state
+  const p = st.getPlayer(props.seat)
+  const energy = Object.keys(ELEMENT_LABELS).map(Number).filter(e => e !== Element.NONE)
+    .map(e => ({ e, n: st.getElementalEnergy(props.seat, e) })).filter(x => x.n > 0)
+  return {
+    name: p.displayName, hp: Math.max(0, p.hp), maxHp: p.maxHp, exp: p.expCurrent, expMax: p.expMax,
+    hand: p.hand.length, deck: p.deck.length, grave: p.graveyard.length, energy,
+    scenarios: p.scenarios.map(s => ({ id: s.card_id, left: s.turns_left })),
+    quests: p.quests.map(q => ({ id: q.card_id, progress: q.progress })),
+    active: st.activePlayer === props.seat && !st.isOver(),
+  }
+})
+const mine = computed(() => props.seat === props.ctl.human)
+const elementIcon = (e: number) => {
+  const g = (wiki.glossary as any)?.elements?.find((x: any) => x.name === ELEMENT_LABELS[e])
+  return g?.icon ? img(g.icon) : ''
+}
+const cardName = (id: string) => props.ctl.card(id)?.display_name ?? id
+const required = (id: string) => (props.ctl.card(id) as any)?.required_count ?? 0
+</script>
+
+<template>
+  <section class="sp" :class="{ mine, active: view.active }">
+    <header class="sp-head">
+      <span class="sp-name">{{ view.name }}</span>
+      <span v-if="view.active" class="sp-turn">{{ mine ? 'Sua vez' : 'Jogando…' }}</span>
+    </header>
+    <div class="sp-hp">
+      <Heart :size="18" />
+      <b>{{ view.hp }}</b><small>/{{ view.maxHp }}</small>
+      <div class="sp-bar"><i :style="{ width: Math.max(0, Math.min(100, view.hp / view.maxHp * 100)) + '%' }"></i></div>
+    </div>
+    <div class="sp-row">
+      <span class="sp-exp" title="EXP disponível / máxima"><Sparkles :size="15" /> EXP <b>{{ view.exp }}</b>/{{ view.expMax }}</span>
+      <span title="Cartas na mão"><Hand :size="15" /> {{ view.hand }}</span>
+      <span title="Baralho"><Layers :size="15" /> {{ view.deck }}</span>
+      <span title="Cemitério"><Skull :size="15" /> {{ view.grave }}</span>
+    </div>
+    <div v-if="view.energy.length" class="sp-energy" title="Energia Elemental (criaturas em campo por elemento)">
+      <span v-for="x in view.energy" :key="x.e" class="sp-chip"><img v-if="elementIcon(x.e)" :src="elementIcon(x.e)" alt="" />{{ ELEMENT_LABELS[x.e] }} {{ x.n }}</span>
+    </div>
+    <div v-if="view.scenarios.length || view.quests.length" class="sp-energy">
+      <span v-for="s in view.scenarios" :key="'s' + s.id" class="sp-chip sp-scen" title="Cenário">{{ cardName(s.id) }}<small v-if="s.left >= 0"> · {{ s.left }}t</small></span>
+      <span v-for="q in view.quests" :key="'q' + q.id" class="sp-chip sp-quest" title="Missão">{{ cardName(q.id) }} <small>{{ q.progress }}/{{ required(q.id) }}</small></span>
+    </div>
+  </section>
+</template>

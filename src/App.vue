@@ -14,6 +14,7 @@ const router = useRouter()
 const inHub = computed(() => !active.id)
 const pageKey = computed(() => {
   if (route.name === 'jogo') return 'jogo/' + route.params.g
+  if (route.name === 'jogar') return 'jogar'
   if (inHub.value) return 'hub'
   if (route.name === 'ficha') return active.id + '/ficha'
   if (route.name === 'construir') return active.id + '/construir'
@@ -101,7 +102,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app" :class="{ 'nav-open': store.nav.open, 'in-hub': inHub, 'nav-mini': store.navMini, 'in-game': route.name === 'jogo' }">
+  <div class="app" :class="{ 'nav-open': store.nav.open, 'in-hub': inHub, 'nav-mini': store.navMini, 'in-game': route.name === 'jogo' || route.name === 'jogar' }">
     <TopBar />
     <div class="shell">
       <SideNav v-if="!inHub" />
