@@ -22,7 +22,9 @@ const WORLD = 64
 const PIXEL = 16
 /** Espaço reservado em cima (dica) e embaixo (mão) quando o tabuleiro inteiro aparece. */
 const FIT_TOP = 46
-const FIT_BOTTOM = 110
+/** A mão inteira (carta de 216 px + margem); no celular ela é desenhada em 60%. */
+const FIT_BOTTOM = 240
+const FIT_BOTTOM_NARROW = 150
 const COLORS = {
   bg: 0x07080b,
   cellA: 0x161a22,
@@ -139,7 +141,7 @@ export class BoardScene {
     this.app.renderer.resize(w, h)
     // mudou o tamanho (girou o celular, saiu da tela cheia): a câmera volta ao encaixe
     this.mouse = null
-    const roomH = Math.max(120, h - FIT_TOP - FIT_BOTTOM)
+    const roomH = Math.max(120, h - FIT_TOP - (w <= 760 ? FIT_BOTTOM_NARROW : FIT_BOTTOM))
     let cell = Math.min(w / WIDTH, roomH / HEIGHT)
     // múltiplo de 16 (sprite nítido) quando isso perde pouco espaço; senão, múltiplo de 8
     const snapped = Math.floor(cell / PIXEL) * PIXEL

@@ -77,11 +77,12 @@ const trayEl = ref<HTMLElement | null>(null)
 const trayWidth = ref(0)
 let handObserver: ResizeObserver | null = null
 const CARD_W = 136
-const PILES_W = 2 * (74 + 10) + 8
+const PILES_W = 2 * (CARD_W + 10) + 8
 const overlap = computed(() => {
   const n = hand.value.length
   if (n < 2 || !trayWidth.value) return 6
-  const room = trayWidth.value - (narrow.value ? 2 * (48 + 10) : PILES_W)
+  // clientWidth já vem na escala da própria faixa (o zoom de 60% do celular não entra na conta)
+  const room = trayWidth.value - PILES_W
   return Math.min(6, Math.floor((room - n * CARD_W) / (n - 1)))
 })
 onMounted(() => {
@@ -214,7 +215,8 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
         </div>
         <div class="pile-wrap">
           <button class="pile grave" :title="grave.length ? 'Ver o cemitério' : 'Cemitério vazio'" :disabled="!grave.length" @click="graveOpen = !graveOpen">
-            <span class="pile-face"><Skull :size="22" /></span><b>{{ grave.length }}</b><small>Cemitério</small>
+            <span v-if="grave.length" class="pile-top"><GameCard :id="grave[0]" /></span>
+            <span v-else class="pile-face"><Skull :size="40" /></span><b>{{ grave.length }}</b><small>Cemitério</small>
           </button>
           <ul v-if="graveOpen && grave.length" class="grave-list">
             <li v-for="(id, i) in grave" :key="i"><button @click="ctl.ui.inspect = { kind: 'card', id }">{{ ctl.card(id)?.display_name ?? id }}</button></li>

@@ -74,10 +74,12 @@
 /* mão */
 .cbm-hand { display: flex; justify-content: center; align-items: flex-end; min-width: 0; }
 .cbm-hand-card + .cbm-hand-card { margin-left: var(--overlap, 6px); }
-/* as cartas espiam por baixo da tela e sobem com o mouse ou quando escolhidas */
-.cbm-hand-card { padding: 0; border: 0; background: none; cursor: pointer; transition: transform .16s ease; transform: translateY(var(--peek)); }
-.cbm-hand-card:hover, .cbm-hand-card:focus-visible { transform: translateY(-4px); z-index: 2; }
-.cbm-hand-card.up { transform: translateY(calc(var(--peek) - 22px)); z-index: 2; }
+/* as cartas ficam inteiras na tela; sobem um pouco com o mouse ou quando escolhidas */
+.cbm-hand-card { padding: 0; border: 0; background: none; cursor: pointer; transition: transform .16s ease; position: relative; }
+.cbm-hand-card:hover, .cbm-hand-card:focus-visible { transform: translateY(-6px); z-index: 2; }
+.cbm-hand-card.up { transform: translateY(-12px); z-index: 2; }
+/* altura fixa: a mão fica alinhada, e baralho e cemitério têm o mesmo tamanho da carta */
+.cbm-hand .gc { height: var(--card-h); }
 
 /* carta */
 .gc { position: relative; width: 136px; display: flex; flex-direction: column; background: var(--panel); border: 2px solid var(--el); /* contorno na cor do elemento */ border-radius: 6px; overflow: hidden; text-align: left; color: var(--ink-2); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }

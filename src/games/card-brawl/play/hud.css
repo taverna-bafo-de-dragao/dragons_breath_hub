@@ -1,5 +1,5 @@
 /* ---------- Card Brawl Tactics: HUD flutuante sobre o tabuleiro em tela cheia ---------- */
-.cbm { --peek: 52%; --edge: 12px; --side: 300px; --actions: 190px; }
+.cbm { --card-w: 136px; --card-h: 216px; --edge: 12px; --side: 300px; --actions: 190px; }
 .cbm > :not(.cbm-board) { position: absolute; z-index: 2; }
 
 /* canto: menu e tela cheia; dica no topo */
@@ -45,16 +45,16 @@
 .hud-actions { right: var(--edge); bottom: var(--edge); width: var(--actions); }
 .hud-actions .cbm-actions { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
 .hud-actions .cb-btn { justify-content: center; }
-.hud-tray { display: flex; align-items: flex-end; gap: 10px; max-width: 100%; }
+.hud-tray { display: flex; align-items: flex-end; gap: 10px; max-width: 100%; padding-bottom: 8px; }
 .hud-tray .cbm-hand { flex: none; }
-.pile { position: relative; width: 74px; height: 104px; margin-bottom: 10px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding: 0 0 6px; border: 2px solid #000; border-radius: 6px; box-shadow: 3px 3px 0 #000; cursor: pointer; overflow: hidden; color: #fff; font: inherit; background: #10141b; }
+.pile { position: relative; width: var(--card-w); height: var(--card-h); flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding: 0 0 6px; border: 2px solid #000; border-radius: 6px; box-shadow: 3px 3px 0 #000; cursor: pointer; overflow: hidden; color: #fff; font: inherit; background: #10141b; }
 .pile:disabled { cursor: default; }
-.pile b { position: relative; font: 26px/1 var(--font-display); text-shadow: 2px 2px 0 #000; }
-.pile small { position: relative; font: 700 9px var(--font-ui); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
+.pile b { position: relative; font: 40px/1 var(--font-display); text-shadow: 2px 2px 0 #000; }
+.pile small { position: relative; font: 700 11px var(--font-ui); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
 .pile-back { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #121a0c 0 8px, #0b0d11 8px 16px); border-top: 3px solid var(--cb); }
 .pile.deck.due { box-shadow: 3px 3px 0 #000, 0 0 0 2px var(--cb), 0 0 18px rgba(139, 224, 78, .45); animation: pile-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes pile-pulse { to { transform: translateY(-4px); } }
-.pile-face { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 30px; color: #6b7280; background: linear-gradient(160deg, #1b1414, #0b0d11); border-top: 3px solid #6b7280; }
+.pile-face { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 50px; color: #6b7280; background: linear-gradient(160deg, #1b1414, #0b0d11); border-top: 3px solid #6b7280; }
 .pile-wrap { position: relative; flex: none; }
 .grave-list { position: absolute; right: 0; bottom: calc(100% + 4px); width: 220px; max-height: 280px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; background: var(--panel); border: 1px solid var(--line-2); border-radius: 4px; box-shadow: 4px 4px 0 #000; }
 .grave-list button { width: 100%; text-align: left; padding: 4px 6px; background: none; border: 0; color: var(--ink-2); font: 500 13px var(--font-ui); cursor: pointer; border-radius: 3px; }
@@ -72,7 +72,11 @@
 .tip-stats i { font-style: normal; font-size: 13px; color: var(--ink-3); }
 
 /* avisos e entrada de carta por cima de tudo */
-.cbm .cbm-toast { bottom: 150px; z-index: 5; }
+.cbm .cbm-toast { bottom: calc(var(--card-h) + 30px); z-index: 5; }
+/* cemitério: a última carta descartada, apagada, com a contagem por cima */
+.pile-top { position: absolute; inset: 0; opacity: .45; filter: grayscale(.6); pointer-events: none; }
+.pile-top .gc { height: 100%; width: 100%; border-radius: 4px; box-shadow: none; }
+.pile.grave b, .pile.grave small { z-index: 1; }
 .cbm .cbm-entrance { inset: 0; border-radius: 0; z-index: 6; }
 .cbm .cbm-end { z-index: 7; }
 
@@ -83,8 +87,9 @@
 }
 /* celular: painéis empilhados em cima, mão rolando embaixo, inspetor e registro só quando abertos */
 @media (max-width: 760px) {
-  .cbm { --side: 46vw; --edge: 6px; --peek: 58%; }
-  .hud-hint { top: auto; bottom: 160px; max-width: 92vw; font-size: 12px; }
+  .cbm { --side: 46vw; --edge: 6px; }
+  .hud-bottom { zoom: .6; }
+  .hud-hint { top: auto; bottom: 180px; max-width: 92vw; font-size: 12px; }
   .hud-corner { top: auto; bottom: 6px; left: 6px; flex-direction: column; }
   .hud-left { top: var(--edge); bottom: auto; }
   .hud-left .hud-ins { order: 2; flex: none; }
@@ -98,14 +103,11 @@
   .cbm .sp-hp b { font-size: 20px; }
   .cbm .sp-row { gap: 6px; font-size: 11px; }
   .cbm .sp-energy { display: none; }
-  .hud-bottom { left: 50px; right: 0; }
-  .hud-actions { width: auto; bottom: 120px; }
+  .hud-bottom { left: 84px; right: 0; }
+  .hud-actions { width: auto; bottom: 146px; }
   .hud-actions .cbm-actions { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
   .hud-tray { width: 100%; }
   .hud-tray .cbm-hand { overflow-x: auto; justify-content: flex-start; }
-  .pile { width: 48px; height: 70px; }
-  .pile b { font-size: 18px; }
-  .pile small { display: none; }
   .hud-actions .cb-btn { height: 30px; padding: 0 8px; font-size: 11px; }
   .hud-actions kbd { display: none; }
 }
