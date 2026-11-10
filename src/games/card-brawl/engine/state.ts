@@ -1,0 +1,112 @@
+// Todo o estado de uma partida (porte de scripts/core/match_state.gd).
+import { ClassEffect, MatchPhase, StatusId } from './enums'
+import { Board, EMPTY, NEIGHBOURS, add, cellKey, footprintReach, isInside } from './board'
+import { PlayerState } from './player'
+import type { CreatureInstance } from './creature'
+import type { Cell } from './types'
+
+export class MatchState {
+  phase: number = MatchPhase.SETUP
+  players: PlayerState[] = [new PlayerState(0), new PlayerState(1)]
+  board = new Board()
+  /** id → criatura. A ordem de inserção (ordem de invocação) decide a ordem dos gatilhos. */
+  creatures = new Map<number, CreatureInstance>()
+  activePlayer = 0
+  turnNumber = 0
+  winner = -1
+  nextId = 1
+
+  getPlayer(i: number): PlayerState { return this.players[i] }
+  getActivePlayer(): PlayerState { return this.players[this.activePlayer] }
+  getOpponent(i: number): PlayerState { return this.players[1 - i] }
+
+  nextInstanceId(): number { return this.nextId++ }
+
+  getCreature(id: number): CreatureInstance | null { return this.creatures.get(id) ?? null }
+
+  getCreatureAt(c: Cell): CreatureInstance | null {
+    const id = this.board.getOccupant(c)
+    return id === EMPTY ? null : this.getCreature(id)
+  }
+
+  /** Criaturas vivas, opcionalmente de um dono, na ordem de invocação. */
+  getCreatures(owner = -1): CreatureInstance[] {
+    const out: CreatureInstance[] = []
+    for (const c of this.creatures.values()) {
+      if (!c.isAlive()) continue
+      if (owner >= 0 && c.ownerIndex !== owner) continue
+      out.push(c)
+    }
+    return out
+  }
+
+  /** Energia Elemental: criaturas aliadas do elemento + o Foco Elemental do invocador. */
+  getElementalEnergy(owner: number, element: number): number {
+    let count = 0
+    for (const c of this.getCreatures(owner)) if (c.getElement() === element) count++
+    const p = this.getPlayer(owner)
+    if (p && p.focusElement === element) count += p.focusEnergy
+    return count
+  }
+
+  /** As casas em volta do corpo de uma criatura (só para mostrar a área de ameaça). */
+  static threatArea(c: CreatureInstance): Cell[] {
+    const seen = new Set<number>()
+    const out: Cell[] = []
+    for (const cell of c.getFootprint()) for (const d of NEIGHBOURS) {
+      const n = add(cell, d)
+      if (isInside(n) && !seen.has(cellKey(n))) { seen.add(cellKey(n)); out.push(n) }
+    }
+    return out
+  }
+
+  /** Uma criatura Ameaçadora ameaça um corpo a distância 1 (diagonal conta). */
+  static threatens(c: CreatureInstance, fp: Cell[]): boolean {
+    if (!c.hasClassEffect(ClassEffect.THREATENING)) return false
+    return footprintReach(c.getFootprint(), fp) === 1
+  }
+
+  getThreatCellsFor(owner: number): Set<number> {
+    const out = new Set<number>()
+    for (const c of this.getCreatures()) {
+      if (c.ownerIndex === owner || !c.hasClassEffect(ClassEffect.THREATENING)) continue
+      for (const cell of MatchState.threatArea(c)) out.add(cellKey(cell))
+    }
+    return out
+  }
+
+  getThreatenersOf(mover: CreatureInstance, fp: Cell[]): CreatureInstance[] {
+    return this.getCreatures().filter(c => c.ownerIndex !== mover.ownerIndex && MatchState.threatens(c, fp))
+  }
+
+  static ignoresThreat(c: CreatureInstance): boolean {
+    return c.hasClassEffect(ClassEffect.DASH) || c.hasClassEffect(ClassEffect.STEALTH) || c.hasStatus(StatusId.INVISIBLE)
+  }
+
+  /** A regra é sobre SAIR: quem te ameaça onde você está tem que continuar te ameaçando no destino. */
+  canStandAt(mover: CreatureInstance, fp: Cell[]): boolean {
+    if (MatchState.ignoresThreat(mover)) return true
+    for (const t of this.getThreatenersOf(mover, mover.getFootprint())) if (!MatchState.threatens(t, fp)) return false
+    return true
+  }
+
+  /** Defensores atacáveis de um dono. */
+  getDefenders(owner: number): CreatureInstance[] {
+    return this.getCreatures(owner).filter(c => c.hasClassEffect(ClassEffect.DEFENDER) && c.canBeAttacked())
+  }
+
+  isOver(): boolean { return this.phase === MatchPhase.ENDED }
+
+  clone(): MatchState {
+    const s = new MatchState()
+    s.phase = this.phase
+    s.activePlayer = this.activePlayer
+    s.turnNumber = this.turnNumber
+    s.winner = this.winner
+    s.nextId = this.nextId
+    s.players = this.players.map(p => p.clone())
+    s.board = this.board.clone()
+    s.creatures = new Map([...this.creatures].map(([id, c]) => [id, c.clone()]))
+    return s
+  }
+}

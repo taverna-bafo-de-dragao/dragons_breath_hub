@@ -1,0 +1,270 @@
+// Ativadores (porte de scripts/effects/trigger_registry.gd e trigger_bus.gd).
+// A fila resolve por fase (Compra → Invocação → Batalha → Fim) e ordem dentro da fase;
+// Preparação reage ao que acabou de resolver. A tabela vem do Godot (data/constants.json).
+import constants from '../data/constants.json'
+import { ClassEffect, TriggerType } from './enums'
+import { Ev, event, type MatchEvent } from './actions'
+import * as Status from './statuses'
+import { applyEffect, describeDefinition } from './effects'
+import { EffectContext, cellsFor, creaturesIn, eligibleAims, needsAim, resolveTargets } from './targeting'
+import type { CreatureInstance } from './creature'
+import type { MatchState } from './state'
+import type { MatchManager } from './manager'
+import type { CardData, Cell, EffectDefinitionData, TargetPatternData } from './types'
+
+interface TriggerRow {
+  phase: number; order: number; persists: boolean; owner_turn_only: boolean
+  once_per_turn: boolean; per_creature: boolean; after_cooldown: boolean
+}
+const RAW = (constants as unknown as {
+  TriggerRegistry: { Phase: Record<string, number>; PHASE_ORDER: number[]; PHASE_STRIDE: number; TABLE: Record<string, TriggerRow>; FALLBACK: TriggerRow }
+}).TriggerRegistry
+
+export const Phase = RAW.Phase
+const TABLE: Record<number, TriggerRow> = Object.fromEntries(Object.entries(RAW.TABLE).map(([k, v]) => [Number(k), v]))
+
+export const triggerEntry = (t: number): TriggerRow => TABLE[t] ?? RAW.FALLBACK
+export const phaseOf = (t: number) => triggerEntry(t).phase
+export const isSpecial = (t: number) => phaseOf(t) === Phase.SPECIAL
+export const ownerTurnOnly = (t: number) => triggerEntry(t).owner_turn_only
+export const oncePerTurn = (t: number) => triggerEntry(t).once_per_turn
+export const perCreature = (t: number) => triggerEntry(t).per_creature
+export const afterCooldown = (t: number) => triggerEntry(t).after_cooldown
+export function rank(t: number): number {
+  const e = triggerEntry(t)
+  let idx = RAW.PHASE_ORDER.indexOf(e.phase)
+  if (idx < 0) idx = RAW.PHASE_ORDER.length
+  return idx * RAW.PHASE_STRIDE + e.order
+}
+/** Ativadores que esperam a criatura sair do enjoo de invocação (salvo Iniciativa). */
+export function creatureIsReady(c: CreatureInstance | null, t: number): boolean {
+  if (!c || !afterCooldown(t)) return true
+  if (!c.summonedThisTurn) return true
+  return c.hasClassEffect(ClassEffect.INITIATIVE)
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type TriggerOpts = Record<string, any>
+
+interface Pending { trigger: number; opts: TriggerOpts }
+interface Awaiting {
+  definition: EffectDefinitionData; creature: CreatureInstance | null; owner: number; card: CardData | null
+  opts: TriggerOpts; origin: Cell; cells: Cell[]; phase: number
+}
+
+export interface PendingChoice { owner: number; cardId: string; trigger: number; origin: Cell; cells: Cell[] }
+
+export const MAX_STEPS = 64
+
+function cellFrom(opts: TriggerOpts, key: string, fallback: Cell = { x: 0, y: 0 }): Cell {
+  const v = opts[key]
+  if (!v) return fallback
+  if (Array.isArray(v) && v.length >= 2) return { x: Number(v[0]), y: Number(v[1]) }
+  if (typeof v === 'object' && 'x' in v) return { x: v.x, y: v.y }
+  return fallback
+}
+
+export class TriggerBus {
+  /** Lugares controlados por gente: quando um efeito precisa de mira, a partida pergunta. */
+  interactiveSeats: number[] = []
+  private pending: Pending[] = []
+  private draining = false
+  private currentPhase = -1
+  private spent = new Set<string>()
+  private depth = 0
+  private awaiting: Awaiting | null = null
+
+  constructor(private manager: MatchManager, private state: MatchState) {}
+
+  rebind(manager: MatchManager, state: MatchState): void { this.manager = manager; this.state = state }
+
+  private spentKey(t: number, owner: number) { return `${this.state.turnNumber}:${t}:${owner}` }
+
+  private turnScopeAllows(t: number, owner: number): boolean {
+    if (ownerTurnOnly(t) && owner !== this.state.activePlayer) return false
+    if (oncePerTurn(t) && !perCreature(t)) return !this.spent.has(this.spentKey(t, owner))
+    return true
+  }
+  private turnScopeAllowsOwner(t: number, owner: number): boolean {
+    return !ownerTurnOnly(t) || owner === this.state.activePlayer
+  }
+
+  /** Enfileira um ativador; se ninguém está resolvendo, resolve a fila inteira agora. */
+  fire(trigger: number, opts: TriggerOpts = {}): MatchEvent[] {
+    if (trigger === TriggerType.NONE) return []
+    this.pending.push({ trigger, opts })
+    if (this.draining || this.isAwaitingChoice()) return []
+    return this.drain()
+  }
+
+  private drain(resuming = false): MatchEvent[] {
+    const events: MatchEvent[] = []
+    this.draining = true
+    if (!resuming) this.currentPhase = -1
+    let steps = 0
+    while (this.pending.length && steps < MAX_STEPS) {
+      steps++
+      this.depth = steps
+      const next = this.pending.splice(this.nextIndex(), 1)[0]
+      if (!isSpecial(next.trigger)) this.currentPhase = phaseOf(next.trigger)
+      events.push(...this.resolveTrigger(next.trigger, next.opts))
+      if (this.isAwaitingChoice()) { this.draining = false; return events }
+    }
+    this.pending = []
+    this.draining = false
+    this.currentPhase = -1
+    return events
+  }
+
+  /** Menor posto primeiro; Preparação entra quando a fila troca de fase ou fica vazia. */
+  private nextIndex(): number {
+    let best = -1, bestRank = 1 << 30, special = -1
+    this.pending.forEach((p, i) => {
+      if (isSpecial(p.trigger)) { if (special < 0) special = i; return }
+      const r = rank(p.trigger)
+      if (r < bestRank) { bestRank = r; best = i }
+    })
+    if (best < 0) return Math.max(special, 0)
+    if (special >= 0 && this.currentPhase >= 0 && phaseOf(this.pending[best].trigger) !== this.currentPhase) return special
+    return best
+  }
+
+  private resolveTrigger(trigger: number, opts: TriggerOpts): MatchEvent[] {
+    const events: MatchEvent[] = []
+    if (!this.turnScopeAllows(trigger, this.state.activePlayer)) return events
+    if (oncePerTurn(trigger) && !perCreature(trigger)) this.spent.add(this.spentKey(trigger, this.state.activePlayer))
+    for (const creature of this.state.getCreatures()) {
+      if (!this.passesScope(creature, opts) || !this.cardMayAnswer(creature, trigger)) continue
+      const before = events.length
+      for (const card of this.cardsOf(creature)) events.push(...this.resolveCard(card, creature, creature.ownerIndex, opts, trigger))
+      if (events.length > before && perCreature(trigger)) this.spent.add(this.spentKey(trigger, creature.instanceId))
+    }
+    events.push(...this.fireScenarios(trigger, opts))
+    if (events.length && trigger !== TriggerType.PREPARATION) this.pending.push({ trigger: TriggerType.PREPARATION, opts })
+    return events
+  }
+
+  /** Cartas de uma criatura que ouvem ativadores: a própria e os equipamentos. */
+  protected cardsOf(creature: CreatureInstance): CardData[] {
+    return [creature.card, ...creature.equipment]
+  }
+
+  private cardMayAnswer(c: CreatureInstance, t: number): boolean {
+    if (!this.turnScopeAllowsOwner(t, c.ownerIndex)) return false
+    if (perCreature(t) && oncePerTurn(t) && this.spent.has(this.spentKey(t, c.instanceId))) return false
+    return creatureIsReady(c, t)
+  }
+
+  private passesScope(c: CreatureInstance, opts: TriggerOpts): boolean {
+    if ('only_creature_id' in opts && c.instanceId !== Number(opts.only_creature_id)) return false
+    if ('exclude_creature_id' in opts && c.instanceId === Number(opts.exclude_creature_id)) return false
+    if ('owner_index' in opts && c.ownerIndex !== Number(opts.owner_index)) return false
+    if (Status.blocksAbilities(c.statuses)) return false
+    return true
+  }
+
+  private resolveCard(card: CardData, creature: CreatureInstance | null, owner: number, opts: TriggerOpts, trigger: number): MatchEvent[] {
+    if (!TriggerBus.cardAnswers(card, trigger)) return []
+    return this.resolveDefinition(card.special_effect!, creature, owner, card, opts)
+  }
+
+  static cardAnswers(card: CardData | null, trigger: number): boolean {
+    const def = card?.special_effect
+    if (!def || def.continuous) return false
+    return def.trigger === trigger
+  }
+
+  private fireScenarios(trigger: number, opts: TriggerOpts): MatchEvent[] {
+    const events: MatchEvent[] = []
+    for (const player of this.state.players) {
+      if ('owner_index' in opts && player.index !== Number(opts.owner_index)) continue
+      if (!this.turnScopeAllowsOwner(trigger, player.index)) continue
+      for (const entry of player.scenarios) {
+        const card = this.manager.cards.get(entry.card_id)
+        if (!TriggerBus.cardAnswers(card, trigger)) continue
+        events.push(...this.resolveDefinition(card!.special_effect!, null, player.index, card, opts))
+      }
+    }
+    return events
+  }
+
+  /** Resolve um efeito especial: monta o contexto, escolhe a mira, acha os alvos e aplica. */
+  resolveDefinition(def: EffectDefinitionData | null, source: CreatureInstance | null, owner: number, card: CardData | null, opts: TriggerOpts = {}): MatchEvent[] {
+    const events: MatchEvent[] = []
+    if (!def) return events
+    const ctx = new EffectContext(this.manager, this.state)
+    ctx.trigger = def.trigger
+    ctx.sourcePlayer = owner
+    ctx.sourceCreature = source
+    ctx.sourceCard = card
+    ctx.depth = this.depth
+    ctx.originCell = source ? { ...source.anchor } : cellFrom(opts, 'aim_cell')
+    ctx.aimCell = cellFrom(opts, 'aim_cell', ctx.originCell)
+    for (const entry of (opts.aim_cells ?? []) as number[][]) ctx.aimCells.push({ x: Number(entry[0]), y: Number(entry[1]) })
+    if (!ctx.aimCells.length) ctx.aimCells.push(ctx.aimCell)
+    const facing = opts.aim_direction as number[] | undefined
+    if (Array.isArray(facing) && facing.length === 2) ctx.aimDirection = { x: Number(facing[0]), y: Number(facing[1]) }
+
+    if (needsAim(def.pattern) && !opts.aim_chosen) {
+      const choices = eligibleAims(this.state, def.pattern, ctx)
+      if (!choices.length) return events
+      if (this.interactiveSeats.includes(owner)) {
+        this.awaiting = { definition: def, creature: source, owner, card, opts, origin: ctx.originCell, cells: choices, phase: this.currentPhase }
+        return events
+      }
+      const picked = this.autoAim(choices, def.pattern, ctx)
+      ctx.aimCell = picked
+      ctx.aimCells = [picked]
+    }
+
+    resolveTargets(this.state, def.pattern, ctx)
+    for (const fx of def.effects) if (fx) events.push(...applyEffect(fx, ctx))
+    if (card) for (const e of events) e.data.source_card_id = card.id
+    if (events.length) {
+      events.push(event(Ev.EFFECT_RESOLVED, {
+        card_id: card?.id ?? '', trigger: def.trigger, name: describeDefinition(def, id => this.manager.cards.get(id)),
+        owner, cells: TriggerBus.cellsOf(ctx),
+      }))
+    }
+    return events
+  }
+
+  private static cellsOf(ctx: EffectContext): number[][] {
+    const cells = ctx.targets.map(c => [c.anchor.x, c.anchor.y])
+    return cells.length ? cells : ctx.targetCells.map(c => [c.x, c.y])
+  }
+
+  isAwaitingChoice(): boolean { return this.awaiting !== null }
+
+  pendingChoice(): PendingChoice | null {
+    const a = this.awaiting
+    if (!a) return null
+    return { owner: a.owner, cardId: a.card?.id ?? '', trigger: a.definition.trigger, origin: a.origin, cells: [...a.cells] }
+  }
+
+  provideChoice(cell: Cell): MatchEvent[] {
+    const events: MatchEvent[] = []
+    const a = this.awaiting
+    if (!a) return events
+    this.awaiting = null
+    const chosen = a.cells.find(c => c.x === cell.x && c.y === cell.y) ?? a.cells[0]
+    const opts = { ...a.opts, aim_cell: [chosen.x, chosen.y], aim_chosen: true }
+    this.draining = true
+    this.currentPhase = a.phase
+    events.push(...this.resolveDefinition(a.definition, a.creature, a.owner, a.card, opts))
+    this.draining = false
+    events.push(...this.drain(true))
+    return events
+  }
+
+  /** Mira automática (IA e lugares não interativos): a primeira que pega mais criaturas. */
+  private autoAim(choices: Cell[], pattern: TargetPatternData | null, ctx: EffectContext): Cell {
+    let best = choices[0], bestCount = -1
+    for (const aim of choices) {
+      const swept = cellsFor(pattern, ctx.originCell, aim, ctx.aimDirection)
+      const count = creaturesIn(this.state, swept, pattern, ctx.sourcePlayer, ctx.sourceCreature).length
+      if (count > bestCount) { bestCount = count; best = aim }
+    }
+    return best
+  }
+}

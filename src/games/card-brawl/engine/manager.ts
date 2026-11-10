@@ -1,0 +1,856 @@
+// O motor de regras (porte de scripts/core/match_manager.gd).
+// Toda mudança de estado passa por submit(ação) → {ok, reason, events}. Determinístico: a mesma
+// semente e as mesmas ações produzem a mesma partida.
+import { ActionType, CardType, ClassEffect, Element, MatchPhase, StatusId, TriggerType, ELEMENT_STATUS_LADDER } from './enums'
+import { Ev, event, failure, hasEffectAim, success, type ActionResult, type MatchAction, type MatchEvent } from './actions'
+import { HEIGHT, WIDTH, UNAIMED, footprint, footprintReach, isInside, isUnaimed, sameCell } from './board'
+import {
+  CardRegistry, abilityFits, cardType, equipmentFits, expCost, isCreature, isQuest, isSpell, printedClassEffects, sizeExtent,
+} from './cards'
+import { CreatureInstance, NO_OVERRIDE } from './creature'
+import { MatchState } from './state'
+import { STARTING_EXP_MAX, STARTING_HAND, STARTING_HP, type PlayerState } from './player'
+import { Rng } from './rng'
+import * as Status from './statuses'
+import { STATUS_TABLE, StatusEffect, statusLabel } from './statuses'
+import { EffectContext, directionTo, resolveTargets } from './targeting'
+import { TriggerBus, type TriggerOpts } from './triggers'
+import { isAuraEffect } from './effects'
+import { QuestCondition } from './types'
+import type {
+  AbilityCardData, CardData, Cell, CreatureCardData, EquipmentCardData, QuestCardData, ScenarioCardData, SpellCardData,
+} from './types'
+
+export const DEPLOYMENT_ROWS = 4
+export const DISCARD_EXP_REWARD = 1
+
+export interface SummonerSkill { id: string; modifier: number; element?: number }
+
+const cellArr = (c: Cell) => [c.x, c.y]
+
+export class MatchManager {
+  state = new MatchState()
+  rng: Rng
+  triggers: TriggerBus
+  private dying = new Set<number>()
+  /** Quem quiser acompanhar a partida (interface, registro de ações). */
+  listeners: ((e: MatchEvent) => void)[] = []
+
+  constructor(public cards: CardRegistry, seed = 0) {
+    this.rng = new Rng(seed)
+    this.triggers = new TriggerBus(this, this.state)
+  }
+
+  /** Cópia independente para a IA testar lances (com o próprio gerador aleatório). */
+  static simulated(source: MatchManager, seed = 0): MatchManager {
+    const sim = new MatchManager(source.cards, seed)
+    sim.state = source.state.clone()
+    sim.triggers = new TriggerBus(sim, sim.state)
+    return sim
+  }
+
+  extentOf(card: CreatureCardData): number { return sizeExtent(card.size) }
+
+  private publish(events: MatchEvent[]): void {
+    for (const e of events) for (const l of this.listeners) l(e)
+  }
+
+  // --- início da partida ---------------------------------------------------------------
+
+  startMatch(deckA: string[], deckB: string[], names: string[] = [], skills: (SummonerSkill | null)[] = []): ActionResult {
+    const events: MatchEvent[] = []
+    this.setupPlayer(0, deckA, names[0] ?? 'Invocador 1')
+    this.setupPlayer(1, deckB, names[1] ?? 'Invocador 2')
+    skills.forEach((s, seat) => { if (s) this.applySummonerSkill(seat, s) })
+    const first = this.rollInitiative()
+    this.state.phase = MatchPhase.PLAYING
+    this.state.activePlayer = first
+    this.state.turnNumber = 0
+    events.push(event(Ev.MATCH_STARTED, {
+      first_player: first, rolls: [this.state.players[0].initiativeRoll, this.state.players[1].initiativeRoll], seed: this.rng.seedValue,
+    }))
+    const opening = this.beginTurn(first)
+    events.push(...opening)
+    this.publish(events)
+    return success(events)
+  }
+
+  private setupPlayer(index: number, deck: string[], name: string): void {
+    const p = this.state.getPlayer(index)
+    p.displayName = name
+    p.hp = STARTING_HP
+    p.maxHp = STARTING_HP
+    p.expMax = STARTING_EXP_MAX
+    p.expCurrent = 0
+    p.openingDrawsRemaining = STARTING_HAND
+    const shuffled = [...deck]
+    this.rng.shuffle(shuffled)
+    p.deck = shuffled
+  }
+
+  applySummonerSkill(seat: number, skill: SummonerSkill): void {
+    const p = this.state.getPlayer(seat)
+    if (!p || skill.modifier <= 0) return
+    switch (skill.id) {
+      case 'vitality': p.hp += skill.modifier; p.maxHp = Math.max(p.maxHp, p.hp); break
+      case 'agility': p.initiativeBonus = skill.modifier; break
+      case 'intelligence': p.expMax += skill.modifier; break
+      case 'elemental_focus': p.focusElement = skill.element ?? Element.FIRE; p.focusEnergy = skill.modifier; break
+    }
+  }
+
+  private rollInitiative(): number {
+    this.state.phase = MatchPhase.INITIATIVE
+    let a = 0, b = 0
+    while (a === b) {
+      a = this.rng.rollD20() + this.state.players[0].initiativeBonus
+      b = this.rng.rollD20() + this.state.players[1].initiativeBonus
+    }
+    this.state.players[0].initiativeRoll = a
+    this.state.players[1].initiativeRoll = b
+    return a > b ? 0 : 1
+  }
+
+  // --- ações ----------------------------------------------------------------------------
+
+  submit(action: MatchAction): ActionResult {
+    if (this.state.isOver()) return failure('match_over')
+    if (this.state.phase !== MatchPhase.PLAYING) return failure('match_not_started')
+    if (action.type === ActionType.CHOOSE_TARGET) {
+      const r = this.handleChooseTarget(action)
+      if (r.ok) { this.refreshAuras(); this.publish(r.events) }
+      return r
+    }
+    if (this.triggers.isAwaitingChoice()) return failure('awaiting_target')
+    if (action.playerIndex !== this.state.activePlayer) return failure('not_your_turn')
+    const order = this.checkDrawOrder(action)
+    if (order) return failure(order)
+    if (action.type === ActionType.END_TURN && this.state.getPlayer(action.playerIndex).excessCards() > 0) return failure('must_discard')
+    let result: ActionResult
+    switch (action.type) {
+      case ActionType.PLAY_CARD: result = this.handlePlayCard(action); break
+      case ActionType.MOVE: result = this.handleMove(action); break
+      case ActionType.ATTACK: result = this.handleAttack(action); break
+      case ActionType.ACTIVATE: result = this.handleActivate(action); break
+      case ActionType.DRAW: result = this.handleDraw(action); break
+      case ActionType.DISCARD: result = this.handleDiscard(action); break
+      case ActionType.END_TURN: result = this.handleEndTurn(action); break
+      default: result = failure('invalid_action')
+    }
+    if (result.ok) {
+      this.refreshAuras()
+      this.publish(result.events)
+    }
+    return result
+  }
+
+  /** Mão inicial compra a compra; depois, a primeira ação de cada turno é comprar. */
+  private checkDrawOrder(action: MatchAction): string {
+    const p = this.state.getPlayer(action.playerIndex)
+    if (!p.deck.length) return ''
+    if (this.isDealingOpeningHand(action.playerIndex)) return action.type === ActionType.DRAW ? '' : 'must_draw_opening_hand'
+    if (action.type === ActionType.DRAW) return p.hasDrawnThisTurn ? 'already_drew_this_turn' : ''
+    return p.hasDrawnThisTurn ? '' : 'must_draw_first'
+  }
+
+  isDealingOpeningHand(i: number): boolean { return this.state.getPlayer(i).openingDrawsRemaining > 0 }
+
+  // --- turno ----------------------------------------------------------------------------
+
+  private beginTurn(index: number): MatchEvent[] {
+    const events: MatchEvent[] = []
+    const p = this.state.getPlayer(index)
+    this.state.activePlayer = index
+    this.state.turnNumber += 1
+    p.refreshExp()
+    p.hasDrawnThisTurn = false
+    events.push(event(Ev.EXP_CHANGED, { player: index, current: p.expCurrent, max: p.expMax }))
+    for (const c of this.state.getCreatures(index)) {
+      c.beginTurn()
+      events.push(...this.applyTurnStartConditions(c))
+    }
+    events.push(event(Ev.TURN_STARTED, { player: index, turn: this.state.turnNumber }))
+    events.push(...this.triggers.fire(TriggerType.FOCUS, { owner_index: index }))
+    events.push(...this.advanceQuests(index, QuestCondition.TURNS_SURVIVED, 1))
+    return events
+  }
+
+  private applyTurnStartConditions(c: CreatureInstance): MatchEvent[] {
+    const events: MatchEvent[] = []
+    c.atkBonus -= Status.atkLossPerTurn(c.statuses)
+    c.defBonus -= Status.defLossPerTurn(c.statuses)
+    c.velBonus -= Status.velLossPerTurn(c.statuses)
+    const damage = Status.damagePerTurn(c.statuses)
+    if (damage > 0) {
+      const dealt = c.takeDamage(damage)
+      if (dealt > 0) events.push(event(Ev.CREATURE_DAMAGED, { creature_id: c.instanceId, amount: dealt, current_def: c.currentDef, source: 'condition' }))
+      if (!c.isAlive()) events.push(...this.destroyCreature(c, null))
+    }
+    return events
+  }
+
+  private handleEndTurn(action: MatchAction): ActionResult {
+    const events: MatchEvent[] = []
+    const index = action.playerIndex
+    events.push(...this.triggers.fire(TriggerType.REDEMPTION, { owner_index: index }))
+    for (const c of this.state.getCreatures(index)) {
+      for (const expired of c.tickStatuses()) {
+        events.push(event(Ev.STATUS_REMOVED, { creature_id: c.instanceId, status: expired, label: statusLabel(expired), reason: 'expired' }))
+      }
+    }
+    events.push(...this.tickScenarios(index))
+    events.push(event(Ev.TURN_ENDED, { player: index }))
+    if (!this.state.isOver()) events.push(...this.beginTurn(1 - index))
+    return success(events)
+  }
+
+  private tickScenarios(index: number): MatchEvent[] {
+    const events: MatchEvent[] = []
+    const p = this.state.getPlayer(index)
+    for (let i = p.scenarios.length - 1; i >= 0; i--) {
+      const entry = p.scenarios[i]
+      if (entry.turns_left < 0) continue
+      const left = entry.turns_left - 1
+      if (left <= 0) {
+        p.graveyard.push(entry.card_id)
+        p.scenarios.splice(i, 1)
+        events.push(event(Ev.EFFECT_RESOLVED, { effect: 'scenario_expired', card_id: entry.card_id, owner: index }))
+      } else entry.turns_left = left
+    }
+    return events
+  }
+
+  // --- compra e descarte ----------------------------------------------------------------
+
+  private handleDraw(action: MatchAction): ActionResult {
+    if (!this.state.getPlayer(action.playerIndex).deck.length) return failure('deck_empty')
+    return success(this.drawCard(action.playerIndex, !this.isDealingOpeningHand(action.playerIndex)))
+  }
+
+  private handleDiscard(action: MatchAction): ActionResult {
+    const p = this.state.getPlayer(action.playerIndex)
+    const forced = p.excessCards() > 0
+    if (!p.discard(action.cardId)) return failure('card_not_in_hand')
+    const events = [event(Ev.CARD_DISCARDED, { player: action.playerIndex, card_id: action.cardId, hand_size: p.hand.length, forced })]
+    if (!forced) {
+      p.gainBonusExp(DISCARD_EXP_REWARD)
+      events.push(event(Ev.EXP_CHANGED, { player: action.playerIndex, current: p.expCurrent, max: p.expMax }))
+    }
+    return success(events)
+  }
+
+  /** Compra uma carta. raisesExpMax = a compra do turno (sobe o teto de EXP). */
+  drawCard(index: number, raisesExpMax: boolean): MatchEvent[] {
+    const events: MatchEvent[] = []
+    const p = this.state.getPlayer(index)
+    const opening = this.isDealingOpeningHand(index)
+    const id = p.draw()
+    if (!id) return events
+    if (opening) p.openingDrawsRemaining -= 1
+    if (raisesExpMax) {
+      let gain = 1
+      for (const c of this.state.getCreatures(index)) if (c.hasClassEffect(ClassEffect.INSPIRATION)) gain++
+      p.raiseExpMax(gain)
+      p.gainExp(gain)
+      p.hasDrawnThisTurn = true
+      events.push(event(Ev.EXP_CHANGED, { player: index, current: p.expCurrent, max: p.expMax }))
+    }
+    events.push(event(Ev.CARD_DRAWN, { player: index, card_id: id, opening_hand: opening }))
+    const card = this.cards.get(id)
+    if (card?.special_effect && card.special_effect.trigger === TriggerType.TRICK) {
+      events.push(...this.triggers.resolveDefinition(card.special_effect, null, index, card))
+    }
+    events.push(...this.triggers.fire(TriggerType.SLEIGHT, { owner_index: index }))
+    events.push(...this.advanceQuests(index, QuestCondition.CARDS_DRAWN, 1))
+    return events
+  }
+
+  // --- jogar cartas ---------------------------------------------------------------------
+
+  private handlePlayCard(action: MatchAction): ActionResult {
+    const p = this.state.getPlayer(action.playerIndex)
+    if (!p.hand.includes(action.cardId)) return failure('card_not_in_hand')
+    const card = this.cards.get(action.cardId)
+    if (!card) return failure('card_not_found')
+    let r: ActionResult
+    switch (cardType(card)) {
+      case CardType.CREATURE: r = this.playCreature(action, p, card as CreatureCardData); break
+      case CardType.SPELL: r = this.playSpell(action, p, card as SpellCardData); break
+      case CardType.ABILITY: r = this.playAbility(action, p, card as AbilityCardData); break
+      case CardType.EQUIPMENT: r = this.playEquipment(action, p, card as EquipmentCardData); break
+      case CardType.SCENARIO: r = this.playScenario(p, card as ScenarioCardData); break
+      case CardType.QUEST: r = this.playQuest(p, card as QuestCardData); break
+      default: r = failure('unsupported_card_type')
+    }
+    if (r.ok) p.cardsPlayed += 1
+    return r
+  }
+
+  private playCreature(action: MatchAction, p: PlayerState, card: CreatureCardData): ActionResult {
+    const extent = this.extentOf(card)
+    if (!isInside(action.cell)) return failure('out_of_bounds')
+    if (!this.isInDeploymentZone(p.index, action.cell, extent)) return failure('outside_deployment_zone')
+    if (!this.state.board.canPlace(action.cell, extent)) return failure('cell_occupied')
+    const cost = this.getSummonCost(p.index, card)
+    const events: MatchEvent[] = []
+    if (action.payWithHp) {
+      if (!this.canPayWithHp(card)) return failure('card_has_no_ritual')
+      if (p.hp <= cost) return failure('not_enough_hp')
+      p.hp -= cost
+      events.push(event(Ev.SUMMONER_DAMAGED, { player: p.index, amount: cost, hp: p.hp }))
+    } else {
+      if (!p.canAfford(cost)) return failure('not_enough_exp')
+      p.spendExp(cost)
+    }
+    p.removeFromHand(card.id)
+    events.push(event(Ev.CARD_PLAYED, { player: p.index, card_id: card.id, cost, cell: cellArr(action.cell) }))
+    events.push(event(Ev.EXP_CHANGED, { player: p.index, current: p.expCurrent, max: p.expMax }))
+    events.push(...this.summonCreature(p.index, card, action.cell, action.effectCell, action.aimDirection))
+    return success(events)
+  }
+
+  private playSpell(action: MatchAction, p: PlayerState, card: SpellCardData): ActionResult {
+    const required = this.getSpellCost(p.index, card)
+    if (this.state.getElementalEnergy(p.index, card.element) < required) return failure('not_enough_elemental_energy')
+    p.removeFromHand(card.id)
+    p.graveyard.push(card.id)
+    p.spellsCast += 1
+    const aims = MatchManager.aimCells(action)
+    const events: MatchEvent[] = [event(Ev.CARD_PLAYED, { player: p.index, card_id: card.id, cost: 0, elemental_energy: required, cell: cellArr(action.cell), cells: aims })]
+    if (card.special_effect) {
+      events.push(...this.triggers.resolveDefinition(card.special_effect, null, p.index, card, {
+        aim_cell: action.cell, aim_cells: aims, aim_direction: cellArr(action.aimDirection),
+      }))
+    }
+    events.push(...this.advanceQuests(p.index, QuestCondition.SPELLS_CAST, 1))
+    events.push(...this.collectDeaths())
+    return success(events)
+  }
+
+  private playAbility(action: MatchAction, p: PlayerState, card: AbilityCardData): ActionResult {
+    const target = this.state.getCreature(action.creatureId)
+    if (!target || !target.isAlive()) return failure('creature_not_found')
+    if (target.ownerIndex !== p.index) return failure('not_your_creature')
+    if (!abilityFits(card, target.card)) return failure('wrong_creature_class')
+    const cost = expCost(card)
+    if (!p.canAfford(cost)) return failure('not_enough_exp')
+    p.spendExp(cost)
+    p.removeFromHand(card.id)
+    const events: MatchEvent[] = [event(Ev.CARD_PLAYED, { player: p.index, card_id: card.id, cost, creature_id: target.instanceId })]
+    if (card.is_persistent) target.abilities.push(card)
+    else p.graveyard.push(card.id)
+    if (card.special_effect) events.push(...this.triggers.resolveDefinition(card.special_effect, target, p.index, card, this.effectOpts(action, target)))
+    events.push(...this.collectDeaths())
+    return success(events)
+  }
+
+  private effectOpts(action: MatchAction, source: CreatureInstance): TriggerOpts {
+    const aim = hasEffectAim(action) ? action.effectCell : source.anchor
+    return { aim_cell: cellArr(aim), aim_direction: cellArr(action.aimDirection) }
+  }
+
+  private playEquipment(action: MatchAction, p: PlayerState, card: EquipmentCardData): ActionResult {
+    if (!this.hasEquippableCreature(p.index)) return failure('no_creature_to_equip')
+    const target = this.state.getCreature(action.creatureId)
+    if (!target || !target.isAlive()) return failure('creature_not_found')
+    if (target.ownerIndex !== p.index) return failure('not_your_creature')
+    if (!equipmentFits(card, target.card)) return failure('wrong_creature_class')
+    const cost = expCost(card)
+    if (!p.canAfford(cost)) return failure('not_enough_exp')
+    p.spendExp(cost)
+    p.removeFromHand(card.id)
+    target.equipment.push(card)
+    if (card.def_bonus > 0) target.currentDef += card.def_bonus
+    const events: MatchEvent[] = [event(Ev.CARD_PLAYED, { player: p.index, card_id: card.id, cost, creature_id: target.instanceId })]
+    if (card.special_effect && card.special_effect.trigger === TriggerType.BATTLECRY) {
+      events.push(...this.triggers.resolveDefinition(card.special_effect, target, p.index, card, this.effectOpts(action, target)))
+    }
+    events.push(...this.collectDeaths())
+    return success(events)
+  }
+
+  private playScenario(p: PlayerState, card: ScenarioCardData): ActionResult {
+    const cost = expCost(card)
+    if (!p.canAfford(cost)) return failure('not_enough_exp')
+    p.spendExp(cost)
+    p.removeFromHand(card.id)
+    if (card.replaces_previous) {
+      for (const e of p.scenarios) p.graveyard.push(e.card_id)
+      p.scenarios = []
+    }
+    p.scenarios.push({ card_id: card.id, turns_left: card.duration_turns })
+    return success([event(Ev.CARD_PLAYED, { player: p.index, card_id: card.id, cost })])
+  }
+
+  private playQuest(p: PlayerState, card: QuestCardData): ActionResult {
+    const cost = expCost(card)
+    if (!p.canAfford(cost)) return failure('not_enough_exp')
+    p.spendExp(cost)
+    p.removeFromHand(card.id)
+    p.quests.push({ card_id: card.id, progress: 0 })
+    return success([event(Ev.CARD_PLAYED, { player: p.index, card_id: card.id, cost })])
+  }
+
+  /** Põe uma criatura em campo e dispara Grito de Guerra (dela) e Emboscada (do oponente). */
+  summonCreature(index: number, card: CreatureCardData, cell: Cell, aim: Cell = UNAIMED, facing: Cell = { x: 0, y: 0 }): MatchEvent[] {
+    const events: MatchEvent[] = []
+    const extent = this.extentOf(card)
+    if (!this.state.board.canPlace(cell, extent)) return events
+    const c = new CreatureInstance(this.state.nextInstanceId(), card, index)
+    c.anchor = { ...cell }
+    this.state.board.place(c.instanceId, cell, extent)
+    this.state.creatures.set(c.instanceId, c)
+    const p = this.state.getPlayer(index)
+    p.creatures.push(c.instanceId)
+    p.creaturesSummoned += 1
+    events.push(event(Ev.CREATURE_SUMMONED, { creature_id: c.instanceId, card_id: card.id, player: index, cell: cellArr(cell), extent }))
+    if (c.hasClassEffect(ClassEffect.RESTORE)) events.push(...this.healSummoner(index, c.getLvl()))
+    const battlecry: TriggerOpts = { only_creature_id: c.instanceId }
+    if (!isUnaimed(aim)) battlecry.aim_cell = cellArr(aim)
+    if (facing.x !== 0 || facing.y !== 0) battlecry.aim_direction = cellArr(facing)
+    events.push(...this.triggers.fire(TriggerType.BATTLECRY, battlecry))
+    events.push(...this.triggers.fire(TriggerType.AMBUSH, { owner_index: 1 - index, exclude_creature_id: c.instanceId, aim_cell: cellArr(cell) }))
+    events.push(...this.advanceQuests(index, QuestCondition.CREATURES_SUMMONED, 1))
+    events.push(...this.collectDeaths())
+    return events
+  }
+
+  getSummonCost(index: number, card: CreatureCardData): number {
+    let discount = 0
+    for (const c of this.state.getCreatures(index)) if (c.hasClassEffect(ClassEffect.MANIPULATION)) discount++
+    return Math.max(0, expCost(card) - discount)
+  }
+
+  getSpellCost(index: number, card: SpellCardData): number {
+    let discount = 0
+    for (const c of this.state.getCreatures(index)) if (c.hasClassEffect(ClassEffect.CATALYST)) discount++
+    return Math.max(0, card.elemental_energy_cost - discount)
+  }
+
+  getPlayCost(index: number, card: CardData): number {
+    if (isCreature(card)) return this.getSummonCost(index, card)
+    if (isSpell(card)) return this.getSpellCost(index, card)
+    return expCost(card)
+  }
+
+  canPayWithHp(card: CardData): boolean {
+    return isCreature(card) && printedClassEffects(card).includes(ClassEffect.RITUAL)
+  }
+
+  hasEquippableCreature(index: number): boolean {
+    return this.state.getCreatures(index).some(c => c.isAlive())
+  }
+
+  canPlay(index: number, card: CardData | null): boolean {
+    if (!card || !this.canPayFor(index, card)) return false
+    if (cardType(card) === CardType.EQUIPMENT) return this.hasEquippableCreature(index)
+    return true
+  }
+
+  canPayFor(index: number, card: CardData): boolean {
+    if (isSpell(card)) return this.state.getElementalEnergy(index, card.element) >= this.getSpellCost(index, card)
+    return this.state.getPlayer(index).canAfford(this.getPlayCost(index, card))
+  }
+
+  getDeploymentCells(index: number, extent = 1): Cell[] {
+    const out: Cell[] = []
+    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+      const c = { x, y }
+      if (this.isInDeploymentZone(index, c, extent) && this.state.board.canPlace(c, extent)) out.push(c)
+    }
+    return out
+  }
+
+  // --- auras ----------------------------------------------------------------------------
+
+  /** Recalcula os efeitos contínuos (cenários, criaturas, equipamentos) depois de cada ação. */
+  refreshAuras(): void {
+    const previousDef = new Map<number, number>()
+    const hadProtection = new Map<number, boolean>()
+    for (const c of this.state.creatures.values()) {
+      previousDef.set(c.instanceId, c.auraDef)
+      hadProtection.set(c.instanceId, c.hasClassEffect(ClassEffect.PROTECTION))
+      c.auraAtk = 0; c.auraDef = 0; c.auraVel = 0; c.auraRange = 0
+      c.auraGranted = []; c.auraRevoked = []
+    }
+    for (const p of this.state.players) for (const e of p.scenarios) this.applyAura(this.cards.get(e.card_id), p.index, null)
+    for (const c of this.state.getCreatures()) {
+      for (const card of this.auraCardsOf(c)) this.applyAura(card, c.ownerIndex, c)
+    }
+    for (const c of this.state.creatures.values()) {
+      if (hadProtection.get(c.instanceId)) continue
+      if (c.hasClassEffect(ClassEffect.PROTECTION)) c.protectionCharges = Math.max(c.protectionCharges, 1)
+    }
+    for (const c of this.state.creatures.values()) {
+      const gained = c.auraDef - (previousDef.get(c.instanceId) ?? 0)
+      if (gained > 0) c.currentDef += gained
+      c.currentDef = Math.min(c.currentDef, c.getMaxDef())
+    }
+  }
+
+  /** Cartas de uma criatura que podem irradiar aura: a própria e os equipamentos. */
+  protected auraCardsOf(c: CreatureInstance): CardData[] {
+    return [c.card, ...c.equipment]
+  }
+
+  private applyAura(card: CardData | null, owner: number, source: CreatureInstance | null): void {
+    const def = card?.special_effect
+    if (!def || !def.continuous) return
+    const ctx = new EffectContext(this, this.state)
+    ctx.trigger = def.trigger
+    ctx.sourcePlayer = owner
+    ctx.sourceCreature = source
+    ctx.sourceCard = card
+    ctx.originCell = source ? { ...source.anchor } : { x: Math.floor(WIDTH / 2), y: Math.floor(HEIGHT / 2) }
+    ctx.aimCell = { ...ctx.originCell }
+    resolveTargets(this.state, def.pattern, ctx)
+    for (const fx of def.effects) {
+      if (!fx || !isAuraEffect(fx)) continue
+      if (fx.$class === 'StatModifierEffect') {
+        for (const t of ctx.targets) {
+          t.auraAtk += Number(fx.atk_delta ?? 0)
+          t.auraDef += Number(fx.def_delta ?? 0)
+          t.auraVel += Number(fx.vel_delta ?? 0)
+          t.auraRange += Number(fx.range_delta ?? 0)
+        }
+      } else {
+        const e = Number(fx.class_effect)
+        for (const t of ctx.targets) {
+          const list = fx.revoke ? t.auraRevoked : t.auraGranted
+          if (!list.includes(e)) list.push(e)
+        }
+      }
+    }
+  }
+
+  // --- invocador e zonas ----------------------------------------------------------------
+
+  static summonerRow(index: number): number { return index === 0 ? HEIGHT - 1 : 0 }
+
+  static summonerEdge(index: number): Cell[] {
+    const row = MatchManager.summonerRow(index)
+    return Array.from({ length: WIDTH }, (_, x) => ({ x, y: row }))
+  }
+
+  canReachSummoner(attacker: CreatureInstance | null, target: number): boolean {
+    if (!attacker || target === attacker.ownerIndex) return false
+    const d = footprintReach(attacker.getFootprint(), MatchManager.summonerEdge(target))
+    return d >= 0 && d <= attacker.getAttackRange()
+  }
+
+  /** Jogador 0 invoca nas 4 linhas de baixo; jogador 1 nas 4 de cima. */
+  isInDeploymentZone(index: number, anchor: Cell, extent = 1): boolean {
+    for (const c of footprint(anchor, extent)) {
+      if (!isInside(c)) return false
+      if (index === 0 ? c.y < HEIGHT - DEPLOYMENT_ROWS : c.y >= DEPLOYMENT_ROWS) return false
+    }
+    return true
+  }
+
+  // --- movimento ------------------------------------------------------------------------
+
+  private handleMove(action: MatchAction): ActionResult {
+    const c = this.state.getCreature(action.creatureId)
+    if (!c || !c.isAlive()) return failure('creature_not_found')
+    if (c.ownerIndex !== action.playerIndex) return failure('not_your_creature')
+    if (!c.canMove()) return failure('creature_cannot_move')
+    if (!isInside(action.cell)) return failure('out_of_bounds')
+    const extent = c.getExtent()
+    const steps = this.state.board.pathCost(c.anchor, action.cell, extent, c.getVel(), c.instanceId)
+    if (steps < 0) return failure('unreachable')
+    if (!this.state.canStandAt(c, footprint(action.cell, extent))) return failure('held_by_threat')
+    const from = { ...c.anchor }
+    if (!this.state.board.move(c.instanceId, action.cell, extent)) return failure('cell_occupied')
+    c.anchor = { ...action.cell }
+    c.movesUsed += 1
+    c.cellsMovedThisTurn += steps
+    const events = [event(Ev.CREATURE_MOVED, { creature_id: c.instanceId, from: cellArr(from), to: cellArr(action.cell), steps, forced: false })]
+    c.velBonus -= Status.velLossPerMove(c.statuses)
+    c.defBonus -= Status.defLossPerMove(c.statuses)
+    if (!c.isAlive()) events.push(...this.destroyCreature(c, null))
+    return success(events)
+  }
+
+  getLegalMoves(creatureId: number): Cell[] {
+    const c = this.state.getCreature(creatureId)
+    if (!c || !c.canMove()) return []
+    const extent = c.getExtent()
+    const reachable = this.state.board.reachableAnchors(c.anchor, extent, c.getVel(), c.instanceId)
+    if (!this.state.getThreatenersOf(c, c.getFootprint()).length) return reachable
+    return reachable.filter(a => this.state.canStandAt(c, footprint(a, extent)))
+  }
+
+  // --- ataque ---------------------------------------------------------------------------
+
+  private handleAttack(action: MatchAction): ActionResult {
+    const attacker = this.state.getCreature(action.creatureId)
+    if (!attacker || !attacker.isAlive()) return failure('creature_not_found')
+    if (attacker.ownerIndex !== action.playerIndex) return failure('not_your_creature')
+    if (!attacker.canAttack()) return failure('creature_cannot_act')
+    if (action.targetPlayerIndex >= 0) return this.attackSummoner(attacker, action.targetPlayerIndex)
+    return this.attackCreature(attacker, action.targetCreatureId)
+  }
+
+  private static aimCells(action: MatchAction): number[][] {
+    const src = action.cells.length ? action.cells : [action.cell]
+    return src.map(cellArr)
+  }
+
+  /** Defensores do dono que estão ao alcance deste atacante (só esses obrigam). */
+  reachableDefenders(attacker: CreatureInstance, owner: number): CreatureInstance[] {
+    const reach = attacker.getAttackRange()
+    return this.state.getDefenders(owner).filter(g => {
+      const d = footprintReach(attacker.getFootprint(), g.getFootprint())
+      return d >= 0 && d <= reach
+    })
+  }
+
+  private attackCreature(attacker: CreatureInstance, targetId: number): ActionResult {
+    const defender = this.state.getCreature(targetId)
+    if (!defender || !defender.isAlive()) return failure('creature_not_found')
+    if (defender.ownerIndex === attacker.ownerIndex) return failure('cannot_attack_ally')
+    if (!defender.canBeAttacked()) return failure('target_not_targetable')
+    if (this.reachableDefenders(attacker, defender.ownerIndex).length && !defender.hasClassEffect(ClassEffect.DEFENDER)) return failure('must_attack_defender')
+    const distance = footprintReach(attacker.getFootprint(), defender.getFootprint())
+    if (distance < 0 || distance > attacker.getAttackRange()) return failure('out_of_range')
+
+    const events: MatchEvent[] = []
+    const damage = attacker.getAtk()
+    events.push(event(Ev.CREATURE_ATTACKED, {
+      attacker_id: attacker.instanceId, defender_id: defender.instanceId, damage, distance,
+      attacker_card_id: attacker.card.id, cell: cellArr(defender.anchor),
+    }))
+    events.push(...this.triggers.fire(TriggerType.EVASION, MatchManager.reactionAim(defender.instanceId, attacker.anchor)))
+    const lethal = Status.diesWhenAttacked(defender.statuses)
+    const before = defender.currentDef
+    const dealt = defender.takeDamage(damage)
+    if (dealt > 0) {
+      attacker.hasDealtDamage = true
+      this.state.getPlayer(attacker.ownerIndex).damageDealt += dealt
+      events.push(event(Ev.CREATURE_DAMAGED, { creature_id: defender.instanceId, amount: dealt, current_def: defender.currentDef, source: 'attack', source_card_id: attacker.card.id }))
+      events.push(...this.triggers.fire(TriggerType.DETERMINATION, MatchManager.reactionAim(defender.instanceId, attacker.anchor)))
+      events.push(...this.applyElementalAffinity(attacker, defender))
+    }
+    events.push(...this.applyAttackReactions(attacker, defender))
+    events.push(...this.triggers.fire(TriggerType.DISCIPLINE, MatchManager.reactionAim(attacker.instanceId, defender.anchor)))
+    if (attacker.hasClassEffect(ClassEffect.CRUSH) && dealt > 0) {
+      const excess = dealt - before
+      if (excess > 0) events.push(...this.damageSummoner(defender.ownerIndex, excess, attacker.instanceId))
+    }
+    if (lethal || !defender.isAlive()) events.push(...this.destroyCreature(defender, attacker))
+    attacker.actsUsed += 1
+    events.push(...this.advanceQuests(attacker.ownerIndex, QuestCondition.DAMAGE_DEALT, dealt))
+    events.push(...this.collectDeaths())
+    return success(events)
+  }
+
+  static reactionAim(creatureId: number, cell: Cell): TriggerOpts {
+    return { only_creature_id: creatureId, aim_cell: cellArr(cell) }
+  }
+
+  /** O que uma condição faz ao chegar: tirar equipamento, empurrar/puxar, destruir. */
+  applyStatusSideEffects(c: CreatureInstance, id: number, sourceCell: Cell): MatchEvent[] {
+    const events: MatchEvent[] = []
+    const row = STATUS_TABLE[id] ?? {}
+    if (row.strips_equipment && c.equipment.length) {
+      c.equipment = []
+      c.currentDef = Math.min(c.currentDef, c.getMaxDef())
+    }
+    const shove = Status.displacementOnApply(id)
+    if (shove !== 0) events.push(...this.shoveCreature(c, sourceCell, shove))
+    if (row.destroys_on_apply || row.banishes_on_apply) events.push(...this.destroyCreature(c, null))
+    return events
+  }
+
+  private shoveCreature(c: CreatureInstance, origin: Cell, cells: number): MatchEvent[] {
+    const away = directionTo(origin, c.anchor)
+    const step = cells > 0 ? away : { x: -away.x, y: -away.y }
+    if (step.x === 0 && step.y === 0) return []
+    const from = { ...c.anchor }
+    let current = { ...from }
+    const extent = c.getExtent()
+    for (let i = 0; i < Math.abs(cells); i++) {
+      const cand = { x: current.x + step.x, y: current.y + step.y }
+      if (!this.state.board.canPlace(cand, extent, c.instanceId)) break
+      current = cand
+    }
+    if (sameCell(current, from)) return []
+    this.state.board.remove(c.instanceId)
+    this.state.board.place(c.instanceId, current, extent)
+    c.anchor = current
+    return [event(Ev.CREATURE_MOVED, { creature_id: c.instanceId, from: cellArr(from), to: cellArr(current), steps: Math.abs(cells), forced: true })]
+  }
+
+  private applyAttackReactions(attacker: CreatureInstance, defender: CreatureInstance): MatchEvent[] {
+    const events: MatchEvent[] = []
+    const burn = Status.magicDamageWhenAttacked(defender.statuses)
+    if (burn > 0) {
+      const dealt = defender.takeDamage(burn)
+      if (dealt > 0) events.push(event(Ev.CREATURE_DAMAGED, { creature_id: defender.instanceId, amount: dealt, current_def: defender.currentDef, source: 'condition' }))
+    }
+    defender.atkBonus -= Status.atkLossWhenAttacked(defender.statuses)
+    defender.defBonus -= Status.defLossWhenAttacked(defender.statuses)
+    attacker.atkBonus -= Status.atkLossPerAttack(attacker.statuses)
+    if (!defender.isAlive()) events.push(...this.destroyCreature(defender, attacker))
+    return events
+  }
+
+  /** Afinidade Elemental: um degrau da escada de condições do elemento do ataque, por golpe. */
+  private applyElementalAffinity(attacker: CreatureInstance, defender: CreatureInstance): MatchEvent[] {
+    const events: MatchEvent[] = []
+    const lent = attacker.attackElement !== NO_OVERRIDE
+    if (!attacker.hasClassEffect(ClassEffect.ELEMENTAL_AFFINITY) && !lent) return events
+    const ladder = ELEMENT_STATUS_LADDER[attacker.getAttackElement()] ?? []
+    for (const id of ladder) {
+      if (defender.hasStatus(id) || defender.isImmuneTo(id)) continue
+      const s = new StatusEffect(id)
+      s.sourceCreatureId = attacker.instanceId
+      s.sourcePlayer = attacker.ownerIndex
+      defender.addStatus(s)
+      events.push(event(Ev.STATUS_APPLIED, { creature_id: defender.instanceId, status: id, label: statusLabel(id), duration: s.duration, stacks: s.stacks, source: 'elemental_affinity' }))
+      events.push(...this.applyStatusSideEffects(defender, id, attacker.anchor))
+      break
+    }
+    return events
+  }
+
+  private attackSummoner(attacker: CreatureInstance, target: number): ActionResult {
+    if (target === attacker.ownerIndex) return failure('cannot_attack_ally')
+    if (!this.canReachSummoner(attacker, target)) return failure('out_of_range')
+    if (this.state.getDefenders(target).length) return failure('must_attack_defender')
+    const events: MatchEvent[] = []
+    const damage = attacker.getAtk()
+    attacker.hasDealtDamage = true
+    attacker.actsUsed += 1
+    events.push(...this.damageSummoner(target, damage, attacker.instanceId, true))
+    events.push(...this.advanceQuests(attacker.ownerIndex, QuestCondition.DAMAGE_DEALT, damage))
+    return success(events)
+  }
+
+  // --- dano, cura e morte ---------------------------------------------------------------
+
+  dealMagicDamage(target: CreatureInstance, amount: number, element: number, sourcePlayer: number, sourceCardId = '', sourceCell: Cell = UNAIMED): MatchEvent[] {
+    const events: MatchEvent[] = []
+    if (target.resistsElement(element)) {
+      events.push(event(Ev.CREATURE_DAMAGED, { creature_id: target.instanceId, amount: 0, current_def: target.currentDef, source: 'resisted', element, source_card_id: sourceCardId }))
+      return events
+    }
+    const dealt = target.takeDamage(amount)
+    if (dealt <= 0) return events
+    this.state.getPlayer(sourcePlayer).damageDealt += dealt
+    events.push(event(Ev.CREATURE_DAMAGED, { creature_id: target.instanceId, amount: dealt, current_def: target.currentDef, source: 'magic', element, source_card_id: sourceCardId }))
+    events.push(...this.triggers.fire(TriggerType.DETERMINATION, MatchManager.reactionAim(target.instanceId, isUnaimed(sourceCell) ? target.anchor : sourceCell)))
+    if (!target.isAlive()) events.push(...this.destroyCreature(target, null))
+    return events
+  }
+
+  damageSummoner(index: number, amount: number, attackerId = 0, direct = false): MatchEvent[] {
+    const events: MatchEvent[] = []
+    if (amount <= 0) return events
+    const p = this.state.getPlayer(index)
+    p.hp -= amount
+    events.push(event(Ev.SUMMONER_DAMAGED, { player: index, amount, hp: p.hp, attacker_id: attackerId, direct }))
+    if (p.isDefeated() && !this.state.isOver()) events.push(...this.endMatch(1 - index))
+    return events
+  }
+
+  healSummoner(index: number, amount: number): MatchEvent[] {
+    if (amount <= 0) return []
+    const p = this.state.getPlayer(index)
+    // Correção de regra: o teto é a vida máxima do invocador (20, ou mais com a Vitalidade).
+    p.hp = Math.min(p.hp + amount, p.maxHp)
+    return [event(Ev.SUMMONER_HEALED, { player: index, amount, hp: p.hp })]
+  }
+
+  destroyCreature(c: CreatureInstance | null, killer: CreatureInstance | null = null): MatchEvent[] {
+    const events: MatchEvent[] = []
+    if (!c || this.dying.has(c.instanceId) || !this.state.creatures.has(c.instanceId)) return events
+    if (Status.cannotDie(c.statuses)) return events
+    this.dying.add(c.instanceId)
+    events.push(...this.triggers.fire(TriggerType.SACRIFICE, MatchManager.reactionAim(c.instanceId, killer ? killer.anchor : c.anchor)))
+    const blast = Status.summonerDamageOnDeath(c.statuses)
+    if (blast > 0) events.push(...this.damageSummoner(c.ownerIndex, blast))
+    const owner = this.state.getPlayer(c.ownerIndex)
+    const lvl = c.getLvl()
+    this.state.board.remove(c.instanceId)
+    this.state.creatures.delete(c.instanceId)
+    owner.creatures = owner.creatures.filter(id => id !== c.instanceId)
+    owner.graveyard.push(c.card.id)
+    events.push(event(Ev.CREATURE_DIED, { creature_id: c.instanceId, card_id: c.card.id, player: c.ownerIndex, lvl, killer_id: killer ? killer.instanceId : 0 }))
+    events.push(...this.damageSummoner(c.ownerIndex, lvl))
+    if (killer && this.state.creatures.has(killer.instanceId)) {
+      this.state.getPlayer(killer.ownerIndex).creaturesKilled += 1
+      events.push(...this.triggers.fire(TriggerType.BLOODTHIRSTY, MatchManager.reactionAim(killer.instanceId, c.anchor)))
+      events.push(...this.advanceQuests(killer.ownerIndex, QuestCondition.CREATURES_KILLED, 1))
+    }
+    this.dying.delete(c.instanceId)
+    return events
+  }
+
+  banishCreature(c: CreatureInstance | null): MatchEvent[] {
+    if (!c || !this.state.creatures.has(c.instanceId)) return []
+    this.state.board.remove(c.instanceId)
+    this.state.creatures.delete(c.instanceId)
+    const owner = this.state.getPlayer(c.ownerIndex)
+    owner.creatures = owner.creatures.filter(id => id !== c.instanceId)
+    return [event(Ev.CREATURE_DIED, { creature_id: c.instanceId, card_id: c.card.id, player: c.ownerIndex, lvl: 0, banished: true })]
+  }
+
+  private collectDeaths(): MatchEvent[] {
+    const events: MatchEvent[] = []
+    for (const c of [...this.state.creatures.values()]) if (!c.isAlive()) events.push(...this.destroyCreature(c, null))
+    return events
+  }
+
+  private endMatch(winner: number): MatchEvent[] {
+    this.state.phase = MatchPhase.ENDED
+    this.state.winner = winner
+    return [event(Ev.MATCH_ENDED, { winner })]
+  }
+
+  // --- ativar e missões -----------------------------------------------------------------
+
+  private handleActivate(action: MatchAction): ActionResult {
+    const c = this.state.getCreature(action.creatureId)
+    if (!c || !c.isAlive()) return failure('creature_not_found')
+    if (c.ownerIndex !== action.playerIndex) return failure('not_your_creature')
+    if (!c.canUseAbilities()) return failure('creature_cannot_act')
+    let def = c.card.special_effect?.trigger === TriggerType.MANUAL ? c.card.special_effect : null
+    if (!def) for (const a of c.abilities) if (a.special_effect) { def = a.special_effect; break }
+    if (!def) return failure('no_activatable_effect')
+    c.actsUsed += 1
+    const events = this.triggers.resolveDefinition(def, c, c.ownerIndex, c.card, { aim_cell: cellArr(action.cell) })
+    events.push(...this.collectDeaths())
+    return success(events)
+  }
+
+  private advanceQuests(index: number, condition: number, amount: number): MatchEvent[] {
+    const events: MatchEvent[] = []
+    if (amount <= 0) return events
+    const p = this.state.getPlayer(index)
+    for (let i = p.quests.length - 1; i >= 0; i--) {
+      const entry = p.quests[i]
+      const card = this.cards.get(entry.card_id)
+      if (!isQuest(card) || card.condition !== condition) continue
+      entry.progress += amount
+      if (entry.progress < card.required_count) continue
+      p.quests.splice(i, 1)
+      p.graveyard.push(card.id)
+      if (card.special_effect) events.push(...this.triggers.resolveDefinition(card.special_effect, null, index, card))
+    }
+    return events
+  }
+
+  private handleChooseTarget(action: MatchAction): ActionResult {
+    if (!this.triggers.isAwaitingChoice()) return failure('nothing_to_choose')
+    const pending = this.triggers.pendingChoice()!
+    if (action.playerIndex !== pending.owner) return failure('not_your_choice')
+    const events = this.triggers.provideChoice(action.cell)
+    events.push(...this.collectDeaths())
+    return success(events)
+  }
+
+  pendingTargetChoice() { return this.triggers.pendingChoice() }
+}
+
+export { StatusId }

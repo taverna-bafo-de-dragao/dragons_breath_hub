@@ -1,0 +1,119 @@
+// Tipos dos dados crus das cartas, como exportados do Godot por tools/export_engine_data.gd.
+// Enums são ints (ver enums.ts); texturas são caminhos res://; uma carta citada por outra vem
+// como {"$ref": id}.
+
+export interface Cell { x: number; y: number }
+
+export interface CardRef { $ref: string }
+
+export interface TargetPatternData {
+  $class: 'TargetPattern'
+  shape: number
+  side: number
+  filter: number
+  filter_value?: number
+  max_targets: number
+  radius: number
+  can_target_summoner: boolean
+}
+
+/** Um efeito da lista de uma EffectDefinition. Os campos dependem de $class. */
+export interface CardEffectData {
+  $class: string
+  kind: number
+  [field: string]: unknown
+}
+
+export interface EffectDefinitionData {
+  $class: 'EffectDefinition'
+  display_name: string
+  trigger: number
+  pattern: TargetPatternData | null
+  effects: (CardEffectData | null)[]
+  continuous: boolean
+}
+
+interface CardBase {
+  $class: string
+  id: string
+  display_name: string
+  description: string
+  art: string | null
+  lvl: number
+  special_effect: EffectDefinitionData | null
+  collections: number[]
+  rarity: number
+  splash_art: string | null
+  file?: string
+  [field: string]: unknown
+}
+
+export interface CreatureCardData extends CardBase {
+  $class: 'CreatureCard'
+  atk: number
+  def: number
+  vel: number
+  size: number
+  creature_class: number
+  alignment: number
+  creature_type: number
+  element: number
+  class_effects: number[]
+  immune_to: number[]
+  sprite_frame_count: number
+  sprite_frame_size: [number, number]
+}
+
+export interface SpellCardData extends CardBase {
+  $class: 'SpellCard'
+  element: number
+  elemental_energy_cost: number
+  requires_aim: boolean
+}
+
+export interface EquipmentCardData extends CardBase {
+  $class: 'EquipmentCard'
+  element: number
+  atk_bonus: number
+  def_bonus: number
+  vel_bonus: number
+  range_bonus: number
+  restrict_to_class: boolean
+  required_class: number
+}
+
+export interface AbilityCardData extends CardBase {
+  $class: 'AbilityCard'
+  target_class: number
+  is_persistent: boolean
+}
+
+export interface QuestCardData extends CardBase {
+  $class: 'QuestCard'
+  condition: number
+  required_count: number
+  restrict_to_element: boolean
+  required_element: number
+}
+
+export interface ScenarioCardData extends CardBase {
+  $class: 'ScenarioCard'
+  element: number
+  duration_turns: number
+  replaces_previous: boolean
+}
+
+export type CardData =
+  | CreatureCardData | SpellCardData | EquipmentCardData
+  | AbilityCardData | QuestCardData | ScenarioCardData
+
+/** QuestCard.Condition (enum local da classe no Godot). */
+export const QuestCondition = {
+  CREATURES_SUMMONED: 0,
+  CREATURES_KILLED: 1,
+  DAMAGE_DEALT: 2,
+  CARDS_DRAWN: 3,
+  TURNS_SURVIVED: 4,
+  SPELLS_CAST: 5,
+} as const
+export type QuestCondition = (typeof QuestCondition)[keyof typeof QuestCondition]
