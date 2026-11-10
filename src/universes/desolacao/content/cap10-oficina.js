@@ -40,16 +40,79 @@ Qualquer sobrevivente pode tentar fabricar um item simples a partir de materiais
 
 ### Materiais
 
-Materiais são medidos em unidades. Como referência, uma unidade é o quanto cabe numa mão cheia ou num braço: um punhado de pregos, um lençol, uma tábua, um cano.
+Materiais são medidos em unidades. Como referência, uma unidade é o quanto cabe numa mão cheia ou num braço: um punhado de pregos, um lençol, uma tábua, um cano. Combustível é medido em litros, e Medicamentos em doses.
 
-| Material | ◘ por unidade | O que é | Onde se encontra | Usado em |
+#### Sucata
+
+| Material | Marcas | O Que É | Onde Se Encontra | Usado Em |
 |---|---|---|---|---|
-| Sucata | 5 | Restos de metal fino e miúdo: pregos, latas, arame, chapas finas | Casas, oficinas, lixões, carros abandonados | Armadilhas, consertos, armas improvisadas |
-| Tecido | 5 | Pano, lona e couro velho | Roupas, lençóis, cortinas, barracas | Roupas, ataduras, mochilas, pavios |
-| Madeira | 5 | Tábuas, galhos, cabos e móveis desmontados | Móveis, cercas, obras, matas | Cabos, arcos, coronhas, barricadas |
-| Metal | 15 | Peças grossas e resistentes: canos, barras, chapas grossas, molas | Obras, fábricas, veículos, encanamento | Lâminas, canos de arma, reforços |
-| Componentes eletrônicos | 20 | Placas, fios, pilhas, motores pequenos | Eletrodomésticos, celulares, carros, lojas | Rádios, alarmes, lanternas, cercas elétricas |
-| Químicos | 20 | Produtos de limpeza, ácidos, fertilizantes, solventes | Mercados, fazendas, farmácias, laboratórios | Explosivos, combustíveis, remédios, conservantes |
+| {i:trash-can-outline} **Sucata** | ◘5 | Restos de metal fino e miúdo: pregos, parafusos, latas, arames e ferro-velho | Casas, oficinas, lixões, ferros-velhos, carros abandonados | Armadilhas, consertos, Peças Improvisadas, pregos e arame farpado em armas brancas |
+
+#### Recicláveis
+
+| Material | Marcas | O Que É | Onde Se Encontra | Usado Em |
+|---|---|---|---|---|
+| {i:newspaper-variant-outline} **Papel** | ◘2 | Jornais, revistas, papelão, cadernos e livros | Casas, escolas, bibliotecas, escritórios | Isolamento, acendedores, bucha de cartucho, mapas e anotações |
+| {i:basket} **Plástico** | ◘3 | Recipientes, embalagens, potes, sacolas e canos de PVC | Mercados, casas, lixões, obras | Recipientes de água, filtros, cabos leves, silenciador de garrafa PET |
+| {i:glass-fragile} **Vidro** | ◘3 | Janelas, telas, garrafas, frascos e copos | Casas, carros, bares, farmácias | Coquetel molotov, frascos de remédios e químicos, cacos para armadilhas |
+| {i:screw-flat-top} **Metal** | ◘15 | Alumínio, aço, ferro, latão, zinco e chumbo em peças grossas | Obras, fábricas, veículos, encanamento | Lâminas e cabeças de armas brancas, reforços, chumbo para projéteis |
+
+#### Natural
+
+| Material | Marcas | O Que É | Onde Se Encontra | Usado Em |
+|---|---|---|---|---|
+| {i:pine-tree} **Madeira** | ◘5 | Tábuas, compensados, sarrafos e móveis | Móveis, cercas, obras, matas | Cabos e hastes, arcos, coronhas, barricadas, lenha |
+| {i:wheel-barrow} **Pedra** | ◘3 | Areia, brita, granito, cimento e tijolos | Obras, ruínas, pedreiras, rios | Barricadas, muros, fornos, pedra de afiar, Maça de concreto |
+| {i:fireplace} **Carvão** | ◘3 | Carvão vegetal e mineral | Churrasqueiras, carvoarias, fornos, restos de fogueira | Forja (Acabamento Temperado), filtros de água, pólvora negra, combustível de fogão |
+| {i:bone} **Ossos** | ◘2 | Ossos, chifres, cascos e dentes de animais | Caça, abatedouros, fazendas, açougues | Pontas, anzóis, agulhas, ferramentas primitivas |
+
+#### Processada
+
+| Material | Marcas | O Que É | Onde Se Encontra | Usado Em |
+|---|---|---|---|---|
+| {i:invoice} **Tecido** | ◘5 | Roupas, toalhas, lençóis, lonas e veludo | Casas, hotéis, lojas, barracas | Roupas, ataduras, mochilas, pavios, Empunhadura de Fita |
+| {i:script-outline} **Couro** | ◘10 | Pele animal, corino e couro sintético | Sofás, sapatos, jaquetas, curtumes, caça | Empunhadura de Couro, coldres, bandoleiras, proteções |
+| {i:jump-rope} **Cordas** | ◘5 | Cordas, barbantes, linhas de nylon e sisal | Lojas de ferragens, barcos, fazendas, academias | Arcos, armadilhas, amarrações, redes |
+| {i:shaker-outline} **Conservantes** | ◘10 | Sal, açúcar, vinagre e salitre | Mercados, cozinhas, fazendas, depósitos | Conserva e Charque, salmoura, pólvora negra |
+| {i:candle} **Gordura** | ◘4 | Sebo, gordura animal, banha e óleo de cozinha usado | Açougues, cozinhas, restaurantes, caça | Sabão, velas, impermeabilização de couro e lona |
+
+#### Especial
+
+| Material | Marcas | O Que É | Onde Se Encontra | Usado Em |
+|---|---|---|---|---|
+| {i:square-opacity} **Borracha** | ◘8 | Látex, borracha sintética, silicone e mangueiras | Garagens, hospitais, lojas de ferragens | Vedações, estilingues, empunhaduras, mangueiras de destilação |
+| {i:radio} **Eletrônicos** | ◘20 | Rádios, circuitos, fios, peças e eletrodomésticos | Casas, lojas, carros, escritórios | Rádios, alarmes, lanternas, cercas elétricas, Laser, Mira Térmica |
+| {i:radioactive-circle-outline} **Químicos** | ◘20 | Insumos industriais, produtos de limpeza, ácidos e fertilizantes | Mercados, fazendas, fábricas, laboratórios | Explosivos, conservantes, Acabamento Cromado, receitas químicas |
+| {i:medication} **Medicamentos** | ◘15 a 50 por dose | Analgésicos, anti-inflamatórios, antibióticos, antifúngicos e antidepressivos | Farmácias, hospitais, ambulâncias, clínicas | Remédios do Cap. 6 e receitas médicas |
+| {i:needle} **Material Hospitalar** | ◘15 | Seringas, gazes, soro, bisturis, luvas e esparadrapo | Hospitais, clínicas, ambulâncias, farmácias | Kits médicos, ataduras estéreis, cirurgias de campo |
+| {i:battery-charging-high} **Energia** | ◘30 | Painéis solares, geradores pequenos, pilhas e células | Casas, lojas, telhados, depósitos | Lanternas, rádios, cercas elétricas, Mira Térmica |
+| {i:binoculars} **Óptica** | ◘15 | Lentes, binóculos, câmeras e óculos | Lojas, casas, delegacias, ruínas de shoppings | Miras, lunetas, lupas, sinalização com espelho |
+| {i:sticker-outline} **Adesivos** | ◘10 | Fita isolante, fita adesiva, cola e resina | Lojas de ferragens, escritórios, oficinas, obras | Empunhadura de Fita, consertos rápidos, Peças Improvisadas |
+
+#### Automóveis
+
+| Material | Marcas | O Que É | Onde Se Encontra | Usado Em |
+|---|---|---|---|---|
+| {i:gas-station} **Combustível** | ◘40 a 60 por litro | Gás, gasolina, querosene, diesel, álcool e etanol | Postos, veículos, garagens, fazendas | Veículos, geradores, Motor de armas brancas, coquetel molotov, lamparinas |
+| {i:oil} **Graxa** | ◘8 | Óleo de motor, graxa e fluido de freio | Oficinas, postos, garagens, veículos | Manutenção de armas e veículos, lubrificação de mecanismos |
+| {i:engine-outline} **Peças Mecânicas** | ◘20 | Velas, correias, filtros, bombas, alternadores e motores de arranque | Oficinas, ferros-velhos, carros abandonados | Reparo de veículos e geradores, Motor de armas brancas |
+| {i:tire} **Pneus** | ◘15 | Pneus, câmaras de ar e borracha de pneu | Borracharias, postos, carros abandonados | Reparo de veículos, solas, barricadas, estilingues |
+| {i:car-battery} **Baterias** | ◘50 | Baterias automotivas usadas ou com pouca carga | Carros, caminhões, motos, oficinas | Partida de veículos, cercas elétricas, rádios, Cerca Elétrica |
+| {i:car-door} **Lataria** | ◘10 | Portas, capôs, para-choques e chapas de carroceria | Ferros-velhos, carros abandonados, oficinas | Blindagem de veículos, barricadas, escudos improvisados |
+
+#### Armamento
+
+| Material | Marcas | O Que É | Onde Se Encontra | Usado Em |
+|---|---|---|---|---|
+| {i:bullet} **Estojos** | ◘1 | Estojos vazios de munição e cartuchos de escopeta | Locais de tiroteio, delegacias, clubes de tiro, quartéis | Recarga de Munição |
+| {i:circle-small} **Espoletas** | ◘2 | Espoletas para recarga de munição | Lojas de caça, clubes de tiro, delegacias | Recarga de Munição |
+| {i:ammunition} **Projéteis** | ◘1 | Projéteis de chumbo, chumbo de caça e balotes | Lojas de caça, clubes de tiro, chumbo derretido | Recarga de Munição, munição Balote |
+| {i:dots-hexagon} **Pólvora** | ◘10 | Pólvora negra e pólvora sem fumaça; também se extrai de fogos de artifício | Lojas de caça, lojas de fogos, pedreiras, quartéis | Recarga de Munição, explosivos, sinalizadores |
+| {i:pistol} **Peças de Arma** | ◘25 | Gatilhos, ferrolhos, canos, alimentações, coronhas e molas | Delegacias, lojas de caça, armas quebradas, quartéis | Montagem e Manutenção de armas de fogo |
+| {i:crosshairs} **Acessórios** | ◘30 | Miras, empunhaduras, bipés, lanternas táticas e quebra-chamas | Delegacias, quartéis, lojas de caça, viaturas | Modificadores de armas de fogo (Mira, Boca e Acoplamentos) |
+| {i:knife} **Lâminas** | ◘15 | Lâminas de faca, facões, pontas de lança e fios de aço | Cozinhas, açougues, lojas de caça, quartéis | Cabeças de armas brancas, Lâmina-Tática, Lâmina na ponta |
+| {i:bomb} **Explosivos** | ◘40 | Dinamite velha, detonadores, granadas desmontadas e cargas de demolição | Pedreiras, obras, quartéis, paióis | Explosivos do Cap. 6, armadilhas, Lança-granadas |
+
 
 ## Armas de Fogo
 
