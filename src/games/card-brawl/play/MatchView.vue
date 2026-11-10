@@ -70,19 +70,23 @@ const hand = computed(() => {
 const deckCount = computed(() => { void ctl.version.value; return ctl.me().deck.length })
 const grave = computed(() => { void ctl.version.value; return [...ctl.me().graveyard].reverse() })
 const graveOpen = ref(false)
-// cartas da mão se sobrepõem quando não cabem lado a lado
-const handEl = ref<HTMLElement | null>(null)
-const handWidth = ref(0)
+// cartas da mão se sobrepõem só quando não cabem lado a lado. O espaço é medido na faixa de
+// baixo inteira (largura fixa entre os painéis), não na mão: medir a mão realimentava a
+// sobreposição e juntava todas as cartas.
+const trayEl = ref<HTMLElement | null>(null)
+const trayWidth = ref(0)
 let handObserver: ResizeObserver | null = null
 const CARD_W = 136
+const PILES_W = 2 * (74 + 10) + 8
 const overlap = computed(() => {
   const n = hand.value.length
-  if (n < 2 || !handWidth.value) return 6
-  return Math.min(6, Math.floor((handWidth.value - n * CARD_W) / (n - 1)))
+  if (n < 2 || !trayWidth.value) return 6
+  const room = trayWidth.value - (narrow.value ? 2 * (48 + 10) : PILES_W)
+  return Math.min(6, Math.floor((room - n * CARD_W) / (n - 1)))
 })
 onMounted(() => {
-  handObserver = new ResizeObserver(() => { handWidth.value = handEl.value?.clientWidth ?? 0 })
-  if (handEl.value) handObserver.observe(handEl.value)
+  handObserver = new ResizeObserver(() => { trayWidth.value = trayEl.value?.clientWidth ?? 0 })
+  if (trayEl.value) handObserver.observe(trayEl.value)
 })
 onBeforeUnmount(() => handObserver?.disconnect())
 const myTurn = computed(() => { void ctl.version.value; return ctl.isMyTurn() })
@@ -198,12 +202,12 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
         </template>
       </div>
     </div>
-    <div class="hud-bottom">
+    <div ref="trayEl" class="hud-bottom">
       <div class="hud-tray">
         <button class="pile deck" :class="{ due: mustDraw }" :disabled="!mustDraw" :title="mustDraw ? 'Comprar (D)' : 'Baralho'" @click="ctl.draw()">
           <span class="pile-back"></span><b>{{ deckCount }}</b><small>Baralho</small>
         </button>
-        <div ref="handEl" class="cbm-hand" :style="{ '--overlap': overlap + 'px' }">
+        <div class="cbm-hand" :style="{ '--overlap': overlap + 'px' }">
           <button v-for="c in hand" :key="c.i + c.id" class="cbm-hand-card" :class="{ up: ctl.ui.handIndex === c.i }" @click="ctl.pickHand(c.i)">
             <GameCard :id="c.id" :playable="c.playable" :selected="ctl.ui.handIndex === c.i" />
           </button>

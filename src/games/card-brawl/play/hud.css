@@ -46,7 +46,7 @@
 .hud-actions .cbm-actions { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
 .hud-actions .cb-btn { justify-content: center; }
 .hud-tray { display: flex; align-items: flex-end; gap: 10px; max-width: 100%; }
-.hud-tray .cbm-hand { flex: 1; }
+.hud-tray .cbm-hand { flex: none; }
 .pile { position: relative; width: 74px; height: 104px; margin-bottom: 10px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding: 0 0 6px; border: 2px solid #000; border-radius: 6px; box-shadow: 3px 3px 0 #000; cursor: pointer; overflow: hidden; color: #fff; font: inherit; background: #10141b; }
 .pile:disabled { cursor: default; }
 .pile b { position: relative; font: 26px/1 var(--font-display); text-shadow: 2px 2px 0 #000; }
