@@ -68,9 +68,10 @@
 .tip-name { font: 700 14px var(--font-ui); color: var(--ink); letter-spacing: .3px; }
 .tip-stats { display: flex; gap: 10px; font: 24px/1 var(--font-display); color: var(--ink); }
 .tip-stats small { font: 700 10px var(--font-ui); letter-spacing: 1px; color: var(--ink-3); margin-right: 3px; }
-.tip-stats .atk { color: #ffb4a8; }
-.tip-stats .def { color: #b9e2ff; }
-.tip-stats .def.hurt { color: #f2c230; }
+.tip-stats .atk { color: #ff8c59; }
+.tip-stats .def { color: #73bfff; }
+.tip-stats .def.hurt { color: #ff7366; }
+.tip-stats .vel { color: #f2e673; }
 .tip-stats i { font-style: normal; font-size: 13px; color: var(--ink-3); }
 
 /* avisos e entrada de carta por cima de tudo */

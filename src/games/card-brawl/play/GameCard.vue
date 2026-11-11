@@ -155,6 +155,7 @@ const view = computed(() => {
       <Tip :tip="view.levelTip" class="gc-stat gc-lvl">
         <GameIcon :name="view.corner" :size="big ? 20 : 15" /><b>{{ view.level }}</b>
       </Tip>
+      <small class="gc-kind">{{ view.type }}</small>
       <Tip v-if="view.vel" :tip="view.vel.tip" class="gc-stat gc-vel" :class="view.vel.mood">
         <b>{{ view.vel.value }}</b><GameIcon :name="view.vel.icon" :size="big ? 20 : 15" />
       </Tip>
@@ -172,7 +173,6 @@ const view = computed(() => {
     <!-- nome e tipo de carta, centralizados, logo antes da descrição -->
     <div class="gc-title">
       <b class="gc-name">{{ view.name }}</b>
-      <small class="gc-kind">{{ view.type }}</small>
     </div>
 
     <div class="gc-desc">
@@ -206,7 +206,7 @@ const view = computed(() => {
     </div>
 
     <footer class="gc-foot">
-      <Tip v-if="view.atk" :tip="view.atk.tip" class="gc-stat" :class="view.atk.mood"><GameIcon :name="view.atk.icon" :size="big ? 20 : 15" /><b>{{ view.atk.value }}</b></Tip>
+      <Tip v-if="view.atk" :tip="view.atk.tip" class="gc-stat gc-atk" :class="view.atk.mood"><GameIcon :name="view.atk.icon" :size="big ? 20 : 15" /><b>{{ view.atk.value }}</b></Tip>
       <span v-else></span>
       <Tip v-if="view.elementTip" :tip="view.elementTip" class="gc-element"><GameIcon :name="view.element" :size="big ? 22 : 16" /></Tip>
       <span v-else></span>
