@@ -14,6 +14,7 @@ import { CONFIG, CONFIG_DEFAULTS, CONFIG_SPECS, applyConfig, type ConfigKey, typ
 import { gameIcon, setIconOverride } from '../icons'
 import { patchBlock } from '../patch/applyPatch'
 import { BASE_DEFAULTS, setElementDefaults, type ElementDefaults } from '../play/animDefaults'
+import { TEXT_GROUPS, applyText, originalText, type TextGroupId } from './texts'
 
 /** Uma coleção como o Mestre edita: nome, ícone, descrição e o pacote da loja (se tiver). */
 export interface CollectionData {
@@ -49,6 +50,8 @@ export const master = reactive({
   config: {} as Partial<EngineConfig>,
   /** Animações padrão por elemento alteradas (elemento → os quatro tipos). */
   animations: {} as Record<string, ElementDefaults>,
+  /** Textos padrão alterados (grupo → chave → texto). */
+  texts: {} as Partial<Record<TextGroupId, Record<string, string>>>,
 })
 
 /** Cria uma coleção nova; o id vem depois das que já existem. */
@@ -75,6 +78,7 @@ export const changedCount = (): number =>
   + new Set([...Object.keys(master.newCollections), ...Object.keys(master.collections)]).size
   + Object.keys(master.config).length
   + Object.keys(master.animations).length
+  + Object.values(master.texts).reduce((n, g) => n + Object.keys(g ?? {}).length, 0)
 
 // --- coleções ----------------------------------------------------------------------------------
 
@@ -223,6 +227,20 @@ export function revertAnimations(element: number): void {
   delete master.animations[String(element)]
   setElementDefaults(element, BASE_DEFAULTS[String(element)])
 }
+
+// --- textos padrão (Mestre › Descrição) -----------------------------------------------------------
+
+export const isTextChanged = (group: TextGroupId, key: string): boolean => key in (master.texts[group] ?? {})
+/** Salva um texto (igual ao original = volta ao original) e aplica no jogo e no glossário. */
+export function saveText(group: TextGroupId, key: string, text: string): void {
+  const clean = text.trim()
+  const bucket = { ...(master.texts[group] ?? {}) }
+  if (clean === originalText(group, key)) delete bucket[key]
+  else bucket[key] = clean
+  if (Object.keys(bucket).length) master.texts[group] = bucket; else delete master.texts[group]
+  applyText(group, key, clean)
+}
+export function revertText(group: TextGroupId, key: string): void { saveText(group, key, originalText(group, key)) }
 
 // --- configuração do motor -----------------------------------------------------------------------
 
@@ -455,6 +473,7 @@ export function patchMarkdown(): string {
   const cols = Object.keys(master.collections).map(Number).sort((a, b) => master.collectionsAt[a] - master.collectionsAt[b])
   const cfg = CONFIG_SPECS.filter(sp => sp.key in master.config)
   const anims = Object.keys(master.animations)
+  const textRows = TEXT_GROUPS.flatMap(g => Object.entries(master.texts[g.id] ?? {}).map(([key, text]) => ({ g, key, text, name: g.items.find(i => i.key === key)?.name ?? key })))
   const stamp = new Date().toISOString().replace('T', ' ').slice(0, 16)
   const lines: string[] = [
     '# Patch de cartas, oponentes, coleções e configurações — Card Brawl Tactics',
@@ -500,6 +519,12 @@ export function patchMarkdown(): string {
       lines.push('', '```json', JSON.stringify({ [id]: rawProfile(after) }, null, 2), '```', '')
     }
   }
+  if (textRows.length) {
+    lines.push('# Textos padrão', '', 'Descrições em `src/games/card-brawl/data/constants.json` (efeitos de classe, condições, ativadores e formas) e no glossário da Wiki; `npm run patch` grava os dois e refaz o enums.ts.', '')
+    lines.push('| Grupo | Nome | Antes | Depois |', '|---|---|---|---|')
+    for (const r of textRows) lines.push(`| ${r.g.title} | ${r.name} | ${originalText(r.g.id, r.key).replace(/\|/g, '/')} | ${r.text.replace(/\|/g, '/')} |`)
+    lines.push('')
+  }
   if (anims.length) {
     lines.push('# Animações padrão', '', 'Por elemento, em `src/games/card-brawl/data/animations.json`: a folha (`animation`), a linha de cor (`color`) e o FPS de invocação, efeito, ataque e morte.', '')
     lines.push('```json', JSON.stringify(Object.fromEntries(anims.map(k => [k, master.animations[k]])), null, 2), '```', '')
@@ -518,6 +543,7 @@ export function patchMarkdown(): string {
     collections: Object.fromEntries(cols.map(id => [id, master.collections[id]])),
     config: Object.fromEntries(cfg.map(sp => [sp.key, master.config[sp.key] as number])),
     animations: Object.fromEntries(anims.map(k => [k, master.animations[k]])),
+    texts: JSON.parse(JSON.stringify(master.texts)),
   }), '')
   return lines.join('\n')
 }

@@ -15,6 +15,7 @@ const OpponentsEditor = () => import('./games/card-brawl/master/OpponentsEditor.
 const CollectionsEditor = () => import('./games/card-brawl/master/CollectionsEditor.vue')
 const ConfigEditor = () => import('./games/card-brawl/master/ConfigEditor.vue')
 const AnimationsEditor = () => import('./games/card-brawl/master/AnimationsEditor.vue')
+const TextsEditor = () => import('./games/card-brawl/master/TextsEditor.vue')
 import './styles/main.css'
 import './styles/sheet.css'
 import './styles/wizard.css'
@@ -34,6 +35,7 @@ const router = createRouter({
     { path: '/jogos/card-brawl/mestre/oponentes/:id?', name: 'mestre-oponentes', component: OpponentsEditor },
     { path: '/jogos/card-brawl/mestre/colecoes/:id?', name: 'mestre-colecoes', component: CollectionsEditor },
     { path: '/jogos/card-brawl/mestre/animacoes', name: 'mestre-animacoes', component: AnimationsEditor },
+    { path: '/jogos/card-brawl/mestre/descricao', name: 'mestre-descricao', component: TextsEditor },
     { path: '/jogos/card-brawl/mestre/configuracoes', name: 'mestre-configuracoes', component: ConfigEditor },
     { path: '/jogos/:g/wiki/:sec?/:id?', name: 'jogo', component: WikiHost },
     { path: '/jogos/:g', redirect: to => `/jogos/${to.params.g}/wiki` },

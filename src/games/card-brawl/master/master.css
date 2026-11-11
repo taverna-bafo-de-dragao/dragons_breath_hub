@@ -225,3 +225,14 @@ figcaption { font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--i
 .ma-grid { padding: 14px 16px 40px; overflow-y: auto; }
 .ma-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
 .mst-box.ma-changed { border-left: 3px solid #f2c230; }
+
+/* Mestre · Descrição: um texto por linha, com Salvar e Original */
+.mt-search { width: 260px; flex: none; }
+.mt-list { list-style: none; margin: 0; padding: 14px 16px 40px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.mt-item.changed { border-left: 3px solid #f2c230; }
+.mt-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.mt-head b { flex: 1; font: 700 15px var(--font-ui); color: var(--ink); }
+.mt-tools { display: flex; gap: 6px; }
+.mt-tools .cb-btn { height: 28px; padding: 0 8px; font-size: 12px; }
+.mt-item textarea { width: 100%; min-height: 48px; resize: vertical; background: #0b0d11; color: var(--ink); border: 1px solid var(--line-2); border-radius: 3px; font: 500 14px/1.4 var(--font-ui); padding: 6px 8px; }
+.mt-orig { display: block; margin-top: 4px; font: 500 12px/1.35 var(--font-ui); color: var(--ink-3); }

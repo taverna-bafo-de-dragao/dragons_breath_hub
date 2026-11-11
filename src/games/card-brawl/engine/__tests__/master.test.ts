@@ -236,3 +236,18 @@ describe('sequência de animações', () => {
     expect(saved.effect_animation_extra).toBeUndefined()
   })
 })
+
+describe('textos padrão (Mestre › Descrição)', () => {
+  it('salvar troca o texto no motor e voltar ao original desfaz', async () => {
+    const { saveText, revertText, isTextChanged } = await import('../../master/store')
+    const { classEffectDescription } = await import('../classEffects')
+    const original = classEffectDescription(1)
+    saveText('classEffects', '1', 'Outro texto.')
+    expect(classEffectDescription(1)).toBe('Outro texto.')
+    expect(isTextChanged('classEffects', '1')).toBe(true)
+    expect(patchMarkdown()).toContain('# Textos padrão')
+    revertText('classEffects', '1')
+    expect(classEffectDescription(1)).toBe(original)
+    expect(isTextChanged('classEffects', '1')).toBe(false)
+  })
+})

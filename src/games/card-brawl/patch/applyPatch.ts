@@ -33,6 +33,8 @@ export interface PatchData {
   config: Record<string, number>
   /** Animações padrão por elemento (data/animations.json). */
   animations?: Record<string, unknown>
+  /** Textos padrão (grupo → chave → texto): efeitos de classe, condições, ativadores, formas. */
+  texts?: Record<string, Record<string, string>>
 }
 
 export const emptyPatch = (): PatchData => ({ cards: {}, opponents: {}, newCollections: {}, collections: {}, config: {} })
@@ -127,6 +129,10 @@ export function applyPatch(files: GameFiles, patch: PatchData): ApplyResult {
     r.report.push(`Oponente ${raw.display_name} (${id})`)
   }
 
+  if (patch.texts) for (const [group, entries] of Object.entries(patch.texts)) for (const [key, text] of Object.entries(entries)) {
+    if (applyTextToFiles(files, group, key, text)) { r.changed.constants = true; r.changed.wiki = true; r.report.push(`Texto (${group}) ${key}`) }
+    else r.warnings.push(`Texto desconhecido ignorado: ${group}/${key}`)
+  }
   if (patch.animations && Object.keys(patch.animations).length && files.animations) {
     for (const [el, values] of Object.entries(patch.animations)) files.animations[el] = values
     r.changed.animations = true
@@ -162,6 +168,37 @@ function applyCollection(files: GameFiles, c: PatchCollection, r: ApplyResult): 
   } else if (i >= 0) files.shop.packs.splice(i, 1)
   r.changed.shop = true
   r.report.push(`Coleção ${c.label} (${c.id})${c.pack ? ` · pacote ${c.pack.price} moedas` : ' · sem pacote'}`)
+}
+
+// --- textos padrão --------------------------------------------------------------------------------
+
+const TEXT_LABELS: Record<string, (k: number) => string> = {
+  classEffects: k => CLASS_EFFECT_LABELS[k],
+  statuses: k => statusLabel(k),
+  triggers: k => TRIGGER_TYPE_LABELS[k],
+  shapes: k => TARGET_SHAPE_LABELS[k],
+}
+
+/** Grava um texto padrão no constants.json e no glossário da Wiki (e nas linhas das cartas da Wiki que o copiavam). */
+export function applyTextToFiles(files: GameFiles, group: string, key: string, text: string): boolean {
+  const K = files.constants as any
+  let before: string | undefined
+  switch (group) {
+    case 'classEffects': { const row = K.ClassEffectRegistry?.TABLE?.[key]; if (!row) return false; before = row.description; row.description = text; break }
+    case 'statuses': if (!K.StatusRegistry?.DESCRIPTIONS || !(key in K.StatusRegistry.DESCRIPTIONS)) return false; before = K.StatusRegistry.DESCRIPTIONS[key]; K.StatusRegistry.DESCRIPTIONS[key] = text; break
+    case 'triggers': if (!(key in (K.GameEnums.TRIGGER_TYPE_DESCRIPTIONS ?? {}))) return false; before = K.GameEnums.TRIGGER_TYPE_DESCRIPTIONS[key]; K.GameEnums.TRIGGER_TYPE_DESCRIPTIONS[key] = text; break
+    case 'shapes': if (!(key in (K.GameEnums.TARGET_SHAPE_DESCRIPTIONS ?? {}))) return false; before = K.GameEnums.TARGET_SHAPE_DESCRIPTIONS[key]; K.GameEnums.TARGET_SHAPE_DESCRIPTIONS[key] = text; break
+    default: return false
+  }
+  const name = TEXT_LABELS[group]?.(Number(key))
+  const entry = (files.wiki.glossary?.[group] as { name: string; description: string }[] | undefined)?.find(x => x.name === name)
+  const glossBefore = entry?.description
+  if (entry) entry.description = text
+  // linhas das cartas da Wiki com o mesmo nome e o texto antigo passam ao novo
+  for (const w of files.wiki.cards) for (const e of w.entries ?? []) {
+    if (e.name === name && (e.description === before || e.description === glossBefore)) e.description = text
+  }
+  return true
 }
 
 // --- configuração --------------------------------------------------------------------------------

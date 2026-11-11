@@ -101,3 +101,22 @@ describe('animações padrão no patch', () => {
     expect((f.animations as any)['2']).toEqual((animationsJson as any)['2'])
   })
 })
+
+describe('textos padrão no patch', () => {
+  it('a descrição de um efeito de classe vai para constants.json, o glossário e as linhas das cartas da Wiki', () => {
+    const f = files()
+    const before = (f.constants as any).ClassEffectRegistry.TABLE['1'].description
+    const r = applyPatch(f, { ...emptyPatch(), texts: { classEffects: { 1: 'Texto novo do Defensor.' } } })
+    expect(r.changed.constants).toBe(true)
+    expect((f.constants as any).ClassEffectRegistry.TABLE['1'].description).toBe('Texto novo do Defensor.')
+    expect(f.wiki.glossary.classEffects.find((g: any) => g.name === 'Defensor').description).toBe('Texto novo do Defensor.')
+    const lines = f.wiki.cards.flatMap((c: any) => c.entries ?? []).filter((e: any) => e.name === 'Defensor')
+    expect(lines.length).toBeGreaterThan(0)
+    expect(lines.every((e: any) => e.description === 'Texto novo do Defensor.')).toBe(true)
+    expect(before).not.toBe('Texto novo do Defensor.')
+  })
+  it('chave desconhecida vira aviso', () => {
+    const r = applyPatch(files(), { ...emptyPatch(), texts: { statuses: { 999: 'x' } } })
+    expect(r.warnings.some(w => w.includes('999'))).toBe(true)
+  })
+})
