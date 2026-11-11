@@ -8,7 +8,7 @@ import { cardType, isCreature, isSpell, printedClassEffects } from '../engine/ca
 import { CardType, ClassEffect, MatchPhase, TargetShape } from '../engine/enums'
 import { MatchManager } from '../engine/manager'
 import { cellKey, footprint, footprintReach, isInside } from '../engine/board'
-import { needsAim } from '../engine/targeting'
+import { cellsFor, isDirectional, needsAim } from '../engine/targeting'
 import type { CreatureInstance } from '../engine/creature'
 import type { CardData, Cell } from '../engine/types'
 
@@ -36,7 +36,7 @@ export type Mode =
   | 'attack'    // Atacar (menu): escolher o inimigo
   | 'choose'    // o motor pediu uma mira
 
-export type Highlight = 'deploy' | 'move' | 'attack' | 'aim' | 'choose' | 'ally' | 'threat'
+export type Highlight = 'deploy' | 'move' | 'attack' | 'aim' | 'choose' | 'ally' | 'threat' | 'area'
 
 /** Animação no avatar do invocador: uma folha de efeito (opcional) e a marca com ícone e valor. */
 export interface SummonerFx { key: number; src?: string; row?: number; fps?: number; badge?: { icon: string; text: string; tone: 'up' | 'down' } }
@@ -543,8 +543,14 @@ export class MatchController {
     const out = new Map<number, Highlight>()
     const set = (c: Cell, h: Highlight) => out.set(cellKey(c), h)
     const mode = this.ui.mode
+    const hover = this.ui.hover
     if (mode === 'choose') {
-      for (const c of this.manager.pendingTargetChoice()?.cells ?? []) set(c, 'choose')
+      const choice = this.manager.pendingTargetChoice()
+      for (const c of choice?.cells ?? []) set(c, 'choose')
+      // a área que sai da opção sob o cursor: a direção do cone/linha, ou o quadrado/explosão
+      if (choice && hover && choice.cells.some(c => c.x === hover.x && c.y === hover.y)) {
+        for (const c of cellsFor(choice.pattern, choice.origin, hover)) if (isInside(c)) set(c, 'area')
+      }
       return out
     }
     const card = this.selectedHandCard()
@@ -555,6 +561,11 @@ export class MatchController {
       // a criatura escondida do oponente não é marcada (nem revela onde está)
       if (needsAim(p) || p?.shape === TargetShape.ALL) {
         for (const c of this.state.getCreatures()) if (c.canBeTargetedBy(this.human)) for (const f of c.getFootprint()) set(f, 'aim')
+      }
+      // a área da magia na casa sob o cursor (Linha/Cone apontam para a frente do jogador)
+      if (p && hover && needsAim(p) && p.shape !== TargetShape.SINGLE) {
+        const facing = isDirectional(p) ? (this.human === 0 ? { x: 0, y: -1 } : { x: 0, y: 1 }) : { x: 0, y: 0 }
+        for (const c of cellsFor(p, hover, hover, facing)) if (isInside(c)) set(c, 'area')
       }
     } else if (mode === 'attach') {
       for (const c of this.state.getCreatures(this.human)) for (const f of c.getFootprint()) set(f, 'ally')

@@ -112,7 +112,7 @@ const hint = computed(() => {
   if (over.value) return ''
   if (!myTurn.value) return 'Vez do oponente…'
   switch (ctl.ui.mode) {
-    case 'choose': return 'Escolha o alvo do efeito (casas amarelas).'
+    case 'choose': return 'Escolha onde soltar o efeito (casas amarelas); o cursor mostra a área.'
     case 'summon': return 'Escolha uma casa verde para invocar.'
     case 'spell': return 'Escolha onde lançar a magia.'
     case 'attach': return 'Escolha uma criatura sua.'

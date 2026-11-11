@@ -250,3 +250,37 @@ describe('regressões', () => {
     expect(placeCard).toBeTypeOf('function')
   })
 })
+
+describe('#15 área sempre pergunta a direção e aparece', () => {
+  it('Sopro de Fogo (Cone, Grito de Guerra) longe dos inimigos: pergunta as 4 direções e solta o cone', () => {
+    m.triggers.interactiveSeats = [0]
+    const dragon = card<CreatureCardData>('young_red_dragon')
+    m.summonCreature(0, dragon, at(7, 9))
+    expect(m.triggers.isAwaitingChoice()).toBe(true)
+    const choice = m.pendingTargetChoice()!
+    expect(choice.cells).toHaveLength(4)
+    expect(choice.pattern?.shape).toBe(TargetShape.CONE)
+    const result = m.submit(Action.chooseTarget(0, choice.cells.find(c => c.y < choice.origin.y)!))
+    expect(result.ok).toBe(true)
+    const area = result.events.find(e => e.type === Ev.EFFECT_RESOLVED && e.data.card_id === 'young_red_dragon')
+    expect(area).toBeDefined()
+    expect((area!.data.cells as number[][]).length).toBeGreaterThan(3)
+  })
+  it('o cone escolhido atinge quem está nele', () => {
+    m.triggers.interactiveSeats = [0]
+    const victim = place(m, 'lizardfolk_gladiator', 1, at(7, 6))
+    const before = victim.currentDef
+    m.summonCreature(0, card<CreatureCardData>('young_red_dragon'), at(7, 9))
+    const choice = m.pendingTargetChoice()!
+    m.submit(Action.chooseTarget(0, choice.cells.find(c => c.y < choice.origin.y)!))
+    expect(victim.currentDef).toBeLessThan(before)
+  })
+  it('alvo único continua pedindo uma criatura', () => {
+    m.triggers.interactiveSeats = [0]
+    const crier = copyCard(legacyCard('goblin_fighter'), {
+      id: 'test_single', special_effect: definition(pattern(TargetShape.SINGLE, { radius: 2, side: TargetSide.ENEMY, max_targets: 1 }), [fx('DamageEffect')]),
+    })
+    m.summonCreature(0, crier, at(5, 9))
+    expect(m.triggers.isAwaitingChoice()).toBe(false)
+  })
+})

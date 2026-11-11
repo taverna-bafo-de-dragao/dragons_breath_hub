@@ -47,6 +47,7 @@ const HIGHLIGHT: Record<Highlight, { color: number; alpha: number; border?: bool
   choose: { color: 0xf2c230, alpha: 0.35, border: true },
   ally: { color: 0x8be04e, alpha: 0.3, border: true },
   threat: { color: 0xff5a4f, alpha: 0.08 },
+  area: { color: 0xff7326, alpha: 0.42, border: true },
 }
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif'
 
@@ -261,7 +262,12 @@ export class BoardScene {
   private updateHover(x: number, y: number): void {
     const c = this.cellAt(x, y)
     const prev = this.ctl.ui.hover
-    if (c?.x !== prev?.x || c?.y !== prev?.y) { this.ctl.ui.hover = c; this.drawHover() }
+    if (c?.x !== prev?.x || c?.y !== prev?.y) {
+      this.ctl.ui.hover = c
+      this.drawHover()
+      // mirando: a prévia da área acompanha o cursor
+      if (this.ctl.ui.mode === 'choose' || this.ctl.ui.mode === 'spell') this.drawMarks()
+    }
   }
 
   /** A ficha de atributos acompanha a criatura sob o cursor. */

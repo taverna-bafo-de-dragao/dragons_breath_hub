@@ -6,11 +6,12 @@ import { ClassEffect, TriggerType } from './enums'
 import { Ev, event, type MatchEvent } from './actions'
 import * as Status from './statuses'
 import { applyEffect, describeDefinition } from './effects'
-import { EffectContext, eligibleAims, needsAim, resolveTargets } from './targeting'
+import { EffectContext, aimCandidates, eligibleAims, needsAim, resolveTargets } from './targeting'
 import type { CreatureInstance } from './creature'
 import type { MatchState } from './state'
 import type { MatchManager } from './manager'
-import type { CardData, Cell, EffectDefinitionData } from './types'
+import type { CardData, Cell, EffectDefinitionData, TargetPatternData } from './types'
+import { TargetShape } from './enums'
 
 interface TriggerRow {
   phase: number; order: number; persists: boolean; owner_turn_only: boolean
@@ -52,7 +53,7 @@ interface Awaiting {
   opts: TriggerOpts; origin: Cell; cells: Cell[]; phase: number
 }
 
-export interface PendingChoice { owner: number; cardId: string; trigger: number; origin: Cell; cells: Cell[] }
+export interface PendingChoice { owner: number; cardId: string; trigger: number; origin: Cell; cells: Cell[]; pattern: TargetPatternData | null }
 
 export const MAX_STEPS = 64
 
@@ -214,7 +215,11 @@ export class TriggerBus {
     // Sem mira: um lugar controlado por gente é perguntado; os outros usam o padrão da forma.
     if (needsAim(def.pattern) && !opts.aim_chosen && !('aim_cell' in opts)) {
       if (this.interactiveSeats.includes(owner)) {
-        const choices = eligibleAims(this.state, def.pattern, ctx)
+        // Correção (RULE_CHANGES #15): área (Linha, Cone, Cruz, Explosão, Quadrado) oferece toda direção
+        // ou casa possível, mesmo sem alvo nela; antes só as que atingiam alguém, e sem nenhuma o
+        // efeito sumia sem perguntar. Alvo único continua pedindo uma criatura.
+        const single = def.pattern?.shape === TargetShape.SINGLE
+        const choices = single ? eligibleAims(this.state, def.pattern, ctx) : aimCandidates(def.pattern, ctx.originCell)
         if (!choices.length) return events
         this.awaiting = { definition: def, creature: source, owner, card, opts, origin: ctx.originCell, cells: choices, phase: this.currentPhase }
         return events
@@ -224,7 +229,8 @@ export class TriggerBus {
     resolveTargets(this.state, def.pattern, ctx)
     for (const fx of def.effects) if (fx) events.push(...applyEffect(fx, ctx))
     if (card) for (const e of events) e.data.source_card_id = card.id
-    if (events.length) {
+    // uma área mirada aparece no tabuleiro mesmo quando não atinge ninguém
+    if (events.length || (needsAim(def.pattern) && ctx.targetCells.length)) {
       events.push(event(Ev.EFFECT_RESOLVED, {
         card_id: card?.id ?? '', trigger: def.trigger, name: describeDefinition(def, id => this.manager.cards.get(id)),
         owner, cells: TriggerBus.cellsOf(ctx),
@@ -243,7 +249,7 @@ export class TriggerBus {
   pendingChoice(): PendingChoice | null {
     const a = this.awaiting
     if (!a) return null
-    return { owner: a.owner, cardId: a.card?.id ?? '', trigger: a.definition.trigger, origin: a.origin, cells: [...a.cells] }
+    return { owner: a.owner, cardId: a.card?.id ?? '', trigger: a.definition.trigger, origin: a.origin, cells: [...a.cells], pattern: a.definition.pattern ?? null }
   }
 
   provideChoice(cell: Cell): MatchEvent[] {
