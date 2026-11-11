@@ -1,0 +1,91 @@
+// Patch do Mestre → dados do jogo (scripts/card-brawl-patch.mjs usa estas funções).
+import { describe, expect, it } from 'vitest'
+import cardsJson from '../../data/cards.json'
+import aiJson from '../../data/ai.json'
+import shopJson from '../../data/shop.json'
+import constantsJson from '../../data/constants.json'
+import { applyPatch, parsePatch, patchBlock, setConfigDefaults, emptyPatch, type GameFiles } from '../../patch/applyPatch'
+
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
+import wikiJson from '../../../../../public/wiki/card-brawl/cards.json'
+import configText from '../config.ts?raw'
+const files = (): GameFiles => ({
+  cards: clone(cardsJson) as any, wiki: clone(wikiJson) as any, ai: clone(aiJson) as any, shop: clone(shopJson) as any,
+  constants: clone(constantsJson) as any, collectionIcons: {}, configText,
+})
+
+/** Um patch no formato antigo (sem o bloco de dados), como o primeiro que o Mestre gerou. */
+function legacyPatch(): string {
+  const card = clone((cardsJson as any).halfling_hero)
+  card.atk = 7
+  card.lvl = 7
+  card.rarity = 4
+  card.special_effect = {
+    $class: 'EffectDefinition', display_name: 'Maçãs Mágicas', trigger: 12,
+    pattern: { $class: 'TargetPattern', shape: 7, side: 1, filter: 0, max_targets: -1, radius: 1, can_target_summoner: false },
+    effects: [{ $class: 'HealEffect', amount: 3, use_source_lvl: false, kind: 1 }], continuous: true,
+  }
+  return [
+    '# Patch de cartas, oponentes, coleções e configurações — Card Brawl Tactics', '',
+    '## Herói Halfling (`halfling_hero`)', '', '| Campo | Antes | Depois |', '|---|---|---|', '| `atk` | `4` | `5` |', '',
+    '```json', JSON.stringify(card, null, 2), '```', '',
+    '# Configurações do motor', '', '```json', JSON.stringify({ starting_coins: 1234 }, null, 2), '```', '',
+  ].join('\n')
+}
+
+describe('leitura do patch', () => {
+  it('formato antigo: cartas e configurações pelos blocos de cada seção', () => {
+    const p = parsePatch(legacyPatch())
+    expect(Object.keys(p.cards)).toEqual(['halfling_hero'])
+    expect(p.config).toEqual({ starting_coins: 1234 })
+  })
+  it('formato novo: o bloco de dados tem prioridade', () => {
+    const data = { ...emptyPatch(), config: { starting_hp: 25 }, newCollections: { 42: 'Piratas' } }
+    const p = parsePatch('# Patch\n\n```json\n{"starting_coins": 1}\n```\n\n' + patchBlock(data))
+    expect(p.config).toEqual({ starting_hp: 25 })
+    expect(p.newCollections).toEqual({ 42: 'Piratas' })
+  })
+})
+
+describe('aplicação', () => {
+  it('troca a carta, refaz a entrada da Wiki e muda o padrão da configuração', () => {
+    const f = files()
+    const r = applyPatch(f, parsePatch(legacyPatch()))
+    expect(r.changed).toMatchObject({ cards: true, wiki: true, config: true })
+    expect((f.cards as any).halfling_hero.atk).toBe(7)
+    const w = f.wiki.cards.find((c: any) => c.id === 'halfling_hero')
+    expect(w).toMatchObject({ atk: 7, lvl: 7, headerCost: 7, rarity: 'Lendária', rarityRank: 4 })
+    expect(w.effect).toMatchObject({ text: 'Maçãs Mágicas', continuous: true, parts: ['Restaura 3 de vida'] })
+    // linhas da Wiki: efeitos de classe, ativador, forma e o efeito, com os ícones que a Wiki já usa
+    expect(w.entries.map((e: any) => e.name)).toEqual([...w.classEffects, 'Redenção', 'Alvo: Todo o tabuleiro', ''])
+    expect(w.entries.every((e: any) => e.icon)).toBe(true)
+    // imagens e campos que o patch não mexe ficam
+    expect(w.sprite).toEqual((wikiJson as any).cards.find((c: any) => c.id === 'halfling_hero').sprite)
+    expect(f.configText).toContain('  starting_coins: 1234,')
+    expect(f.configText.match(/starting_coins/g)).toHaveLength(2)
+  })
+  it('configuração desconhecida vira aviso', () => {
+    expect(setConfigDefaults(configText, { nao_existe: 1 }).unknown).toEqual(['nao_existe'])
+  })
+  it('coleção: renomeia, guarda o ícone antigo, cria e tira pacote; oponente entra em ai.json', () => {
+    const f = files()
+    const r = applyPatch(f, {
+      ...emptyPatch(),
+      newCollections: { 42: 'Piratas' },
+      collections: {
+        26: { id: 26, label: 'Goblins Malvados', icon: '', description: 'Teste', pack: { id: 'pack_goblins', display_name: 'Goblins', required_account_level: 1, price: 75, card_count: 5 } },
+        42: { id: 42, label: 'Piratas', icon: 'mdi:mdiPirate', iconPath: 'M0 0', description: 'Yarr', pack: { id: 'pack_piratas', display_name: 'Piratas', required_account_level: 2, price: 60, card_count: 5 } },
+      },
+      opponents: { ignar_the_forge: { display_name: 'Ignar', personality: 'aggro', collections: [11], collections_current: true, overrides: { race_threshold: 1.5 } } },
+    })
+    expect(r.changed).toMatchObject({ constants: true, shop: true, collectionIcons: true, ai: true })
+    expect(f.constants.GameEnums.COLLECTION_LABELS['26']).toBe('Goblins Malvados')
+    expect(f.constants.GameEnums.COLLECTION_LABELS['42']).toBe('Piratas')
+    expect(f.collectionIcons['26']).toEqual({ icon: 'Goblins' })
+    expect(f.collectionIcons['42']).toEqual({ icon: 'mdi:mdiPirate', path: 'M0 0' })
+    expect(f.shop.packs.find(p => p.collection === 26)).toMatchObject({ price: 75, description: 'Teste' })
+    expect(f.shop.packs.find(p => p.collection === 42)).toMatchObject({ id: 'pack_piratas', price: 60 })
+    // o perfil guarda o que o Mestre não edita (retrato, $class)
+    expect(f.ai.profiles.ignar_the_forge).toMatchObject({ $class: 'OpponentProfile', display_name: 'Ignar', overrides: { race_threshold: 1.5 } })
+  })
+})

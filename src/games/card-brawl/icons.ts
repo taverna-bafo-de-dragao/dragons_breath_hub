@@ -32,6 +32,8 @@ import {
 import { reactive } from 'vue'
 import { faDragon } from '@fortawesome/free-solid-svg-icons'
 import { ELEMENT_COLORS } from './data.js'
+import { COLLECTION_LABELS } from './engine/enums'
+import collectionIcons from './data/collection_icons.json'
 
 /** w/h: caixa do desenho quando não é a de 24×24 do MDI (o dragão é do Font Awesome). */
 export interface GameIconDef { path: string; color?: string; w?: number; h?: number }
@@ -159,3 +161,11 @@ export function entryIconName(e: { name?: string; description?: string }): strin
 }
 
 export const elementColor = (name: string): string => EL[name] ?? '#888'
+
+// Ícones de coleção gravados por um patch do Mestre (data/collection_icons.json, por número da
+// coleção): um ícone do jogo pelo nome ou o desenho de um ícone do Material Design.
+for (const [id, v] of Object.entries(collectionIcons as Record<string, { icon: string; path?: string }>)) {
+  const label = COLLECTION_LABELS[Number(id)]
+  const def = v.path ? { path: v.path } : gameIcon(v.icon)
+  if (label && def && label !== v.icon) OVERRIDES[label] = def
+}

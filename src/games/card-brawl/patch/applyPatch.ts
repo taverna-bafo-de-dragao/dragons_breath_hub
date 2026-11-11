@@ -1,0 +1,269 @@
+// Aplica um patch do Mestre (.md) aos dados do jogo. Funções puras: recebem os arquivos já lidos
+// (objetos) e devolvem o que mudou; quem lê e grava o disco é scripts/card-brawl-patch.mjs.
+//
+// O patch tem um bloco ```json card-brawl-patch com tudo (os patches novos); os antigos, sem esse
+// bloco, são lidos pelos blocos ```json de cada seção.
+//
+// O que cada seção muda:
+//   cartas        → data/cards.json (a carta inteira) e a entrada da Wiki (public/wiki/card-brawl/cards.json)
+//   oponentes     → data/ai.json (profiles.<id>)
+//   coleções      → data/constants.json (COLLECTION_LABELS, de onde sai o enums.ts), data/shop.json
+//                   (pacotes) e data/collection_icons.json (ícone escolhido)
+//   configurações → CONFIG_DEFAULTS em engine/config.ts
+import type { CardData, CreatureCardData, EffectDefinitionData } from '../engine/types'
+import type { RawProfile } from '../engine/ai/personality'
+import {
+  ALIGNMENT_LABELS, CARD_TYPE_LABELS, CLASS_EFFECT_LABELS, COLLECTION_LABELS, CREATURE_CLASS_LABELS, CREATURE_TYPE_LABELS,
+  ELEMENT_LABELS, RARITY_LABELS, SIZE_LABELS, TARGET_SHAPE_LABELS, TARGET_SIDE_LABELS, TRIGGER_TYPE_LABELS,
+} from '../engine/enums'
+import { cardType, collectionsOf, isCreature, printedClassEffects, sizeExtent } from '../engine/cards'
+import { classEffectDescription } from '../engine/classEffects'
+import { describeEffect } from '../engine/effects'
+import { statusLabel } from '../engine/statuses'
+
+export const PATCH_BLOCK = 'card-brawl-patch'
+
+export interface PatchPack { id: string; display_name: string; required_account_level: number; price: number; card_count: number }
+export interface PatchCollection { id: number; label: string; icon: string; iconPath?: string; description: string; pack: (PatchPack & { collection?: number; description?: string }) | null }
+export interface PatchData {
+  cards: Record<string, CardData>
+  opponents: Record<string, RawProfile>
+  newCollections: Record<number, string>
+  collections: Record<number, PatchCollection>
+  config: Record<string, number>
+}
+
+export const emptyPatch = (): PatchData => ({ cards: {}, opponents: {}, newCollections: {}, collections: {}, config: {} })
+
+// --- leitura ----------------------------------------------------------------------------------
+
+/** Lê o patch. Usa o bloco completo quando existe; senão, cada bloco json pela seção em que está. */
+export function parsePatch(md: string): PatchData {
+  const full = md.match(new RegExp('```json ' + PATCH_BLOCK + '\\s*\\n([\\s\\S]*?)\\n```'))
+  if (full) return { ...emptyPatch(), ...JSON.parse(full[1]) }
+
+  const out = emptyPatch()
+  const lines = md.split(/\r?\n/)
+  let h1 = '', h2 = ''
+  let seenTitle = false
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    if (/^# /.test(line)) {
+      if (!seenTitle) { seenTitle = true; continue }
+      h1 = line.slice(2).trim(); h2 = ''
+      continue
+    }
+    if (/^## /.test(line)) { h2 = line.slice(3).trim(); continue }
+    // tabela das coleções novas: | número | nome |
+    if (h2 === 'Coleções novas') {
+      const row = line.match(/^\|\s*(\d+)\s*\|\s*(.+?)\s*\|$/)
+      if (row) out.newCollections[Number(row[1])] = row[2]
+    }
+    if (line.trim() !== '```json') continue
+    const body: string[] = []
+    for (i++; i < lines.length && lines[i].trim() !== '```'; i++) body.push(lines[i])
+    const data = JSON.parse(body.join('\n'))
+    if (h1.startsWith('Configurações')) Object.assign(out.config, data)
+    else if (h1 === 'Oponentes') Object.assign(out.opponents, data)
+    else if (h2 === 'Coleções alteradas') out.collections[data.id] = data
+    else if (data && typeof data === 'object' && typeof data.id === 'string' && data.$class) out.cards[data.id] = data
+  }
+  return out
+}
+
+// --- arquivos ------------------------------------------------------------------------------------
+
+export interface GameFiles {
+  cards: Record<string, CardData>
+  wiki: { cards: any[]; glossary: any }
+  ai: { personalities: Record<string, unknown>; profiles: Record<string, RawProfile & Record<string, unknown>> }
+  shop: { packs: any[] }
+  constants: { GameEnums: { COLLECTION_LABELS: Record<string, string> } & Record<string, unknown> } & Record<string, unknown>
+  collectionIcons: Record<string, { icon: string; path?: string }>
+  configText: string
+}
+
+export interface ApplyResult {
+  /** Quais arquivos mudaram. */
+  changed: { cards: boolean; wiki: boolean; ai: boolean; shop: boolean; constants: boolean; collectionIcons: boolean; config: boolean }
+  report: string[]
+  warnings: string[]
+}
+
+/** Aplica o patch nos arquivos (muda os objetos recebidos; configText volta em files.configText). */
+export function applyPatch(files: GameFiles, patch: PatchData): ApplyResult {
+  const r: ApplyResult = {
+    changed: { cards: false, wiki: false, ai: false, shop: false, constants: false, collectionIcons: false, config: false },
+    report: [], warnings: [],
+  }
+
+  // coleções primeiro: as cartas podem usar uma coleção nova
+  const labels = files.constants.GameEnums.COLLECTION_LABELS
+  for (const [id, name] of Object.entries(patch.newCollections)) {
+    if (labels[id] !== name) { labels[id] = name; r.changed.constants = true; r.report.push(`Coleção nova ${id}: ${name}`) }
+  }
+  for (const c of Object.values(patch.collections)) applyCollection(files, c, r)
+
+  for (const card of Object.values(patch.cards)) {
+    const before = files.cards[card.id]
+    if (!before) r.warnings.push(`Carta nova ${card.id}: entra no jogo, mas a Wiki precisa da exportação do Godot para as imagens.`)
+    files.cards[card.id] = card
+    r.changed.cards = true
+    r.report.push(`Carta ${card.display_name} (${card.id})`)
+    if (before && before.art !== card.art) r.warnings.push(`${card.id}: sprite trocado; as imagens da Wiki vêm da exportação do Godot.`)
+    if (before && (before as any).splash_art !== (card as any).splash_art) r.warnings.push(`${card.id}: Splash Art trocada; as imagens da Wiki vêm da exportação do Godot.`)
+    if (updateWikiEntry(files, card, labels)) r.changed.wiki = true
+  }
+
+  for (const [id, raw] of Object.entries(patch.opponents)) {
+    const old = files.ai.profiles[id] ?? {}
+    // mantém campos que o Mestre não edita (ex.: portrait, $class)
+    files.ai.profiles[id] = { ...old, ...raw }
+    if (!raw.overrides) delete (files.ai.profiles[id] as any).overrides
+    r.changed.ai = true
+    r.report.push(`Oponente ${raw.display_name} (${id})`)
+  }
+
+  if (Object.keys(patch.config).length) {
+    const next = setConfigDefaults(files.configText, patch.config)
+    for (const k of next.unknown) r.warnings.push(`Configuração desconhecida ignorada: ${k}`)
+    if (next.text !== files.configText) { files.configText = next.text; r.changed.config = true }
+    for (const [k, v] of Object.entries(patch.config)) if (!next.unknown.includes(k)) r.report.push(`Configuração ${k} = ${v}`)
+  }
+  return r
+}
+
+function applyCollection(files: GameFiles, c: PatchCollection, r: ApplyResult): void {
+  const labels = files.constants.GameEnums.COLLECTION_LABELS
+  const id = String(c.id)
+  const previous = labels[id]
+  if (previous !== c.label) { labels[id] = c.label; r.changed.constants = true }
+  // ícone: o escolhido; sem escolha, fica o que já tem — e, se foi renomeada, o do nome antigo
+  const icons = files.collectionIcons
+  const before = JSON.stringify(icons[id] ?? null)
+  if (c.icon.startsWith('mdi:') && c.iconPath) icons[id] = { icon: c.icon, path: c.iconPath }
+  else if (c.icon) icons[id] = { icon: c.icon }
+  else if (previous && previous !== c.label && !icons[id]) icons[id] = { icon: previous }
+  if (JSON.stringify(icons[id] ?? null) !== before) r.changed.collectionIcons = true
+  // pacote da loja
+  const i = files.shop.packs.findIndex(p => p.collection === c.id)
+  if (c.pack) {
+    const pack = { id: c.pack.id, display_name: c.pack.display_name, description: c.description, collection: c.id, required_account_level: c.pack.required_account_level, price: c.pack.price, card_count: c.pack.card_count }
+    if (i >= 0) files.shop.packs[i] = { ...files.shop.packs[i], ...pack }
+    else files.shop.packs.push(pack)
+  } else if (i >= 0) files.shop.packs.splice(i, 1)
+  r.changed.shop = true
+  r.report.push(`Coleção ${c.label} (${c.id})${c.pack ? ` · pacote ${c.pack.price} moedas` : ' · sem pacote'}`)
+}
+
+// --- configuração --------------------------------------------------------------------------------
+
+/** Troca valores em CONFIG_DEFAULTS no texto de engine/config.ts (linhas "  chave: valor,"). */
+export function setConfigDefaults(text: string, values: Record<string, number>): { text: string; unknown: string[] } {
+  const start = text.indexOf('export const CONFIG_DEFAULTS = {')
+  const end = text.indexOf('\n}', start)
+  if (start < 0 || end < 0) throw new Error('CONFIG_DEFAULTS não encontrado em config.ts')
+  let block = text.slice(start, end)
+  const unknown: string[] = []
+  for (const [k, v] of Object.entries(values)) {
+    const re = new RegExp(`(\\n  ${k}: )[-0-9.e]+(,)`)
+    if (!re.test(block)) { unknown.push(k); continue }
+    block = block.replace(re, `$1${v}$2`)
+  }
+  return { text: text.slice(0, start) + block + text.slice(end), unknown }
+}
+
+// --- Wiki ----------------------------------------------------------------------------------------
+
+/** Os ícones (pixel art do Godot) que a Wiki já usa, para as entradas refeitas usarem os mesmos. */
+function iconTables(files: GameFiles) {
+  const byName = new Map<string, string>()
+  const byClass = new Map<string, string>()
+  const byElement = new Map<string, string>()
+  const byEffect = new Map<string, string>()
+  for (const w of files.wiki.cards) {
+    for (const e of w.entries ?? []) if (e.name && e.icon && !byName.has(e.name)) byName.set(e.name, e.icon)
+    if (w.creatureClass && w.classIcon) byClass.set(w.creatureClass, w.classIcon)
+    if (w.element && w.elementIcon) byElement.set(w.element, w.elementIcon)
+    // linhas sem nome = um efeito cada, na ordem dos efeitos da carta
+    const raw = files.cards[w.id] as any
+    const effects = (raw?.special_effect?.effects ?? []).filter(Boolean)
+    const lines = (w.entries ?? []).filter((e: any) => !e.name)
+    effects.forEach((eff: any, k: number) => { if (lines[k]?.icon && !byEffect.has(eff.$class)) byEffect.set(eff.$class, lines[k].icon) })
+  }
+  return { byName, byClass, byElement, byEffect }
+}
+
+const glossaryText = (glossary: any, group: string, name: string): string =>
+  (glossary?.[group] as { name: string; description: string }[] | undefined)?.find(x => x.name === name)?.description ?? ''
+
+/** Refaz os campos da entrada da Wiki que vêm dos dados da carta. Devolve se mudou algo. */
+export function updateWikiEntry(files: GameFiles, card: CardData, labels: Record<string, string>): boolean {
+  const list = files.wiki.cards
+  const i = list.findIndex(w => w.id === card.id)
+  if (i < 0) return false
+  const icons = iconTables(files)
+  const old = list[i]
+  const g = files.wiki.glossary
+  const lookup = (id: string) => files.cards[id] ?? null
+  const def = (card as any).special_effect as EffectDefinitionData | null
+
+  const entries: { icon: string; name: string; description: string }[] = []
+  let classEffects: string[] = []
+  if (isCreature(card)) {
+    classEffects = printedClassEffects(card as CreatureCardData).map(e => CLASS_EFFECT_LABELS[e])
+    for (const e of printedClassEffects(card as CreatureCardData)) {
+      const name = CLASS_EFFECT_LABELS[e]
+      entries.push({ icon: icons.byName.get(name) ?? '', name, description: classEffectDescription(e) })
+    }
+  }
+  let effect: any = null
+  if (def) {
+    const trigger = TRIGGER_TYPE_LABELS[def.trigger] ?? ''
+    const triggerDesc = glossaryText(g, 'triggers', trigger)
+    const parts = def.effects.filter(Boolean).map(e => { try { return describeEffect(e!, lookup) } catch { return e!.$class } })
+    const p = def.pattern
+    const shape = p ? TARGET_SHAPE_LABELS[p.shape] : ''
+    const shapeDesc = glossaryText(g, 'shapes', shape)
+    // como a exportação do Godot: "Forma · descrição", o lado, os alvos (e o raio, quando passa de 1)
+    const reach = p ? [`Atinge: ${TARGET_SIDE_LABELS[p.side] ?? '?'}`, p.max_targets < 0 ? 'Sem limite de alvos.' : `Até ${p.max_targets} alvo(s).`, p.radius > 1 ? `Raio ${p.radius}.` : ''].filter(Boolean) : []
+    const target = p ? [shapeDesc ? `${shape} · ${shapeDesc}` : shape, ...reach].join('\n') : ''
+    effect = { text: def.display_name || parts.join(', '), continuous: !!def.continuous, trigger, triggerDesc, parts, target }
+    if (trigger) entries.push({ icon: icons.byName.get(trigger) ?? '', name: trigger, description: triggerDesc })
+    if (p) entries.push({ icon: icons.byName.get(shape) ?? '', name: shape, description: [shapeDesc, ...reach].filter(Boolean).join('\n') })
+    def.effects.filter(Boolean).forEach((e, k) => entries.push({ icon: icons.byEffect.get(e!.$class) ?? '', name: '', description: parts[k] }))
+  }
+
+  const element = ELEMENT_LABELS[(card as any).element ?? 0]
+  const next: any = {
+    ...old,
+    name: card.display_name,
+    kind: old.kind ?? CARD_TYPE_LABELS[cardType(card)],
+    lvl: card.lvl, headerCost: card.lvl, expCost: card.lvl,
+    rarity: RARITY_LABELS[card.rarity], rarityRank: card.rarity,
+    element, elementIcon: icons.byElement.get(element) ?? old.elementIcon,
+    collections: [...collectionsOf(card)].sort((a, b) => a - b).map(c => labels[String(c)] ?? COLLECTION_LABELS[c] ?? String(c)),
+    description: card.description ?? '',
+    effect, entries,
+  }
+  if (isCreature(card)) {
+    const c = card as CreatureCardData
+    const cls = CREATURE_CLASS_LABELS[c.creature_class]
+    Object.assign(next, {
+      atk: c.atk, def: c.def, vel: c.vel, size: SIZE_LABELS[c.size], extent: sizeExtent(c.size),
+      creatureClass: cls, classIcon: icons.byClass.get(cls) ?? old.classIcon, kindIcon: icons.byClass.get(cls) ?? old.kindIcon,
+      alignment: ALIGNMENT_LABELS[c.alignment], creatureType: CREATURE_TYPE_LABELS[c.creature_type],
+      classEffects, immuneTo: (c.immune_to ?? []).map(statusLabel),
+    })
+  }
+  if (JSON.stringify(next) === JSON.stringify(old)) return false
+  list[i] = next
+  return true
+}
+
+// --- escrita -------------------------------------------------------------------------------------
+
+/** O bloco que o Mestre põe no fim do patch: tudo o que o script precisa, num JSON só. */
+export function patchBlock(data: PatchData): string {
+  return '```json ' + PATCH_BLOCK + '\n' + JSON.stringify(data, null, 2) + '\n```'
+}

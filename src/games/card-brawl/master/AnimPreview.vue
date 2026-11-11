@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Toca uma folha de animação do Godot como o jogo: quadros de 64×64 da linha da cor escolhida,
 // no FPS da carta. Dá para pausar e avançar quadro a quadro.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { Play, Pause, SkipBack, SkipForward, Repeat } from 'lucide-vue-next'
 
 const props = withDefaults(defineProps<{ src: string; frames: number; row?: number; fps?: number; size?: number }>(), { row: 0, fps: 15, size: 160 })
@@ -51,7 +51,6 @@ watch(() => [props.row, props.fps], () => { restart(); draw() })
 watch(canvas, draw)
 restart()
 onBeforeUnmount(() => { if (timer) clearInterval(timer) })
-const label = computed(() => `${frame.value + 1} / ${props.frames}`)
 </script>
 
 <template>
@@ -62,7 +61,6 @@ const label = computed(() => `${frame.value + 1} / ${props.frames}`)
       <button :title="playing ? 'Pausar' : 'Tocar'" @click="toggle"><Pause v-if="playing" :size="14" /><Play v-else :size="14" /></button>
       <button title="Próximo quadro" @click="step(1)"><SkipForward :size="14" /></button>
       <button :class="{ on: loop }" title="Repetir" @click="loop = !loop"><Repeat :size="14" /></button>
-      <span>{{ label }}</span>
     </div>
   </div>
 </template>

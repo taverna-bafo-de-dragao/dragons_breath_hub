@@ -12,6 +12,7 @@ import { PERSONALITIES, PROFILES, type OpponentProfile, type Personality, type R
 import { CATALOG, type BoosterPack } from '../engine/economy/shop'
 import { CONFIG, CONFIG_DEFAULTS, CONFIG_SPECS, applyConfig, type ConfigKey, type EngineConfig } from '../engine/config'
 import { gameIcon, setIconOverride } from '../icons'
+import { patchBlock } from '../patch/applyPatch'
 
 /** Uma coleção como o Mestre edita: nome, ícone, descrição e o pacote da loja (se tiver). */
 export interface CollectionData {
@@ -485,5 +486,13 @@ export function patchMarkdown(): string {
     for (const sp of cfg) lines.push(`| \`${sp.key}\` | ${sp.label} | ${CONFIG_DEFAULTS[sp.key]} | ${master.config[sp.key]} |`)
     lines.push('', '```json', JSON.stringify(Object.fromEntries(cfg.map(sp => [sp.key, master.config[sp.key]])), null, 2), '```', '')
   }
+  // tudo de novo num bloco só, para o script que aplica o patch (npm run patch)
+  lines.push('# Dados do patch', '', 'Lido por `npm run patch` (scripts/card-brawl-patch.mjs). Não edite.', '', patchBlock({
+    cards: Object.fromEntries(ids.map(id => [id, master.saved[id]])),
+    opponents: Object.fromEntries(opps.map(id => [id, rawProfile(master.opponents[id])])),
+    newCollections: { ...master.newCollections },
+    collections: Object.fromEntries(cols.map(id => [id, master.collections[id]])),
+    config: Object.fromEntries(cfg.map(sp => [sp.key, master.config[sp.key] as number])),
+  }), '')
   return lines.join('\n')
 }
