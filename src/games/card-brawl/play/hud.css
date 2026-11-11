@@ -1,5 +1,5 @@
 /* ---------- Card Brawl Tactics: HUD flutuante sobre o tabuleiro em tela cheia ---------- */
-.cbm { --card-w: 136px; --card-h: 216px; --edge: 12px; --side: 300px; --piles: calc(2 * var(--card-w) + 10px); --actions-h: 84px; }
+.cbm { --card-w: 160px; --card-h: 216px; --edge: 12px; --side: 300px; --piles: calc(2 * var(--card-w) + 10px); --actions-h: 84px; }
 .cbm > :not(.cbm-board) { position: absolute; z-index: 2; }
 
 /* canto: menu e tela cheia; dica no topo */
