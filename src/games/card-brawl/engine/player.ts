@@ -1,21 +1,22 @@
 // Um invocador (porte de scripts/core/player_state.gd).
+import { CONFIG, CONFIG_DEFAULTS } from './config'
 import { Element } from './enums'
 
-export const STARTING_HP = 20
-export const STARTING_HAND = 5
-export const STARTING_EXP_MAX = 0
-export const MAX_HAND_SIZE = 6
+export const STARTING_HP = CONFIG_DEFAULTS.starting_hp
+export const STARTING_HAND = CONFIG_DEFAULTS.starting_hand
+export const STARTING_EXP_MAX = CONFIG_DEFAULTS.starting_exp_max
+export const MAX_HAND_SIZE = CONFIG_DEFAULTS.max_hand_size
 
 export interface ScenarioEntry { card_id: string; turns_left: number }
 export interface QuestEntry { card_id: string; progress: number }
 
 export class PlayerState {
   displayName = 'Invocador'
-  hp = STARTING_HP
+  hp = CONFIG.starting_hp
   /** Vida máxima: 20, ou mais com a Vitalidade (a cura respeita este teto). */
-  maxHp = STARTING_HP
+  maxHp = CONFIG.starting_hp
   expCurrent = 0
-  expMax = STARTING_EXP_MAX
+  expMax = CONFIG.starting_exp_max
   /** O topo do baralho é o FIM do array (draw faz pop). */
   deck: string[] = []
   hand: string[] = []
@@ -72,7 +73,7 @@ export class PlayerState {
     return true
   }
 
-  excessCards(): number { return Math.max(0, this.hand.length - MAX_HAND_SIZE) }
+  excessCards(): number { return Math.max(0, this.hand.length - CONFIG.max_hand_size) }
 
   removeFromHand(id: string): boolean {
     const i = this.hand.indexOf(id)

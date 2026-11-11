@@ -1,6 +1,7 @@
 // O motor de regras (porte de scripts/core/match_manager.gd).
 // Toda mudança de estado passa por submit(ação) → {ok, reason, events}. Determinístico: a mesma
 // semente e as mesmas ações produzem a mesma partida.
+import { CONFIG, CONFIG_DEFAULTS } from './config'
 import { ActionType, CardType, ClassEffect, Element, MatchPhase, StatusId, TriggerType, ELEMENT_STATUS_LADDER } from './enums'
 import { Ev, event, failure, hasEffectAim, success, type ActionResult, type MatchAction, type MatchEvent } from './actions'
 import { HEIGHT, WIDTH, UNAIMED, footprint, footprintReach, isInside, isUnaimed, sameCell } from './board'
@@ -9,7 +10,7 @@ import {
 } from './cards'
 import { CreatureInstance, NO_OVERRIDE } from './creature'
 import { MatchState } from './state'
-import { STARTING_EXP_MAX, STARTING_HAND, STARTING_HP, type PlayerState } from './player'
+import { type PlayerState } from './player'
 import { Rng } from './rng'
 import * as Status from './statuses'
 import { STATUS_TABLE, StatusEffect, statusLabel } from './statuses'
@@ -21,8 +22,8 @@ import type {
   AbilityCardData, CardData, Cell, CreatureCardData, EquipmentCardData, QuestCardData, ScenarioCardData, SpellCardData,
 } from './types'
 
-export const DEPLOYMENT_ROWS = 4
-export const DISCARD_EXP_REWARD = 1
+export const DEPLOYMENT_ROWS = CONFIG_DEFAULTS.deployment_rows
+export const DISCARD_EXP_REWARD = CONFIG_DEFAULTS.discard_exp_reward
 
 export interface SummonerSkill { id: string; modifier: number; element?: number }
 
@@ -83,11 +84,11 @@ export class MatchManager {
   private setupPlayer(index: number, deck: string[], name: string): void {
     const p = this.state.getPlayer(index)
     p.displayName = name
-    p.hp = STARTING_HP
-    p.maxHp = STARTING_HP
-    p.expMax = STARTING_EXP_MAX
+    p.hp = CONFIG.starting_hp
+    p.maxHp = CONFIG.starting_hp
+    p.expMax = CONFIG.starting_exp_max
     p.expCurrent = 0
-    p.openingDrawsRemaining = STARTING_HAND
+    p.openingDrawsRemaining = CONFIG.starting_hand
     const shuffled = [...deck]
     this.rng.shuffle(shuffled)
     p.deck = shuffled
@@ -247,7 +248,7 @@ export class MatchManager {
     if (!p.discard(action.cardId)) return failure('card_not_in_hand')
     const events = [event(Ev.CARD_DISCARDED, { player: action.playerIndex, card_id: action.cardId, hand_size: p.hand.length, forced })]
     if (!forced) {
-      p.gainBonusExp(DISCARD_EXP_REWARD)
+      p.gainBonusExp(CONFIG.discard_exp_reward)
       events.push(event(Ev.EXP_CHANGED, { player: action.playerIndex, current: p.expCurrent, max: p.expMax }))
     }
     return success(events)
@@ -562,7 +563,7 @@ export class MatchManager {
   isInDeploymentZone(index: number, anchor: Cell, extent = 1): boolean {
     for (const c of footprint(anchor, extent)) {
       if (!isInside(c)) return false
-      if (index === 0 ? c.y < HEIGHT - DEPLOYMENT_ROWS : c.y >= DEPLOYMENT_ROWS) return false
+      if (index === 0 ? c.y < HEIGHT - CONFIG.deployment_rows : c.y >= CONFIG.deployment_rows) return false
     }
     return true
   }

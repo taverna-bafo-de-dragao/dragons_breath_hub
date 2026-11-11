@@ -164,3 +164,44 @@ figcaption { font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--i
 .mo-deck li { display: flex; align-items: center; gap: 6px; }
 .mo-deck span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mo-deck small { color: var(--ink-3); font-size: 11px; }
+
+/* ---------- Mestre: coleções ---------- */
+.mc-new { margin-top: 0; }
+.mc-new input { max-width: none; }
+.mc-item { flex-direction: row !important; align-items: center; gap: 8px; }
+.mc-item > span { display: flex; flex-direction: column; min-width: 0; }
+.mc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.mc-tile { width: 100%; height: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--cb); border-radius: 4px; color: inherit; font: inherit; cursor: pointer; }
+.mc-tile:hover { border-color: var(--cb); box-shadow: 0 0 18px rgba(139, 224, 78, .12); }
+.mc-tile.changed { border-left-color: #f2c230; }
+.mc-ico { width: 52px; height: 52px; flex: none; display: grid; place-items: center; background: #0b0d11; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); }
+.mc-ico.big { width: 88px; height: 88px; }
+.mc-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mc-body b { font: 22px/1.05 var(--font-display); letter-spacing: .6px; font-weight: 400; color: var(--ink); }
+.mc-body small { font: 500 12px/1.3 var(--font-ui); color: var(--ink-2); }
+.mc-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font: 600 11px var(--font-ui); color: var(--ink-3); }
+.mc-meta span { display: inline-flex; align-items: center; gap: 3px; }
+.mc-off { color: #6b7280; font-style: italic; }
+.mc-desc { margin-top: 8px; }
+.mc-rule { display: flex; gap: 6px; align-items: flex-start; margin: 8px 0 0; }
+.mc-icon-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+.mc-icon-now { width: 46px; height: 46px; display: grid; place-items: center; background: #0b0d11; border: 1px solid var(--cb); border-radius: 4px; color: var(--ink); }
+.mc-icon-search { flex: 1; min-width: 200px; }
+.mc-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; max-height: 220px; overflow-y: auto; }
+.mc-icons button { height: 38px; display: grid; place-items: center; background: #0b0d11; border: 1px solid var(--line-2); border-radius: 3px; color: var(--ink-2); cursor: pointer; }
+.mc-icons button:hover { border-color: var(--cb); color: var(--ink); }
+.mc-icons button.on { border-color: var(--cb); background: color-mix(in srgb, var(--cb) 14%, #0b0d11); }
+.mc-switch { margin-left: auto; font: 600 12px var(--font-ui); letter-spacing: 0; }
+.mc-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.mc-pack { display: inline-flex; align-items: center; gap: 4px; font: 600 12px var(--font-ui); color: var(--cb); }
+.mc-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 500 12px var(--font-ui); color: var(--ink-2); margin-bottom: 6px; }
+.mc-counts span { display: inline-flex; align-items: center; gap: 4px; }
+.mc-counts b { color: var(--ink); }
+
+/* ---------- Mestre: configurações ---------- */
+.mcfg { --cb: #8be04e; --foe: #ff5a4f; height: calc(100vh - var(--topbar)); height: calc(100dvh - var(--topbar)); display: flex; flex-direction: column; background: var(--bg); }
+.mcfg-bar { flex-wrap: wrap; }
+.mcfg-search { width: 260px; flex: none; }
+.mcfg-errors { padding: 8px 16px 0; }
+.mcfg-groups { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
+.mo-param.dirty { border-left-color: var(--cb); background: rgba(139, 224, 78, .06); }

@@ -1,8 +1,9 @@
 // Fecha a conta de uma partida (porte de match_rewards.gd e SummonerSkills.settle): o mesmo
 // placar vira moedas e EXP de conta; a vitória rende maestria e uma carta do baralho vencido.
+import { CONFIG } from '../config'
 import type { MatchState } from '../state'
 import type { Rng } from '../rng'
-import { MASTERY_PER_WIN } from './levels'
+
 import type { PlayerProgress } from './progress'
 import { evaluateScore, spoilsFrom, type MatchScore } from './score'
 
@@ -19,8 +20,8 @@ export function settleMatch(progress: PlayerProgress, state: MatchState, seat: n
   let mastery: MatchRewards['mastery'] = null
   if (score.won && progress.equippedSkill) {
     const skill = progress.equippedSkill
-    const tiers = progress.earnMastery(skill, MASTERY_PER_WIN)
-    mastery = { skill, gained: MASTERY_PER_WIN, tiers, tier: progress.skillProgress(skill).tier }
+    const tiers = progress.earnMastery(skill, CONFIG.mastery_per_win)
+    mastery = { skill, gained: CONFIG.mastery_per_win, tiers, tier: progress.skillProgress(skill).tier }
   }
   let spoils = ''
   if (score.won && opponentDeck.length) {

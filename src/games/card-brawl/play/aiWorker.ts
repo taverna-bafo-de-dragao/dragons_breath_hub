@@ -4,6 +4,7 @@ import { MatchManager } from '../engine/manager'
 import { OpponentAI } from '../engine/ai/opponent'
 import { BALANCED, PROFILES } from '../engine/ai/personality'
 import { CardRegistry } from '../engine/cards'
+import { applyConfig } from '../engine/config'
 import type { MatchAction } from '../engine/actions'
 import type { CardData } from '../engine/types'
 import type { MatchSetup } from './setup'
@@ -23,6 +24,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
   const msg = e.data
   if (msg.kind === 'init') {
     const s = msg.setup
+    if (s.config) applyConfig(s.config)
     CARDS ??= new CardRegistry(msg.cards)
     mirror = new MatchManager(CARDS, s.seed)
     mirror.triggers.interactiveSeats = [s.human]

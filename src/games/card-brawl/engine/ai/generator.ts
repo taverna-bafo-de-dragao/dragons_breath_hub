@@ -1,6 +1,7 @@
 // Lista curta de jogadas que a IA vai pesar (porte de scripts/ai/action_generator.gd).
 // O gerador não julga nada: só garante que a boa jogada está na lista. A legalidade é do motor
 // simulado, e a qualidade, do avaliador.
+import { CONFIG, CONFIG_DEFAULTS } from '../config'
 import { CardType, ClassEffect, TriggerType } from '../enums'
 import { UNAIMED, footprint, footprintReach } from '../board'
 import { cardType, equipmentFits, abilityFits, isCreature, sizeExtent, specialEffect, type CardRegistry } from '../cards'
@@ -13,7 +14,7 @@ import type { CreatureInstance } from '../creature'
 import type { MatchState } from '../state'
 import type { Personality } from './personality'
 
-export const SUMMON_CELLS_CONSIDERED = 8
+export const SUMMON_CELLS_CONSIDERED = CONFIG_DEFAULTS.ai_summon_cells
 const FAR = 1 << 30
 
 export function generate(manager: MatchManager, seat: number, p: Personality, rng: Rng | null = null): MatchAction[] {
@@ -63,7 +64,6 @@ function summons(manager: MatchManager, seat: number, card: CardData, rng: Rng |
     .map(cell => Action.playCard(seat, card.id, cell, { effectCell: effectAim(manager.state, seat, card, cell) }))
 }
 
-
 /** Amostra casas da zona de invocação: fileiras mais perto do inimigo primeiro, espalhadas na largura. */
 export function spreadOver(cells: Cell[], front: number, rng: Rng | null = null): Cell[] {
   const byRank = new Map<number, Cell[]>()
@@ -74,15 +74,15 @@ export function spreadOver(cells: Cell[], front: number, rng: Rng | null = null)
   }
   const distances = [...byRank.keys()].sort((a, b) => a - b)
   const ranks = Math.max(1, Math.min(distances.length, 4))
-  const perRank = Math.max(1, Math.floor(SUMMON_CELLS_CONSIDERED / ranks))
+  const perRank = Math.max(1, Math.floor(CONFIG.ai_summon_cells / ranks))
   const picked: Cell[] = []
   let offset = rng ? rng.randiRange(0, 0x7fffffff) : 0
   for (const d of distances) {
-    if (picked.length >= SUMMON_CELLS_CONSIDERED) break
+    if (picked.length >= CONFIG.ai_summon_cells) break
     const rank = byRank.get(d)!.sort((a, b) => a.x - b.x)
     const stride = Math.max(1, Math.floor(rank.length / perRank))
     let i = offset % Math.max(1, rank.length)
-    while (i < rank.length && picked.length < SUMMON_CELLS_CONSIDERED) {
+    while (i < rank.length && picked.length < CONFIG.ai_summon_cells) {
       picked.push(rank[i])
       i += stride
     }

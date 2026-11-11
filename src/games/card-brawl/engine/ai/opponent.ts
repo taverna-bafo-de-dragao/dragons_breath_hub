@@ -1,27 +1,28 @@
 // O cérebro do oponente: busca gulosa de um lance sobre um tabuleiro simulado
 // (porte de scripts/ai/opponent_ai.gd). Copia a partida, joga cada candidata na cópia, dá nota
 // ao resultado e responde a melhor. Nunca mexe na partida real.
+import { CONFIG, CONFIG_DEFAULTS } from '../config'
 import { ActionType } from '../enums'
 import { Action, type MatchAction } from '../actions'
 import { cardType, expCost, type CardRegistry } from '../cards'
 import { MatchManager } from '../manager'
 import { Rng } from '../rng'
 import type { MatchState } from '../state'
-import { CREATURE_UNIT, evaluate } from './evaluator'
+import { evaluate } from './evaluator'
 import { footprintReach } from '../board'
 import { generate } from './generator'
 import { BALANCED, priorityFor, type Personality } from './personality'
 
-export const MAX_ACTIONS_PER_TURN = 24
-export const TYPE_PREFERENCE_SCALE = 0.25
+export const MAX_ACTIONS_PER_TURN = CONFIG_DEFAULTS.ai_max_actions_per_turn
+export const TYPE_PREFERENCE_SCALE = CONFIG_DEFAULTS.ai_type_preference_scale
 export const SCORE_EPSILON = 0.0001
 export const SIM_SEED = 20260811
 /** Turnos próprios sem mudança no tabuleiro antes de a IA começar a forçar o combate. */
-export const STALE_TURNS = 2
+export const STALE_TURNS = CONFIG_DEFAULTS.ai_stale_turns
 /** Quanto cada turno parado a mais pesa por casa de distância até o inimigo. */
-export const PRESSURE_STEP = 2
+export const PRESSURE_STEP = CONFIG_DEFAULTS.ai_pressure_step
 /** Uma casa de distância vale menos que um ponto de dano: matar o alvo mais próximo não pode piorar a nota. */
-export const DISTANCE_SHARE = 0.25
+export const DISTANCE_SHARE = CONFIG_DEFAULTS.ai_distance_share
 
 export class OpponentAI {
   simSeed = SIM_SEED
@@ -81,7 +82,7 @@ export class OpponentAI {
   /** Nota do avaliador, mais a pressão para quebrar um impasse (zero fora dele). */
   boardScore(state: MatchState): number {
     const base = evaluate(state, this.seat, this.personality, this.cards)
-    const weight = this.staleTurns >= STALE_TURNS ? (this.staleTurns - STALE_TURNS + 1) * PRESSURE_STEP : 0
+    const weight = this.staleTurns >= CONFIG.ai_stale_turns ? (this.staleTurns - CONFIG.ai_stale_turns + 1) * CONFIG.ai_pressure_step : 0
     return weight ? base + weight * pressure(state, this.seat) : base
   }
 
@@ -89,7 +90,7 @@ export class OpponentAI {
     if (action.type !== ActionType.PLAY_CARD) return 0
     const card = this.cards.get(action.cardId)
     if (!card) return 0
-    return (priorityFor(this.personality, cardType(card)) - 1) * TYPE_PREFERENCE_SCALE
+    return (priorityFor(this.personality, cardType(card)) - 1) * CONFIG.ai_type_preference_scale
   }
 
   shouldDraw(state: MatchState): boolean {
@@ -131,7 +132,7 @@ export class OpponentAI {
       this.lastSignature = signature
     }
     if (this.shouldDraw(state)) return Action.draw(this.seat)
-    if (this.actionsThisTurn < MAX_ACTIONS_PER_TURN) {
+    if (this.actionsThisTurn < CONFIG.ai_max_actions_per_turn) {
       const best = this.chooseAction(state)
       if (best) { this.actionsThisTurn++; return best }
     }
@@ -164,7 +165,7 @@ export function pressure(state: MatchState, seat: number): number {
       const gap = footprintReach(c.getFootprint(), e.getFootprint())
       if (gap >= 0) nearest = Math.min(nearest, Math.max(0, gap - c.getAttackRange()))
     }
-    total += nearest * DISTANCE_SHARE
+    total += nearest * CONFIG.ai_distance_share
   }
-  return -total / CREATURE_UNIT
+  return -total / CONFIG.ai_creature_unit
 }

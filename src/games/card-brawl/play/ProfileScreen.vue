@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // Perfil (player_profile_screen.gd): nome, nível de conta e a habilidade de invocador que vai
 // para a próxima partida. Vencer com ela equipada rende maestria, que sobe o grau.
+import { CONFIG } from '../engine/config'
 import { computed, ref } from 'vue'
 import { Lock, Check } from 'lucide-vue-next'
 import { ELEMENT_LABELS, Element } from '../engine/enums'
-import { MASTERY_PER_WIN, SKILLS, maxTier } from '../engine/economy/levels'
+import { SKILLS, maxTier } from '../engine/economy/levels'
 import { MAX_NAME_LENGTH } from '../engine/economy/progress'
 import { img, wiki } from '../data.js'
 import { useProgress } from './store'
@@ -49,7 +50,7 @@ const toggle = (id: string) => progress.equipSkill(progress.equippedSkill === id
     </section>
 
     <h2 class="pf-h">Habilidade de invocador</h2>
-    <p class="ms-note">Uma por partida. Vencer com ela equipada rende {{ MASTERY_PER_WIN }} de maestria; a maestria sobe o grau e o bônus.</p>
+    <p class="ms-note">Uma por partida. Vencer com ela equipada rende {{ CONFIG.mastery_per_win }} de maestria; a maestria sobe o grau e o bônus.</p>
     <ul class="pf-skills">
       <li v-for="x in skills" :key="x.s.id">
         <button class="pf-skill" :class="{ on: x.equipped, locked: !x.unlocked }" :disabled="!x.unlocked" @click="toggle(x.s.id)">

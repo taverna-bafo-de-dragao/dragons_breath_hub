@@ -2,6 +2,7 @@
 // O motor é a única fonte da verdade; aqui só ficam a seleção, os realces do tabuleiro, o
 // registro de ações em português e quem joga pelo oponente.
 import { reactive, shallowRef } from 'vue'
+import { CONFIG } from '../engine/config'
 import { Action, Ev, type ActionResult, type MatchAction, type MatchEvent } from '../engine/actions'
 import { cardType, isCreature, isSpell } from '../engine/cards'
 import { CardType, MatchPhase, TargetShape } from '../engine/enums'
@@ -185,7 +186,7 @@ export class MatchController {
       if (!splash && !card.voice && !card.theme) continue
       if (splash && settings.splashEntrance) {
         this.ui.entrance = { cardId: card.id, splash, key: ++this.logId }
-        setTimeout(() => { if (this.ui.entrance?.cardId === card.id) this.ui.entrance = null }, 1800)
+        setTimeout(() => { if (this.ui.entrance?.cardId === card.id) this.ui.entrance = null }, CONFIG.ui_entrance)
         playSfx('splash_art')
       }
       playVoice(card.voice)
@@ -204,8 +205,8 @@ export class MatchController {
     if (this.state.isOver()) { this.settle(); this.clearSelection(); return }
     if (this.isMyTurn()) {
       // A mão inicial vem sozinha; a compra do turno também, se a opção estiver ligada.
-      if (this.manager.isDealingOpeningHand(this.human)) { this.later(() => this.submit(Action.draw(this.human)), 180); return }
-      if (this.ui.autoDraw && !this.me().hasDrawnThisTurn && this.me().deck.length) { this.later(() => this.submit(Action.draw(this.human)), 350); return }
+      if (this.manager.isDealingOpeningHand(this.human)) { this.later(() => this.submit(Action.draw(this.human)), CONFIG.ui_opening_draw_delay); return }
+      if (this.ui.autoDraw && !this.me().hasDrawnThisTurn && this.me().deck.length) { this.later(() => this.submit(Action.draw(this.human)), CONFIG.ui_auto_draw_delay); return }
     } else {
       this.later(() => this.opponentStep(), settings.opponentDelay)
     }
@@ -247,7 +248,7 @@ export class MatchController {
   toast(text: string): void {
     this.ui.toast = text
     if (this.toastTimer) clearTimeout(this.toastTimer)
-    this.toastTimer = setTimeout(() => { this.ui.toast = '' }, 2600)
+    this.toastTimer = setTimeout(() => { this.ui.toast = '' }, CONFIG.ui_toast)
   }
 
   // --- seleção ------------------------------------------------------------------------

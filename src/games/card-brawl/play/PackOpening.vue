@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Abertura do pacote (pack_opening.gd): as cartas caem viradas e desviram uma a uma, da
 // esquerda para a direita. Clicar durante a revelação mostra o resto de uma vez.
+import { CONFIG } from '../engine/config'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Sparkles } from 'lucide-vue-next'
 import { RARITY_LABELS, Rarity } from '../engine/enums'
@@ -11,7 +12,6 @@ import GameCard from './GameCard.vue'
 const props = defineProps<{ pack: BoosterPack; receipt: Receipt }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 
-const REVEAL_GAP = 520
 const revealed = ref(0)
 let timer: ReturnType<typeof setInterval> | null = null
 const done = computed(() => revealed.value >= props.receipt.cards.length)
@@ -44,7 +44,7 @@ function onKey(e: KeyboardEvent): void {
   if (e.key === 'Escape' || e.key === 'Enter') emit('close')
 }
 onMounted(() => {
-  timer = setInterval(() => { revealed.value++; if (done.value) stop() }, REVEAL_GAP)
+  timer = setInterval(() => { revealed.value++; if (done.value) stop() }, CONFIG.ui_pack_reveal_gap)
   window.addEventListener('keydown', onKey)
 })
 onBeforeUnmount(() => { stop(); window.removeEventListener('keydown', onKey) })

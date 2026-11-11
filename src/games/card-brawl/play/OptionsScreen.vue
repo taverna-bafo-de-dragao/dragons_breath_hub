@@ -3,12 +3,13 @@
 // recomeçar o progresso.
 import { ref } from 'vue'
 import { RotateCcw } from 'lucide-vue-next'
-import { ART_MODE_LABELS, resetSettings, settings, useProgress, type ArtMode } from './store'
+import { ART_MODE_LABELS, HUD_SCALES, hudScaleFor, resetSettings, settings, useProgress, type ArtMode } from './store'
 import ScreenHead from './ScreenHead.vue'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
 const progress = useProgress()
 const notice = ref('')
+const autoScale = hudScaleFor(0, window.innerWidth, window.innerHeight)
 const SPEEDS = [{ ms: 900, label: 'Lento' }, { ms: 500, label: 'Normal' }, { ms: 200, label: 'Rápido' }]
 const VOLUMES: { key: keyof typeof settings.volumes; label: string }[] = [
   { key: 'master', label: 'Geral' }, { key: 'music', label: 'Música' }, { key: 'effects', label: 'Efeitos' },
@@ -34,6 +35,15 @@ function resetProgress(): void {
         </label>
       </div>
       <p class="ms-note">A Splash Art só existe em algumas cartas; as outras continuam com o sprite.</p>
+    </section>
+    <section class="opt-group">
+      <h2 class="pf-h">Tamanho da interface</h2>
+      <div class="opt-choices">
+        <label v-for="k in HUD_SCALES" :key="k" class="opt-choice" :class="{ on: settings.hudScale === k }">
+          <input v-model="settings.hudScale" type="radio" :value="k" /> {{ k ? Math.round(k * 100) + '%' : 'Automático' }}
+        </label>
+      </div>
+      <p class="ms-note">Painéis, cartas da mão, baralho e cemitério durante a partida. No automático, nesta janela: {{ Math.round(autoScale * 100) }}%. O tabuleiro ocupa o espaço que sobra.</p>
     </section>
     <section class="opt-group">
       <h2 class="pf-h">Partida</h2>

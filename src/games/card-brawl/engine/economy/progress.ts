@@ -1,6 +1,7 @@
 // Progresso do jogador: moedas, coleção, nível de conta, habilidades e baralhos salvos
 // (porte de player_progress.gd e deck_storage.gd). Sem DOM: guarda num KeyValueStore, que na
 // interface é o localStorage e nos testes, um Map.
+import { CONFIG, CONFIG_DEFAULTS } from '../config'
 import { Element, Rarity } from '../enums'
 import type { CardRegistry } from '../cards'
 import { levelFor, levelProgress, levelsGained, skillById, skillProgress, type SkillProgress, type SummonerSkill } from './levels'
@@ -14,12 +15,12 @@ export interface KeyValueStore {
 export const PROGRESS_KEY = 'card-brawl/progress'
 export const DECKS_KEY = 'card-brawl/decks'
 export const SAVE_VERSION = 2
-export const STARTING_COINS = 3000
+export const STARTING_COINS = CONFIG_DEFAULTS.starting_coins
 export const DEFAULT_NAME = 'Invocador'
 export const MAX_NAME_LENGTH = 20
-export const DECK_SIZE = 20
+export const DECK_SIZE = CONFIG_DEFAULTS.deck_size
 export const STARTER_DECK_NAME = 'Baralho Inicial'
-export const MINIMUM_COLLECTION = DECK_SIZE
+export const MINIMUM_COLLECTION = CONFIG.deck_size
 
 export const SALE_VALUE: Record<number, number> = {
   [Rarity.COMMON]: 5, [Rarity.UNCOMMON]: 20, [Rarity.RARE]: 50, [Rarity.VERY_RARE]: 200, [Rarity.LEGENDARY]: 800,
@@ -38,7 +39,7 @@ export class PlayerProgress {
   skillMastery: Record<string, number> = {}
   equippedSkill = ''
   focusElement: number = Element.FIRE
-  coins = STARTING_COINS
+  coins = CONFIG.starting_coins
   collection: Record<string, number> = {}
   packsSinceLegendary = 0
   decks: Record<string, string[]> = {}
@@ -160,7 +161,7 @@ export class PlayerProgress {
   /** Regras do baralho: exatamente 20 cartas conhecidas. */
   validateDeck(ids: string[]): string[] {
     const errors: string[] = []
-    if (ids.length !== DECK_SIZE) errors.push(`O baralho deve ter exatamente ${DECK_SIZE} cartas (tem ${ids.length}).`)
+    if (ids.length !== CONFIG.deck_size) errors.push(`O baralho deve ter exatamente ${CONFIG.deck_size} cartas (tem ${ids.length}).`)
     for (const id of ids) if (!this.cards.get(id)) errors.push(`Carta desconhecida: ${id}`)
     return errors
   }
@@ -201,7 +202,7 @@ export class PlayerProgress {
   // --- gravação ---------------------------------------------------------------------------
 
   reset(): void {
-    this.coins = STARTING_COINS
+    this.coins = CONFIG.starting_coins
     this.collection = {}
     this.packsSinceLegendary = 0
     this.accountExp = 0
@@ -228,7 +229,7 @@ export class PlayerProgress {
 
   fromDict(d: Record<string, any>): void {
     const num = (v: unknown, fallback: number) => (Number.isFinite(Number(v)) ? Number(v) : fallback)
-    this.coins = num(d.coins, STARTING_COINS)
+    this.coins = num(d.coins, CONFIG.starting_coins)
     this.packsSinceLegendary = num(d.packs_since_legendary, 0)
     this.accountExp = num(d.account_exp, 0)
     this.displayName = typeof d.display_name === 'string' ? d.display_name : DEFAULT_NAME

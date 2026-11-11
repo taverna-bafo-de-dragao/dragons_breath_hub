@@ -1,25 +1,26 @@
 // Nota de um tabuleiro do ponto de vista de um lugar (porte de scripts/ai/board_evaluator.gd).
 // Soma ponderada: vida, material em campo, posição tática, condições, avanço e dispersão.
+import { CONFIG, CONFIG_DEFAULTS } from '../config'
 import { ClassEffect, CreatureClass } from '../enums'
 import { HEIGHT, footprintReach } from '../board'
 import { isSpell, type CardRegistry } from '../cards'
 import { MatchManager } from '../manager'
-import { STARTING_HP } from '../player'
+
 import * as Status from '../statuses'
 import type { CreatureInstance } from '../creature'
 import type { MatchState } from '../state'
 import type { Personality } from './personality'
 
-export const CREATURE_UNIT = 10
-export const ELEMENTAL_ENABLER_BONUS = 2
-export const ENGAGE_BONUS = 10
-export const KITE_BONUS = 15
-export const BODYBLOCK_BONUS = 20
-export const SUMMONER_THREAT_PENALTY = 25
-export const CLUSTER_RADIUS = 2
-export const CLUSTER_PENALTY = 5
-export const HARD_CC_FACTOR = 0
-export const SOFT_CC_FACTOR = 0.5
+export const CREATURE_UNIT = CONFIG_DEFAULTS.ai_creature_unit
+export const ELEMENTAL_ENABLER_BONUS = CONFIG_DEFAULTS.ai_elemental_enabler_bonus
+export const ENGAGE_BONUS = CONFIG_DEFAULTS.ai_engage_bonus
+export const KITE_BONUS = CONFIG_DEFAULTS.ai_kite_bonus
+export const BODYBLOCK_BONUS = CONFIG_DEFAULTS.ai_bodyblock_bonus
+export const SUMMONER_THREAT_PENALTY = CONFIG_DEFAULTS.ai_summoner_threat_penalty
+export const CLUSTER_RADIUS = CONFIG_DEFAULTS.ai_cluster_radius
+export const CLUSTER_PENALTY = CONFIG_DEFAULTS.ai_cluster_penalty
+export const HARD_CC_FACTOR = CONFIG_DEFAULTS.ai_hard_cc_factor
+export const SOFT_CC_FACTOR = CONFIG_DEFAULTS.ai_soft_cc_factor
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
@@ -42,9 +43,9 @@ export function dispersion(state: MatchState, seat: number, p: Personality): num
   let crowded = 0
   for (let i = 0; i < standing.length; i++) for (let j = i + 1; j < standing.length; j++) {
     const gap = footprintReach(standing[i].getFootprint(), standing[j].getFootprint())
-    if (gap >= 0 && gap <= CLUSTER_RADIUS) crowded++
+    if (gap >= 0 && gap <= CONFIG.ai_cluster_radius) crowded++
   }
-  return crowded ? -crowded * CLUSTER_PENALTY * p.spread_threshold / CREATURE_UNIT : 0
+  return crowded ? -crowded * CONFIG.ai_cluster_penalty * p.spread_threshold / CONFIG.ai_creature_unit : 0
 }
 
 export function advance(state: MatchState, seat: number, p: Personality): number {
@@ -53,12 +54,12 @@ export function advance(state: MatchState, seat: number, p: Personality): number
   const target = MatchManager.summonerRow(1 - seat)
   let total = 0
   for (const c of state.getCreatures(seat)) total += 1 - Math.abs(c.anchor.y - target) / (HEIGHT - 1)
-  return total * pull / CREATURE_UNIT
+  return total * pull / CONFIG.ai_creature_unit
 }
 
 export function hpAdvantage(state: MatchState, seat: number, p: Personality): number {
-  const own = clamp01(state.getPlayer(seat).hp / STARTING_HP)
-  const enemy = clamp01(state.getPlayer(1 - seat).hp / STARTING_HP)
+  const own = clamp01(state.getPlayer(seat).hp / CONFIG.starting_hp)
+  const enemy = clamp01(state.getPlayer(1 - seat).hp / CONFIG.starting_hp)
   return own * p.weight_own_hp - enemy * p.weight_enemy_hp
 }
 
@@ -77,7 +78,7 @@ export function materialOf(state: MatchState, seat: number): number {
 
 export function creatureValue(c: CreatureInstance): number {
   if (isDoomed(c)) return 0
-  return (c.getAtk() + c.getMaxDef() + c.getLvl()) / CREATURE_UNIT * controlFactor(c)
+  return (c.getAtk() + c.getMaxDef() + c.getLvl()) / CONFIG.ai_creature_unit * controlFactor(c)
 }
 
 /** Vai morrer da condição no próximo turno: já não conta. */
@@ -89,8 +90,8 @@ export function isDoomed(c: CreatureInstance): boolean {
 
 export function controlFactor(c: CreatureInstance): number {
   const noMove = Status.blocksMove(c.statuses), noAttack = Status.blocksAttack(c.statuses)
-  if (noMove && noAttack) return HARD_CC_FACTOR
-  if (noMove || noAttack || Status.blocksAbilities(c.statuses)) return SOFT_CC_FACTOR
+  if (noMove && noAttack) return CONFIG.ai_hard_cc_factor
+  if (noMove || noAttack || Status.blocksAbilities(c.statuses)) return CONFIG.ai_soft_cc_factor
   return 1
 }
 
@@ -103,15 +104,15 @@ export function elementalEnablers(state: MatchState, seat: number, cards: CardRe
   }
   if (!wanted.size) return 0
   let total = 0
-  for (const c of state.getCreatures(seat)) if (wanted.has(c.card.element)) total += ELEMENTAL_ENABLER_BONUS
-  return total / CREATURE_UNIT
+  for (const c of state.getCreatures(seat)) if (wanted.has(c.card.element)) total += CONFIG.ai_elemental_enabler_bonus
+  return total / CONFIG.ai_creature_unit
 }
 
 export function tacticalPosition(state: MatchState, seat: number): number {
   let total = 0
   for (const c of state.getCreatures(seat)) total += engagement(state, c) + kiting(state, c) + bodyblock(state, c, seat)
   total += summonerSafety(state, seat)
-  return total / CREATURE_UNIT
+  return total / CONFIG.ai_creature_unit
 }
 
 export function statusPressure(state: MatchState, seat: number): number {
@@ -126,7 +127,7 @@ function engagement(state: MatchState, c: CreatureInstance): number {
   for (const e of state.getCreatures(1 - c.ownerIndex)) {
     if (!e.canBeAttacked()) continue
     const reach = footprintReach(c.getFootprint(), e.getFootprint())
-    if (reach >= 0 && reach <= c.getAttackRange()) return ENGAGE_BONUS
+    if (reach >= 0 && reach <= c.getAttackRange()) return CONFIG.ai_engage_bonus
   }
   return 0
 }
@@ -138,7 +139,7 @@ function kiting(state: MatchState, c: CreatureInstance): number {
     if (!e.canBeAttacked()) continue
     const gap = footprintReach(c.getFootprint(), e.getFootprint())
     if (gap < 0 || gap > reach) continue
-    if (gap > e.getVel() + e.getAttackRange()) return KITE_BONUS
+    if (gap > e.getVel() + e.getAttackRange()) return CONFIG.ai_kite_bonus
   }
   return 0
 }
@@ -148,7 +149,7 @@ function bodyblock(state: MatchState, c: CreatureInstance, seat: number): number
   const home = MatchManager.summonerRow(seat)
   for (const e of state.getCreatures(1 - seat)) {
     if (Math.abs(c.anchor.y - home) >= Math.abs(e.anchor.y - home)) continue
-    if (Math.abs(c.anchor.x - e.anchor.x) <= c.getExtent()) return BODYBLOCK_BONUS
+    if (Math.abs(c.anchor.x - e.anchor.x) <= c.getExtent()) return CONFIG.ai_bodyblock_bonus
   }
   return 0
 }
@@ -156,15 +157,15 @@ function bodyblock(state: MatchState, c: CreatureInstance, seat: number): number
 function summonerSafety(state: MatchState, seat: number): number {
   const home = MatchManager.summonerRow(seat)
   let total = 0
-  for (const e of state.getCreatures(1 - seat)) if (Math.abs(e.anchor.y - home) <= e.getVel() + e.getAttackRange()) total -= SUMMONER_THREAT_PENALTY
+  for (const e of state.getCreatures(1 - seat)) if (Math.abs(e.anchor.y - home) <= e.getVel() + e.getAttackRange()) total -= CONFIG.ai_summoner_threat_penalty
   return total
 }
 
 function conditionWeight(c: CreatureInstance): number {
   if (!c.statuses.length) return 0
-  const body = (c.getAtk() + c.getMaxDef() + c.getLvl()) / CREATURE_UNIT
+  const body = (c.getAtk() + c.getMaxDef() + c.getLvl()) / CONFIG.ai_creature_unit
   let weight = (1 - controlFactor(c)) * body
   if (isDoomed(c)) weight += body
-  else weight += Status.damagePerTurn(c.statuses) / CREATURE_UNIT
+  else weight += Status.damagePerTurn(c.statuses) / CONFIG.ai_creature_unit
   return weight
 }

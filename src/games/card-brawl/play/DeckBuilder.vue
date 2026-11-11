@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // Construtor de baralho (deck_builder.gd): à esquerda as cartas que sobram na coleção, à direita
 // o baralho. Só salva um baralho legal (20 cartas) e nunca pede mais cópias do que se tem.
+import { CONFIG } from '../engine/config'
 import { computed, ref } from 'vue'
 import { Save, FilePlus2, Trash2, Minus } from 'lucide-vue-next'
 import { CARD_TYPE_LABELS } from '../engine/enums'
 import { cardType, headerCost } from '../engine/cards'
-import { DECK_SIZE, STARTER_DECK_NAME } from '../engine/economy/progress'
+import { STARTER_DECK_NAME } from '../engine/economy/progress'
 import { CARDS } from './setup'
 import { settings, useProgress } from './store'
 import CardBrowser from './CardBrowser.vue'
@@ -40,7 +41,7 @@ const names = computed(() => { void progress.revision; return progress.deckNames
 
 function add(id: string): void {
   message.value = ''
-  if (deck.value.length >= DECK_SIZE) { message.value = `O baralho já tem ${DECK_SIZE} cartas.`; return }
+  if (deck.value.length >= CONFIG.deck_size) { message.value = `O baralho já tem ${CONFIG.deck_size} cartas.`; return }
   if (spare(id) <= 0) {
     message.value = progress.owns(id) ? `Você só tem ${progress.countOf(id)} cópia(s) de ${CARDS.get(id)?.display_name}.` : 'Você ainda não tem essa carta.'
     return
@@ -101,7 +102,7 @@ function drop(): void {
           <button class="cb-btn ghost" title="Apagar baralho" :disabled="!names.includes(deckName)" @click="drop"><Trash2 :size="15" /></button>
         </div>
         <input v-model="deckName" class="db-name" maxlength="40" placeholder="Nome do baralho" @input="dirty = true" />
-        <div class="db-count" :class="{ full: deck.length === DECK_SIZE }"><b>{{ deck.length }}</b>/{{ DECK_SIZE }} <small>{{ byType.join(' · ') }}</small></div>
+        <div class="db-count" :class="{ full: deck.length === CONFIG.deck_size }"><b>{{ deck.length }}</b>/{{ CONFIG.deck_size }} <small>{{ byType.join(' · ') }}</small></div>
         <ul class="db-list">
           <li v-for="r in rows" :key="r.id">
             <button class="db-row" title="Tirar uma cópia" @click="remove(r.id)">
@@ -115,7 +116,7 @@ function drop(): void {
         <p v-if="!deck.length" class="ms-note">Clique nas cartas à esquerda para pôr no baralho.</p>
         <ul v-if="errors.length" class="db-errors"><li v-for="e in errors" :key="e">{{ e }}</li></ul>
         <p v-if="message" class="ms-notice">{{ message }}</p>
-        <button class="cb-btn primary" :disabled="deck.length !== DECK_SIZE" @click="save"><Save :size="15" /> Salvar</button>
+        <button class="cb-btn primary" :disabled="deck.length !== CONFIG.deck_size" @click="save"><Save :size="15" /> Salvar</button>
       </aside>
     </div>
   </div>

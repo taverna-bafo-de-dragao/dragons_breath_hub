@@ -5,10 +5,11 @@
 // posição do contêiner. Com o mouse sobre a grade, a câmera fica no zoom máximo e acompanha o
 // cursor; ela se afasta para mostrar o tabuleiro inteiro quando uma carta está sendo jogada ou um
 // efeito acontece. No toque, o zoom é manual (pinça e arrasto).
+import { CONFIG } from '../engine/config'
 import { AnimatedSprite, Application, Assets, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
 import { HEIGHT, WIDTH, cellKey } from '../engine/board'
 import { Ev, type MatchEvent } from '../engine/actions'
-import { DEPLOYMENT_ROWS, MatchManager } from '../engine/manager'
+import { MatchManager } from '../engine/manager'
 import type { CreatureInstance } from '../engine/creature'
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController } from './controller'
@@ -59,7 +60,6 @@ const ELEMENT_TINT: Record<number, number> = {
   7: 0xfff7b3, 8: 0x734da6, 9: 0xe8343a, 10: 0xff66bf, 11: 0xbfd933, 12: 0x2e8a3a,
 }
 /** Quanto tempo a câmera fica afastada depois de uma carta jogada ou de um efeito. */
-const WIDE_AFTER_EVENT = 1600
 
 interface Token {
   lunge: { dx: number; dy: number; t: number } | null
@@ -87,6 +87,8 @@ export class BoardScene {
   /** Casa em unidades de mundo (constante: a câmera escala o contêiner). */
   readonly cell = WORLD
   private ready = false
+  /** Escala da HUD (a mão e o topo ocupam menos espaço quando ela encolhe). */
+  private hud = 1
   private resizeObserver: ResizeObserver | null = null
   private sheets = new Map<SheetName, Texture[][]>()
 
@@ -94,7 +96,7 @@ export class BoardScene {
   private cam = { scale: 1, x: 0, y: 0 }
   private fit = { scale: 1, x: 0, y: 0 }
   /** Zoom máximo, em múltiplos do encaixe (a roda do mouse ajusta). */
-  private followZoom = 2
+  private followZoom = CONFIG.anim_follow_zoom
   /** Zoom manual do toque (1 = tabuleiro inteiro) e deslocamento a partir do encaixe. */
   zoom = 1
   private pan = { x: 0, y: 0 }
@@ -141,14 +143,22 @@ export class BoardScene {
     this.app.renderer.resize(w, h)
     // mudou o tamanho (girou o celular, saiu da tela cheia): a câmera volta ao encaixe
     this.mouse = null
-    const roomH = Math.max(120, h - FIT_TOP - (w <= 760 ? FIT_BOTTOM_NARROW : FIT_BOTTOM))
+    const top = FIT_TOP * this.hud, bottom = (w <= 760 ? FIT_BOTTOM_NARROW : FIT_BOTTOM) * this.hud
+    const roomH = Math.max(120, h - top - bottom)
     let cell = Math.min(w / WIDTH, roomH / HEIGHT)
     // múltiplo de 16 (sprite nítido) quando isso perde pouco espaço; senão, múltiplo de 8
     const snapped = Math.floor(cell / PIXEL) * PIXEL
     cell = snapped >= cell * 0.85 ? snapped : Math.max(8, Math.floor(cell))
     const scale = cell / WORLD
-    this.fit = { scale, x: Math.round((w - cell * WIDTH) / 2), y: Math.round(FIT_TOP + (roomH - cell * HEIGHT) / 2) }
+    this.fit = { scale, x: Math.round((w - cell * WIDTH) / 2), y: Math.round(top + (roomH - cell * HEIGHT) / 2) }
     this.sync(true)
+  }
+
+  /** Troca a escala da HUD e refaz o encaixe do tabuleiro. */
+  setHudScale(k: number): void {
+    if (k === this.hud) return
+    this.hud = k
+    this.layout()
   }
 
   /** Para onde a câmera vai agora. */
@@ -178,7 +188,7 @@ export class BoardScene {
 
   private stepCamera(dt: number): void {
     const t = this.cameraTarget()
-    const k = Math.min(1, dt / 110)
+    const k = Math.min(1, dt / Math.max(1, CONFIG.anim_camera_ease))
     const c = this.cam
     c.scale += (t.scale - c.scale) * k
     c.x += (t.x - c.x) * k
@@ -206,7 +216,7 @@ export class BoardScene {
   resetCamera(): void { this.zoom = 1; this.pan = { x: 0, y: 0 } }
 
   /** Afasta a câmera por um instante (carta jogada, efeito). */
-  showWide(ms = WIDE_AFTER_EVENT): void { this.wideUntil = Math.max(this.wideUntil, performance.now() + ms) }
+  showWide(ms = CONFIG.anim_wide_after_event): void { this.wideUntil = Math.max(this.wideUntil, performance.now() + ms) }
 
   private cellAt(x: number, y: number): Cell | null {
     const size = WORLD * this.board.scale.x
@@ -303,12 +313,12 @@ export class BoardScene {
       g.rect(x * s + 1, y * s + 1, s - 2, s - 2).fill((x + y) % 2 ? COLORS.cellA : COLORS.cellB)
     }
     // zonas de invocação: as 4 linhas de cada lado, com uma borda discreta na cor do dono
-    const mineTop = (this.ctl.human === 0 ? HEIGHT - DEPLOYMENT_ROWS : 0) * s
-    const theirsTop = (this.ctl.human === 0 ? 0 : HEIGHT - DEPLOYMENT_ROWS) * s
-    g.rect(0, mineTop, WIDTH * s, DEPLOYMENT_ROWS * s).fill({ color: COLORS.mine, alpha: 0.035 })
-    g.rect(0, theirsTop, WIDTH * s, DEPLOYMENT_ROWS * s).fill({ color: COLORS.theirs, alpha: 0.035 })
-    g.rect(1, mineTop + 1, WIDTH * s - 2, DEPLOYMENT_ROWS * s - 2).stroke({ width: 2, color: COLORS.mine, alpha: 0.25 })
-    g.rect(1, theirsTop + 1, WIDTH * s - 2, DEPLOYMENT_ROWS * s - 2).stroke({ width: 2, color: COLORS.theirs, alpha: 0.25 })
+    const mineTop = (this.ctl.human === 0 ? HEIGHT - CONFIG.deployment_rows : 0) * s
+    const theirsTop = (this.ctl.human === 0 ? 0 : HEIGHT - CONFIG.deployment_rows) * s
+    g.rect(0, mineTop, WIDTH * s, CONFIG.deployment_rows * s).fill({ color: COLORS.mine, alpha: 0.035 })
+    g.rect(0, theirsTop, WIDTH * s, CONFIG.deployment_rows * s).fill({ color: COLORS.theirs, alpha: 0.035 })
+    g.rect(1, mineTop + 1, WIDTH * s - 2, CONFIG.deployment_rows * s - 2).stroke({ width: 2, color: COLORS.mine, alpha: 0.25 })
+    g.rect(1, theirsTop + 1, WIDTH * s - 2, CONFIG.deployment_rows * s - 2).stroke({ width: 2, color: COLORS.theirs, alpha: 0.25 })
     g.rect(0, 0, WIDTH * s, HEIGHT * s).stroke({ width: 3, color: COLORS.line })
   }
 
@@ -505,8 +515,8 @@ export class BoardScene {
         if (at && card?.summon_animation_enabled !== false) {
           // folha própria da carta (com a cor e o FPS dela) ou a invocação padrão na cor do elemento
           const own = card?.summon_animation ? await this.sheetByPath(card.summon_animation) : null
-          if (own) await this.playSheet(own, card.summon_animation_color ?? 0, at, 1.5, 0.5, reveal, card.summon_animation_fps ?? 15)
-          else await this.playSheet('summon', this.rowFor(d.card_id), at, 1.5, 0.5, reveal)
+          if (own) await this.playSheet(own, card.summon_animation_color ?? 0, at, CONFIG.anim_sheet_scale, 0.5, reveal, card.summon_animation_fps ?? CONFIG.anim_fps)
+          else await this.playSheet('summon', this.rowFor(d.card_id), at, CONFIG.anim_sheet_scale, 0.5, reveal)
         }
         reveal()
         return
@@ -521,9 +531,9 @@ export class BoardScene {
         let sheet: Promise<void> = Promise.resolve()
         if (at && card?.attack_animation_enabled !== false) {
           const own = card?.attack_animation ? await this.sheetByPath(card.attack_animation) : null
-          sheet = own ? this.playSheet(own, row, at, 1.5, -1, undefined, card.attack_animation_fps ?? 15) : this.playSheet('attack', row, at)
+          sheet = own ? this.playSheet(own, row, at, CONFIG.anim_sheet_scale, -1, undefined, card.attack_animation_fps ?? CONFIG.anim_fps) : this.playSheet('attack', row, at)
         }
-        await Promise.all([this.wait(280), sheet])
+        await Promise.all([this.wait(CONFIG.anim_attack_wait), sheet])
         return
       }
       case Ev.SUMMONER_DAMAGED: await this.hitSummoner(d.player, d.attacker_id); return
@@ -544,8 +554,8 @@ export class BoardScene {
           if (own) {
             // até 8 casas ao mesmo tempo (uma área grande vira um mar de animações)
             const cells = (d.cells as number[][]).slice(0, 8)
-            await Promise.all(cells.map(([x, y]) => this.playSheet(own, card.effect_animation_color ?? 0, { x: x * WORLD, y: y * WORLD, extent: 1 }, 1.5, -1, undefined, card.effect_animation_fps ?? 15)))
-          } else await this.wait(450)
+            await Promise.all(cells.map(([x, y]) => this.playSheet(own, card.effect_animation_color ?? 0, { x: x * WORLD, y: y * WORLD, extent: 1 }, CONFIG.anim_sheet_scale, -1, undefined, card.effect_animation_fps ?? CONFIG.anim_fps)))
+          } else await this.wait(CONFIG.anim_effect_wait)
         }
         return
     }
@@ -599,7 +609,7 @@ export class BoardScene {
   }
 
   /** Toca uma folha de efeito centrada numa área do tabuleiro (em unidades de mundo). */
-  private playSheet(name: SheetName | Texture[][], row: number, at: { x: number; y: number; extent: number }, scale = 1.5, midAt = -1, onMid?: () => void, fps = 15): Promise<void> {
+  private playSheet(name: SheetName | Texture[][], row: number, at: { x: number; y: number; extent: number }, scale = CONFIG.anim_sheet_scale, midAt = -1, onMid?: () => void, fps = CONFIG.anim_fps): Promise<void> {
     const rows = typeof name === 'string' ? this.sheets.get(name) : name
     const frames = rows?.[Math.max(0, Math.min(FX_ROWS - 1, row))]
     if (!frames?.length) return Promise.resolve()
@@ -650,20 +660,20 @@ export class BoardScene {
     const g = new Graphics()
     g.rect(0, row * s, WIDTH * s, s).fill({ color: 0xff5a4f, alpha: 0.35 })
     this.fx.addChild(g)
-    this.flashes.push({ node: g, life: 500, total: 500 })
+    this.flashes.push({ node: g, life: CONFIG.anim_cell_flash, total: CONFIG.anim_cell_flash })
     const attacker = attackerId ? this.tokenMap.get(attackerId) : null
     if (attacker) {
       const c = this.ctl.state.getCreature(attackerId!)
       this.lungeAt(attackerId!, { x: attacker.target.x, y: row * s, extent: 1 })
       await this.playSheet('attack', c ? ELEMENT_ROW[c.getAttackElement()] ?? RED_ROW : RED_ROW, { x: attacker.target.x + ((attacker.extent - 1) * s) / 2, y: row * s, extent: 1 })
-    } else await this.wait(400)
+    } else await this.wait(CONFIG.anim_summoner_hit)
   }
 
   private flashCells(cells: number[][], color: number): void {
     const g = new Graphics(), s = WORLD
     for (const [x, y] of cells) g.rect(x * s + 2, y * s + 2, s - 4, s - 4).fill({ color, alpha: 0.45 }).stroke({ width: 3, color, alpha: 0.9 })
     this.fx.addChild(g)
-    this.flashes.push({ node: g, life: 650, total: 650 })
+    this.flashes.push({ node: g, life: CONFIG.anim_summoner_flash, total: CONFIG.anim_summoner_flash })
   }
 
   private floatAtCreature(id: number, text: string, color: number, size = 30): void {
@@ -675,7 +685,7 @@ export class BoardScene {
     node.x = at.x + s / 2 - node.width / 2
     node.y = at.y + s / 4
     this.fx.addChild(node)
-    this.floats.push({ node, life: 900 })
+    this.floats.push({ node, life: CONFIG.anim_float_text })
   }
 
   private fadeOut(node: Container): void { this.fading.push(node) }
@@ -683,15 +693,15 @@ export class BoardScene {
   private tick(dt: number): void {
     this.stepCamera(dt)
     for (const t of this.tokenMap.values()) {
-      t.root.x += (t.target.x - t.root.x) * Math.min(1, dt / 90)
-      t.root.y += (t.target.y - t.root.y) * Math.min(1, dt / 90)
+      t.root.x += (t.target.x - t.root.x) * Math.min(1, dt / Math.max(1, CONFIG.anim_token_move))
+      t.root.y += (t.target.y - t.root.y) * Math.min(1, dt / Math.max(1, CONFIG.anim_token_move))
       if (t.lunge) {
         // investida: vai e volta em 260 ms, um terço de casa na direção do alvo
         t.lunge.t += dt
-        const k = Math.sin(Math.PI * Math.min(1, t.lunge.t / 260)) * WORLD * 0.35
+        const k = Math.sin(Math.PI * Math.min(1, t.lunge.t / CONFIG.anim_lunge)) * WORLD * 0.35
         t.root.x = t.target.x + t.lunge.dx * k
         t.root.y = t.target.y + t.lunge.dy * k
-        if (t.lunge.t >= 260) { t.lunge = null; t.root.x = t.target.x; t.root.y = t.target.y }
+        if (t.lunge.t >= CONFIG.anim_lunge) { t.lunge = null; t.root.x = t.target.x; t.root.y = t.target.y }
       }
     }
     for (let i = this.flashes.length - 1; i >= 0; i--) {

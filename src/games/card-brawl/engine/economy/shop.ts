@@ -1,5 +1,6 @@
 // Pacotes, abertura e loja (porte de booster_pack.gd, pack_opener.gd e shop.gd).
 // O catálogo vem de data/shop.json (RULE_CHANGES #12: o Godot só tinha um pacote provisório).
+import { CONFIG, CONFIG_DEFAULTS } from '../config'
 import shopJson from '../../data/shop.json'
 import { Rarity } from '../enums'
 import { isInCollection, type CardRegistry } from '../cards'
@@ -27,7 +28,7 @@ export const ODDS: [number, number][] = [
   [1, Rarity.LEGENDARY], [4, Rarity.VERY_RARE], [10, Rarity.RARE], [25, Rarity.UNCOMMON], [60, Rarity.COMMON],
 ]
 /** Pacotes seguidos sem Lendária até a próxima ser garantida. */
-export const PITY_PACKS = 10
+export const PITY_PACKS = CONFIG_DEFAULTS.pity_packs
 
 export function packPool(pack: BoosterPack, cards: CardRegistry): CardData[] {
   return cards.all().filter(c => isInCollection(c, pack.collection))
@@ -58,7 +59,7 @@ export function rollRarity(rng: Rng): number {
 export function openPack(pack: BoosterPack, cards: CardRegistry, rng: Rng, pity = -1): string[] {
   const buckets = poolByRarity(pack, cards)
   if (!buckets.size) return []
-  const owed = pity >= PITY_PACKS && buckets.has(Rarity.LEGENDARY)
+  const owed = pity >= CONFIG.pity_packs && buckets.has(Rarity.LEGENDARY)
   const drawn: string[] = []
   for (let i = 0; i < pack.card_count; i++) {
     const rarity = owed && i === 0 ? Rarity.LEGENDARY : rollRarity(rng)

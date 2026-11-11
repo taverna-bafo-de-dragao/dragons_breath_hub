@@ -2,6 +2,7 @@
 // Porte de scripts/data/{tactic,creature,spell,equipment,ability,quest,scenario}_card.gd e
 // scripts/data/card_database.gd. O motor nunca lê um JSON direto: pergunta a um CardRegistry,
 // o que deixa os testes registrarem cartas próprias (fixtures).
+import { CONFIG, CONFIG_DEFAULTS } from './config'
 import { CardType, Collection, Element, Size, COLLECTION_BY_ELEMENT, SIZE_ORDER } from './enums'
 import type {
   CardData, CreatureCardData, SpellCardData, EquipmentCardData, AbilityCardData,
@@ -9,7 +10,7 @@ import type {
 } from './types'
 
 /** Máximo de efeitos de classe que uma criatura carrega (GDD §6). */
-export const MAX_CLASS_EFFECTS = 3
+export const MAX_CLASS_EFFECTS = CONFIG_DEFAULTS.max_class_effects
 
 export class CardRegistry {
   private cards = new Map<string, CardData>()
@@ -79,8 +80,8 @@ export const BASIC_COLLECTION: Record<number, number> = {
   [CardType.SCENARIO]: Collection.SCENARIO, [CardType.ABILITY]: Collection.SKILLS, [CardType.QUEST]: Collection.QUEST,
 }
 /** Facções pelo nome da carta (missões de facção incluídas), como pedem os testes do Godot. */
-const FACTION_BY_NAME: [string, number][] = [['halfling', Collection.HALFLINGS], ['goblin', Collection.GOBLINS], ['lizardfolk', Collection.LIZARDFOLK]]
-const FACTION_EXTRA: Record<string, number> = { quest_the_hunt: Collection.LIZARDFOLK }
+export const FACTION_BY_NAME: [string, number][] = [['halfling', Collection.HALFLINGS], ['goblin', Collection.GOBLINS], ['lizardfolk', Collection.LIZARDFOLK]]
+export const FACTION_EXTRA: Record<string, number> = { quest_the_hunt: Collection.LIZARDFOLK }
 
 /** Classe que a carta serve: a da criatura, a que a habilidade ensina, a exigida pelo equipamento. */
 export function classAffinity(card: CardData): number | null {
@@ -134,7 +135,7 @@ export const sizeRank = (size: number): number => SIZE_ORDER[size] ?? 0
 
 /** Efeitos de classe impressos, truncados a três. */
 export function printedClassEffects(card: CreatureCardData): number[] {
-  return card.class_effects.slice(0, MAX_CLASS_EFFECTS)
+  return card.class_effects.slice(0, CONFIG.max_class_effects)
 }
 
 /** Equipamento: pode ir nesta criatura? */

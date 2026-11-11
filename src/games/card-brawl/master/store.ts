@@ -9,6 +9,21 @@ import type { CardData } from '../engine/types'
 import { applyRules } from './schema'
 import { COLLECTION_LABELS } from '../engine/enums'
 import { PERSONALITIES, PROFILES, type OpponentProfile, type Personality, type RawProfile } from '../engine/ai/personality'
+import { CATALOG, type BoosterPack } from '../engine/economy/shop'
+import { CONFIG, CONFIG_DEFAULTS, CONFIG_SPECS, applyConfig, type ConfigKey, type EngineConfig } from '../engine/config'
+import { gameIcon, setIconOverride } from '../icons'
+
+/** Uma coleção como o Mestre edita: nome, ícone, descrição e o pacote da loja (se tiver). */
+export interface CollectionData {
+  id: number
+  label: string
+  /** '' = o ícone pelo nome; 'mdi:mdiCrown' = um ícone do Material Design; outro texto = o ícone desse nome do jogo. */
+  icon: string
+  /** Desenho do ícone MDI escolhido (para não carregar a biblioteca inteira no jogo). */
+  iconPath?: string
+  description: string
+  pack: Omit<BoosterPack, 'collection' | 'description'> | null
+}
 
 /** Cópia profunda. As cartas são JSON puro; structuredClone não aceita o proxy reativo do Vue. */
 export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
@@ -25,6 +40,11 @@ export const master = reactive({
   /** Oponentes salvos nesta sessão (id → perfil) e quando. */
   opponents: {} as Record<string, OpponentProfile>,
   opponentsAt: {} as Record<string, number>,
+  /** Coleções editadas nesta sessão (as do jogo e as novas) e quando. */
+  collections: {} as Record<number, CollectionData>,
+  collectionsAt: {} as Record<number, number>,
+  /** Valores da configuração do motor que diferem do padrão. */
+  config: {} as Partial<EngineConfig>,
 })
 
 /** Cria uma coleção nova; o id vem depois das que já existem. */
@@ -36,6 +56,8 @@ export function addCollection(name: string): number | null {
   if (existing) return Number(existing[0])
   const id = Math.max(...Object.keys(all).map(Number)) + 1
   master.newCollections[id] = clean
+  // a coleção já existe para o jogo (filtros, loja) desde que é criada
+  COLLECTION_LABELS[id] = clean
   return id
 }
 export const collectionLabel = (id: number): string => master.newCollections[id] ?? COLLECTION_LABELS[id] ?? `Coleção ${id}`
@@ -45,7 +67,171 @@ export const currentOf = (id: string): CardData | null => master.saved[id] ?? OR
 export const allIds = (): string[] => Object.keys(ORIGINAL)
 export const isChanged = (id: string): boolean => id in master.saved
 export const changedCount = (): number =>
-  Object.keys(master.saved).length + Object.keys(master.newCollections).length + Object.keys(master.opponents).length
+  Object.keys(master.saved).length + Object.keys(master.opponents).length
+  + new Set([...Object.keys(master.newCollections), ...Object.keys(master.collections)]).size
+  + Object.keys(master.config).length
+
+// --- coleções ----------------------------------------------------------------------------------
+
+const ORIGINAL_LABELS: Record<number, string> = { ...COLLECTION_LABELS }
+const ORIGINAL_PACKS: BoosterPack[] = clone(CATALOG)
+
+function collectionFromGame(id: number, label: string): CollectionData {
+  const pack = ORIGINAL_PACKS.find(p => p.collection === id)
+  return {
+    id, label, icon: '', description: pack?.description ?? '',
+    pack: pack ? { id: pack.id, display_name: pack.display_name, required_account_level: pack.required_account_level, price: pack.price, card_count: pack.card_count } : null,
+  }
+}
+const ORIGINAL_COLLECTIONS: Record<number, CollectionData> = Object.fromEntries(
+  Object.entries(ORIGINAL_LABELS).map(([id, label]) => [Number(id), collectionFromGame(Number(id), label)]),
+)
+
+/** Todas as coleções: as do jogo e as criadas no Mestre. */
+export const collectionIds = (): number[] =>
+  [...new Set([...Object.keys(ORIGINAL_LABELS), ...Object.keys(master.newCollections)].map(Number))].sort((a, b) => a - b)
+export const isNewCollection = (id: number): boolean => !(id in ORIGINAL_LABELS)
+export const originalCollection = (id: number): CollectionData | null => ORIGINAL_COLLECTIONS[id] ?? null
+export const currentCollection = (id: number): CollectionData | null =>
+  master.collections[id] ?? ORIGINAL_COLLECTIONS[id] ?? (master.newCollections[id] !== undefined ? { id, label: master.newCollections[id], icon: '', description: '', pack: null } : null)
+export const isCollectionChanged = (id: number): boolean => id in master.collections || id in master.newCollections
+export const collectionDraft = (id: number): CollectionData | null => {
+  const c = currentCollection(id)
+  return c ? clone(c) : null
+}
+
+/** O pacote padrão de uma coleção que ainda não tem um. */
+export const newPack = (c: CollectionData): NonNullable<CollectionData['pack']> => ({
+  id: `pack_${c.label.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || c.id}`,
+  display_name: c.label, required_account_level: 1, price: 40, card_count: 5,
+})
+
+export interface CollectionIssue { level: 'erro' | 'aviso'; text: string }
+export function validateCollection(c: CollectionData): CollectionIssue[] {
+  const out: CollectionIssue[] = []
+  const label = c.label.trim()
+  if (!label) out.push({ level: 'erro', text: 'A coleção precisa de um nome.' })
+  const clash = collectionIds().find(id => id !== c.id && collectionLabel(id).toLowerCase() === label.toLowerCase())
+  if (label && clash !== undefined) out.push({ level: 'erro', text: `Já existe uma coleção chamada ${collectionLabel(clash)}.` })
+  if (c.icon && !c.icon.startsWith('mdi:') && !gameIcon(c.icon)) out.push({ level: 'erro', text: 'Ícone desconhecido.' })
+  if (c.pack) {
+    const p = c.pack
+    if (!/^[a-z0-9_]+$/.test(p.id)) out.push({ level: 'erro', text: 'O id do pacote usa só letras minúsculas, números e _.' })
+    const other = CATALOG.find(x => x.id === p.id && x.collection !== c.id)
+    if (other) out.push({ level: 'erro', text: `O id ${p.id} já é do pacote de ${collectionLabel(other.collection)}.` })
+    if (!p.display_name.trim()) out.push({ level: 'erro', text: 'O pacote precisa de um nome.' })
+    if (!(p.price >= 0)) out.push({ level: 'erro', text: 'Preço inválido.' })
+    if (!(p.card_count >= 1 && p.card_count <= 15)) out.push({ level: 'erro', text: 'Cartas por pacote: de 1 a 15.' })
+    if (!(p.required_account_level >= 1 && p.required_account_level <= CONFIG.max_account_level)) out.push({ level: 'erro', text: `Nível de conta: de 1 a ${CONFIG.max_account_level}.` })
+  }
+  return out
+}
+
+/** Ícone de uma coleção para o jogo (o nome novo herda o ícone do antigo se nenhum foi escolhido). */
+function applyIcon(c: CollectionData, previousLabel: string): void {
+  if (previousLabel !== c.label) setIconOverride(previousLabel, null)
+  const original = ORIGINAL_LABELS[c.id]
+  if (c.icon.startsWith('mdi:') && c.iconPath) setIconOverride(c.label, { path: c.iconPath })
+  else if (c.icon) setIconOverride(c.label, gameIcon(c.icon))
+  else if (original && original !== c.label) setIconOverride(c.label, gameIcon(original))
+  else setIconOverride(c.label, null)
+}
+
+/** Leva a coleção para o jogo: nome, ícone e o pacote na loja. */
+function applyCollection(c: CollectionData): void {
+  const previous = COLLECTION_LABELS[c.id] ?? c.label
+  COLLECTION_LABELS[c.id] = c.label
+  if (master.newCollections[c.id] !== undefined) master.newCollections[c.id] = c.label
+  applyIcon(c, previous)
+  const i = CATALOG.findIndex(p => p.collection === c.id)
+  if (c.pack) {
+    const pack: BoosterPack = { ...c.pack, collection: c.id, description: c.description }
+    if (i >= 0) CATALOG[i] = pack; else CATALOG.push(pack)
+  } else if (i >= 0) CATALOG.splice(i, 1)
+  CATALOG.sort((a, b) => a.price - b.price || a.required_account_level - b.required_account_level)
+}
+
+function normalizeCollection(c: CollectionData): CollectionData {
+  const out = clone(c)
+  out.label = out.label.trim()
+  out.description = out.description.trim()
+  if (!out.icon.startsWith('mdi:')) delete out.iconPath
+  if (out.pack) {
+    out.pack.display_name = out.pack.display_name.trim()
+    out.pack.price = Math.round(Number(out.pack.price))
+    out.pack.card_count = Math.round(Number(out.pack.card_count))
+    out.pack.required_account_level = Math.round(Number(out.pack.required_account_level))
+  }
+  return out
+}
+
+export function saveCollection(c: CollectionData): CollectionData {
+  const clean = normalizeCollection(c)
+  const original = ORIGINAL_COLLECTIONS[clean.id]
+  if (original && JSON.stringify(clean) === JSON.stringify(original)) {
+    revertCollection(clean.id)
+    return clean
+  }
+  master.collections[clean.id] = clean
+  master.collectionsAt[clean.id] = Date.now()
+  applyCollection(clean)
+  return clean
+}
+
+/** Volta ao original; uma coleção nova volta ao que era ao ser criada (só o nome). */
+export function revertCollection(id: number): void {
+  delete master.collections[id]
+  delete master.collectionsAt[id]
+  const base = currentCollection(id)
+  if (base) applyCollection(clone(base))
+}
+
+/** Remove uma coleção criada no Mestre (as do jogo não podem ser removidas). */
+export function removeNewCollection(id: number): void {
+  if (!isNewCollection(id)) return
+  const label = COLLECTION_LABELS[id]
+  delete master.collections[id]
+  delete master.collectionsAt[id]
+  delete master.newCollections[id]
+  delete COLLECTION_LABELS[id]
+  if (label) setIconOverride(label, null)
+  const i = CATALOG.findIndex(p => p.collection === id)
+  if (i >= 0) CATALOG.splice(i, 1)
+}
+
+const collectionView = (c: CollectionData | null): Record<string, unknown> => (c ? {
+  nome: c.label, icone: c.icon || '(pelo nome)', descricao: c.description,
+  pacote: c.pack ? c.pack.id : '(sem pacote)', ...(c.pack ? { nome_do_pacote: c.pack.display_name, preco: c.pack.price, cartas: c.pack.card_count, nivel_de_conta: c.pack.required_account_level } : {}),
+} : {})
+
+// --- configuração do motor -----------------------------------------------------------------------
+
+export const isConfigChanged = (key: ConfigKey): boolean => key in master.config
+/** Salva valores (o que voltar ao padrão sai da lista) e aplica no jogo. */
+export function saveConfig(values: Partial<EngineConfig>): void {
+  for (const s of CONFIG_SPECS) {
+    const v = values[s.key]
+    if (v === undefined) continue
+    const clean = s.step >= 1 ? Math.round(v) : Math.round(v * 1000) / 1000
+    if (clean === CONFIG_DEFAULTS[s.key]) delete master.config[s.key]
+    else master.config[s.key] = clean
+  }
+  applyConfig({ ...CONFIG_DEFAULTS, ...master.config })
+}
+export function resetConfig(keys: ConfigKey[] = CONFIG_SPECS.map(s => s.key)): void {
+  for (const k of keys) delete master.config[k]
+  applyConfig({ ...CONFIG_DEFAULTS, ...master.config })
+}
+export function validateConfig(values: Partial<EngineConfig>): string[] {
+  const out: string[] = []
+  for (const s of CONFIG_SPECS) {
+    const v = values[s.key]
+    if (v === undefined) continue
+    if (typeof v !== 'number' || !Number.isFinite(v)) out.push(`${s.label}: valor inválido.`)
+    else if (v < s.min || v > s.max) out.push(`${s.label}: entre ${s.min} e ${s.max}.`)
+  }
+  return out
+}
 
 /** Cópia de trabalho para o editor (nunca o objeto salvo em si). */
 export const draftOf = (id: string): CardData | null => {
@@ -237,11 +423,13 @@ export function patchMarkdown(): string {
   const ids = Object.keys(master.saved).sort((a, b) => master.savedAt[a] - master.savedAt[b])
   const opps = Object.keys(master.opponents).sort((a, b) => master.opponentsAt[a] - master.opponentsAt[b])
   const newCols = Object.entries(master.newCollections)
+  const cols = Object.keys(master.collections).map(Number).sort((a, b) => master.collectionsAt[a] - master.collectionsAt[b])
+  const cfg = CONFIG_SPECS.filter(sp => sp.key in master.config)
   const stamp = new Date().toISOString().replace('T', ' ').slice(0, 16)
   const lines: string[] = [
-    '# Patch de cartas e oponentes — Card Brawl Tactics',
+    '# Patch de cartas, oponentes, coleções e configurações — Card Brawl Tactics',
     '',
-    `Gerado em ${stamp} (UTC) pela página do Mestre. ${ids.length} carta(s) alterada(s), ${opps.length} oponente(s) alterado(s), ${newCols.length} coleção(ões) nova(s).`,
+    `Gerado em ${stamp} (UTC) pela página do Mestre. ${ids.length} carta(s), ${opps.length} oponente(s), ${cols.length} coleção(ões) alterada(s), ${newCols.length} coleção(ões) nova(s), ${cfg.length} configuração(ões).`,
     '',
     'Cada seção traz as mudanças campo a campo e, no bloco `json`, a carta inteira como deve ficar em `src/games/card-brawl/data/cards.json` (a chave é o `id`).',
     '',
@@ -250,6 +438,18 @@ export function patchMarkdown(): string {
     lines.push('## Coleções novas', '', 'Entram no enum `Collection` (GameEnums) e em `COLLECTION_LABELS`, com estes números:', '', '| Número | Nome |', '|---|---|')
     for (const [id, name] of newCols) lines.push(`| ${id} | ${name} |`)
     lines.push('')
+  }
+  if (cols.length) {
+    lines.push('## Coleções alteradas', '', 'Nome em `COLLECTION_LABELS` (engine/enums.ts), ícone em `icons.ts` (`mdi:` = ícone do Material Design; vazio = pelo nome) e o pacote em `src/games/card-brawl/data/shop.json` (`packs`, com `collection` e `description`). `pack: null` = a coleção não tem pacote na loja.', '')
+    for (const id of cols) {
+      const after = master.collections[id], before = ORIGINAL_COLLECTIONS[id] ?? null
+      const changes = diff(collectionView(before), collectionView(after))
+      lines.push(`### ${after.label} (coleção ${id}${before ? '' : ', nova'})`, '')
+      lines.push('| Campo | Antes | Depois |', '|---|---|---|')
+      for (const ch of changes) lines.push(`| \`${ch.path}\` | ${show(ch.before)} | ${show(ch.after)} |`)
+      const pack = after.pack ? { ...after.pack, description: after.description, collection: id } : null
+      lines.push('', '```json', JSON.stringify({ id, label: after.label, icon: after.icon, description: after.description, pack }, null, 2), '```', '')
+    }
   }
   for (const id of ids) {
     const after = master.saved[id], before = ORIGINAL[id]
@@ -269,6 +469,12 @@ export function patchMarkdown(): string {
       for (const ch of changes) lines.push(`| \`${ch.path}\` | ${show(ch.before)} | ${show(ch.after)} |`)
       lines.push('', '```json', JSON.stringify({ [id]: rawProfile(after) }, null, 2), '```', '')
     }
+  }
+  if (cfg.length) {
+    lines.push('# Configurações do motor', '', 'Novos valores padrão para `CONFIG_DEFAULTS` em `src/games/card-brawl/engine/config.ts`.', '')
+    lines.push('| Chave | Nome | Antes | Depois |', '|---|---|---|---|')
+    for (const sp of cfg) lines.push(`| \`${sp.key}\` | ${sp.label} | ${CONFIG_DEFAULTS[sp.key]} | ${master.config[sp.key]} |`)
+    lines.push('', '```json', JSON.stringify(Object.fromEntries(cfg.map(sp => [sp.key, master.config[sp.key]])), null, 2), '```', '')
   }
   return lines.join('\n')
 }

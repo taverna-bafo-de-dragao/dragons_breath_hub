@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Resultado da partida: placar detalhado (porte de match_score.gd) e o que entrou no progresso:
 // moedas, EXP de conta, níveis, maestria da habilidade e o espólio da vitória.
+import { CONFIG } from '../engine/config'
 import { computed } from 'vue'
 import { Coins, Sparkles, Gift, TrendingUp, Star } from 'lucide-vue-next'
-import { BASE, DEFEAT_SHARE } from '../engine/economy/score'
+
 import { skillById } from '../engine/economy/levels'
 import GameCard from './GameCard.vue'
 import type { MatchController } from './controller'
@@ -15,7 +16,7 @@ const r = computed(() => props.ctl.rewards)
 const foe = computed(() => props.ctl.setup.names[1 - props.ctl.human])
 const title = computed(() => (s.value.flawless ? 'Vitória limpa' : s.value.won ? 'Vitória' : 'Derrota'))
 const rows = computed(() => [
-  { label: 'Base', detail: 'por jogar a partida', pts: BASE },
+  { label: 'Base', detail: 'por jogar a partida', pts: CONFIG.score_base },
   { label: 'Rapidez', detail: `${s.value.turns} turnos (40 − turnos)`, pts: s.value.speed },
   { label: 'Economia', detail: `${s.value.cards} cartas jogadas (20 − cartas)`, pts: s.value.economy },
   { label: 'Sobrevivência', detail: `${s.value.hp} de vida × 100`, pts: s.value.survival },
@@ -36,7 +37,7 @@ const mastery = computed(() => {
       <h2>{{ title }}</h2>
       <table class="res-table"><tbody>
         <tr v-for="row in rows" :key="row.label"><th>{{ row.label }}</th><td>{{ row.detail }}</td><td class="res-pts">{{ row.pts }}</td></tr>
-        <tr v-if="!s.won" class="res-cut"><th>Derrota</th><td>fica com {{ DEFEAT_SHARE * 100 }}% do total</td><td class="res-pts">×{{ DEFEAT_SHARE }}</td></tr>
+        <tr v-if="!s.won" class="res-cut"><th>Derrota</th><td>fica com {{ CONFIG.score_defeat_share * 100 }}% do total</td><td class="res-pts">×{{ CONFIG.score_defeat_share }}</td></tr>
         <tr class="res-total"><th>Total</th><td></td><td class="res-pts">{{ s.total }}</td></tr>
       </tbody></table>
       <div class="res-gain">

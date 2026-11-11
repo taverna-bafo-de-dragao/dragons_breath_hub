@@ -1,0 +1,187 @@
+// Configuração do motor: todas as variáveis ajustáveis do jogo num lugar só (regras da partida,
+// IA, economia e o ritmo das animações). O código lê CONFIG na hora do uso, então a página do
+// Mestre pode trocar um valor e a próxima partida já joga com ele. CONFIG_DEFAULTS é a base; o
+// patch do Mestre diz quais valores mudar aqui.
+// A partida leva uma cópia (MatchSetup.config) para o Worker da IA jogar com os mesmos números.
+
+export const CONFIG_DEFAULTS = {
+  // partida
+  starting_hp: 20,
+  starting_hand: 5,
+  max_hand_size: 6,
+  starting_exp_max: 0,
+  deployment_rows: 4,
+  discard_exp_reward: 1,
+  deck_size: 20,
+  max_class_effects: 3,
+  // IA: baralho
+  ai_max_copies: 3,
+  ai_min_creature_share: 0.5,
+  ai_selection_sharpness: 2.5,
+  // IA: avaliação
+  ai_creature_unit: 10,
+  ai_elemental_enabler_bonus: 2,
+  ai_engage_bonus: 10,
+  ai_kite_bonus: 15,
+  ai_bodyblock_bonus: 20,
+  ai_summoner_threat_penalty: 25,
+  ai_cluster_radius: 2,
+  ai_cluster_penalty: 5,
+  ai_hard_cc_factor: 0,
+  ai_soft_cc_factor: 0.5,
+  // IA: decisão
+  ai_summon_cells: 8,
+  ai_max_actions_per_turn: 24,
+  ai_type_preference_scale: 0.25,
+  ai_stale_turns: 2,
+  ai_pressure_step: 2,
+  ai_distance_share: 0.25,
+  // economia
+  starting_coins: 3000,
+  score_base: 150,
+  score_turn_allowance: 40,
+  score_card_allowance: 20,
+  score_hp_multiplier: 100,
+  score_defeat_share: 0.25,
+  points_per_coin: 5,
+  level_first_step: 100,
+  level_step_growth: 1.5,
+  max_account_level: 30,
+  mastery_per_win: 100,
+  pity_packs: 10,
+  // animações e intervalos (ms)
+  anim_fps: 15,
+  anim_sheet_scale: 1.5,
+  anim_token_move: 90,
+  anim_lunge: 260,
+  anim_attack_wait: 280,
+  anim_effect_wait: 450,
+  anim_summoner_hit: 400,
+  anim_cell_flash: 500,
+  anim_summoner_flash: 650,
+  anim_float_text: 900,
+  anim_camera_ease: 110,
+  anim_wide_after_event: 1600,
+  anim_follow_zoom: 2,
+  ui_entrance: 1800,
+  ui_toast: 2600,
+  ui_log_peek: 3500,
+  ui_auto_draw_delay: 350,
+  ui_opening_draw_delay: 180,
+  ui_pack_reveal_gap: 520,
+}
+
+export type ConfigKey = keyof typeof CONFIG_DEFAULTS
+export type EngineConfig = Record<ConfigKey, number>
+
+/** Os valores em uso agora (a página do Mestre troca estes). */
+export const CONFIG: EngineConfig = { ...CONFIG_DEFAULTS }
+
+/** Troca valores em uso (chaves desconhecidas são ignoradas). */
+export function applyConfig(values: Partial<Record<string, number>>): void {
+  for (const [k, v] of Object.entries(values)) if (k in CONFIG_DEFAULTS && typeof v === 'number' && Number.isFinite(v)) CONFIG[k as ConfigKey] = v
+}
+export const configSnapshot = (): EngineConfig => ({ ...CONFIG })
+
+export interface ConfigSpec { key: ConfigKey; label: string; hint: string; min: number; max: number; step: number; unit?: string }
+export interface ConfigGroup { id: string; title: string; note: string; specs: ConfigSpec[] }
+
+const s = (key: ConfigKey, label: string, hint: string, min: number, max: number, step = 1, unit?: string): ConfigSpec => ({ key, label, hint, min, max, step, unit })
+const ms = (key: ConfigKey, label: string, hint: string, max = 5000): ConfigSpec => s(key, label, hint, 0, max, 10, 'ms')
+
+export const CONFIG_GROUPS: ConfigGroup[] = [
+  {
+    id: 'match', title: 'Partida', note: 'Regras de cada partida. Valem a partir da próxima partida.',
+    specs: [
+      s('starting_hp', 'Vida inicial', 'vida de cada invocador', 1, 100),
+      s('starting_hand', 'Mão inicial', 'cartas compradas no começo', 0, 10),
+      s('max_hand_size', 'Limite da mão', 'acima disso, descarta', 1, 12),
+      s('starting_exp_max', 'Energia inicial', 'EXP máxima no primeiro turno', 0, 20),
+      s('deployment_rows', 'Fileiras de invocação', 'quantas fileiras de cada lado aceitam invocações', 1, 6),
+      s('discard_exp_reward', 'EXP por descarte', 'ganho ao descartar uma carta', 0, 10),
+      s('deck_size', 'Tamanho do baralho', 'cartas por baralho (jogador e IA)', 5, 60),
+      s('max_class_effects', 'Efeitos de classe', 'máximo por criatura', 0, 6),
+    ],
+  },
+  {
+    id: 'ai-deck', title: 'IA · baralho', note: 'Como o oponente monta o baralho com as coleções dele.',
+    specs: [
+      s('ai_max_copies', 'Cópias por carta', 'máximo de cópias iguais', 1, 6),
+      s('ai_min_creature_share', 'Parte de criaturas', 'fração mínima do baralho', 0, 1, 0.05),
+      s('ai_selection_sharpness', 'Exigência', 'quanto prefere as cartas mais bem avaliadas', 0, 10, 0.1),
+    ],
+  },
+  {
+    id: 'ai-eval', title: 'IA · avaliação', note: 'Bônus e penalidades que a IA soma ao comparar jogadas (todos os oponentes).',
+    specs: [
+      s('ai_creature_unit', 'Valor de uma criatura', 'escala base das peças', 1, 50),
+      s('ai_elemental_enabler_bonus', 'Bônus elemental', 'cartas que liberam Energia Elemental', 0, 20, 0.5),
+      s('ai_engage_bonus', 'Engajar', 'chegar ao alcance de ataque', 0, 50),
+      s('ai_kite_bonus', 'Atacar de longe', 'atacar sem ficar ao alcance do alvo', 0, 50),
+      s('ai_bodyblock_bonus', 'Bloquear o caminho', 'ficar entre o inimigo e o invocador', 0, 50),
+      s('ai_summoner_threat_penalty', 'Invocador ameaçado', 'penalidade por inimigo perto do invocador', 0, 100),
+      s('ai_cluster_radius', 'Raio de aglomeração', 'casas que contam como amontoado', 0, 6),
+      s('ai_cluster_penalty', 'Penalidade de aglomeração', 'por criatura amontoada', 0, 30),
+      s('ai_hard_cc_factor', 'Valor sob controle forte', 'peso de uma criatura presa', 0, 1, 0.05),
+      s('ai_soft_cc_factor', 'Valor sob controle leve', 'peso de uma criatura atrapalhada', 0, 1, 0.05),
+    ],
+  },
+  {
+    id: 'ai-turn', title: 'IA · decisão', note: 'Quanto a IA pensa por turno e como sai de um impasse.',
+    specs: [
+      s('ai_summon_cells', 'Casas de invocação', 'casas testadas por invocação', 1, 32),
+      s('ai_max_actions_per_turn', 'Ações por turno', 'teto de segurança', 1, 100),
+      s('ai_type_preference_scale', 'Peso da preferência por tipo', 'força das prioridades dos perfis', 0, 2, 0.05),
+      s('ai_stale_turns', 'Turnos parados', 'sem dano até começar a forçar o avanço', 1, 10),
+      s('ai_pressure_step', 'Passo da pressão', 'quanto o avanço cresce por turno parado', 0, 10, 0.5),
+      s('ai_distance_share', 'Peso da distância', 'parte da avaliação que vem da aproximação', 0, 1, 0.05),
+    ],
+  },
+  {
+    id: 'economy', title: 'Economia', note: 'Moedas, pontuação e níveis de conta.',
+    specs: [
+      s('starting_coins', 'Moedas iniciais', 'de um perfil novo', 0, 100000, 100),
+      s('score_base', 'Pontos da vitória', 'base da pontuação', 0, 1000, 10),
+      s('score_turn_allowance', 'Turnos de folga', 'antes de a pontuação cair', 0, 200),
+      s('score_card_allowance', 'Cartas de folga', 'antes de a pontuação cair', 0, 200),
+      s('score_hp_multiplier', 'Pontos por vida', 'multiplica a vida que sobrou (fração)', 0, 1000, 10),
+      s('score_defeat_share', 'Parte na derrota', 'fração dos pontos que a derrota rende', 0, 1, 0.05),
+      s('points_per_coin', 'Pontos por moeda', 'conversão da pontuação', 1, 100),
+      s('level_first_step', 'EXP do nível 2', 'primeiro degrau de nível de conta', 1, 10000, 10),
+      s('level_step_growth', 'Crescimento por nível', 'multiplicador de cada degrau', 1, 3, 0.05),
+      s('max_account_level', 'Nível máximo de conta', '', 1, 100),
+      s('mastery_per_win', 'Maestria por vitória', 'pontos de maestria da habilidade', 0, 1000, 10),
+      s('pity_packs', 'Pacotes até a garantia', 'pacotes sem lendária até vir uma', 1, 100),
+    ],
+  },
+  {
+    id: 'anim', title: 'Animações', note: 'Tempos e tamanhos das animações no tabuleiro.',
+    specs: [
+      s('anim_fps', 'Quadros por segundo', 'das animações padrão', 1, 60),
+      s('anim_sheet_scale', 'Tamanho das animações', 'em relação à casa', 0.5, 4, 0.1),
+      ms('anim_token_move', 'Deslocamento do token', 'suavização do movimento', 1000),
+      ms('anim_lunge', 'Investida do ataque', 'avanço do token ao atacar', 2000),
+      ms('anim_attack_wait', 'Pausa do ataque', 'mínimo antes do próximo evento'),
+      ms('anim_effect_wait', 'Pausa do efeito', 'quando a carta não tem animação própria'),
+      ms('anim_summoner_hit', 'Golpe no invocador', 'pausa sem animação'),
+      ms('anim_cell_flash', 'Brilho das casas', 'casas atingidas por efeito'),
+      ms('anim_summoner_flash', 'Brilho do invocador', 'quando o invocador leva dano'),
+      ms('anim_float_text', 'Números flutuantes', 'dano e cura sobre o token'),
+      ms('anim_camera_ease', 'Suavização da câmera', 'maior = câmera mais lenta', 2000),
+      ms('anim_wide_after_event', 'Câmera afastada', 'depois de carta jogada ou efeito'),
+      s('anim_follow_zoom', 'Zoom sob o mouse', 'aproximação inicial da grade', 1, 3.5, 0.1, '×'),
+    ],
+  },
+  {
+    id: 'ui', title: 'Intervalos', note: 'Quanto tempo avisos e passos automáticos esperam.',
+    specs: [
+      ms('ui_entrance', 'Splash Art de entrada', 'tempo em tela cheia'),
+      ms('ui_toast', 'Avisos', 'tempo do aviso na tela', 10000),
+      ms('ui_log_peek', 'Última linha do registro', 'tempo que fica visível', 10000),
+      ms('ui_auto_draw_delay', 'Compra automática', 'espera antes de comprar'),
+      ms('ui_opening_draw_delay', 'Mão inicial', 'intervalo entre as cartas iniciais'),
+      ms('ui_pack_reveal_gap', 'Abertura de pacote', 'intervalo entre as cartas reveladas'),
+    ],
+  },
+]
+export const CONFIG_SPECS: ConfigSpec[] = CONFIG_GROUPS.flatMap(g => g.specs)

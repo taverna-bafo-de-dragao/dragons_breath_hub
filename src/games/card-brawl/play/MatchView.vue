@@ -4,6 +4,7 @@
 //   canto inferior esquerdo: você, e acima o inspetor (recolhível)
 //   embaixo, no centro: baralho | mão | cemitério, com as ações acima
 // Atalhos: D compra, Espaço passa a vez, Esc cancela.
+import { CONFIG } from '../engine/config'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { SkipForward, Trash2, Play, Droplet, Home, Maximize, Minimize, ScrollText, PanelLeftClose, PanelLeftOpen, ChevronRight } from 'lucide-vue-next'
 import { playMusic } from './audio'
@@ -17,7 +18,7 @@ import Inspector from './Inspector.vue'
 import ResultPanel from './ResultPanel.vue'
 import TokenTip from './TokenTip.vue'
 import GameIcon from '../GameIcon.vue'
-import { settings } from './store'
+import { hudScaleFor, settings } from './store'
 import type { MatchController } from './controller'
 
 const props = defineProps<{ ctl: MatchController }>()
@@ -25,6 +26,13 @@ const emit = defineEmits<{ (e: 'restart'): void; (e: 'choose'): void; (e: 'exit'
 const ctl = props.ctl
 const host = ref<HTMLElement | null>(null)
 let scene: BoardScene | null = null
+// tamanho da HUD: a escala das Opções, ou a automática pelo tamanho da janela
+const viewport = ref({ w: window.innerWidth, h: window.innerHeight })
+const onResize = () => { viewport.value = { w: window.innerWidth, h: window.innerHeight } }
+window.addEventListener('resize', onResize)
+onBeforeUnmount(() => window.removeEventListener('resize', onResize))
+const hud = computed(() => hudScaleFor(settings.hudScale, viewport.value.w, viewport.value.h))
+watch(hud, k => scene?.setHudScale(k))
 
 const spriteFor = (cardId: string): SpriteInfo | null => {
   const w = (wiki.byId as Record<string, any>)[cardId]
@@ -37,6 +45,7 @@ onMounted(async () => {
   scene = new BoardScene(host.value!, ctl, spriteFor)
   await scene.init()
   ctl.animationIdle = () => scene?.whenIdle() ?? Promise.resolve()
+  scene.setHudScale(hud.value)
   if (import.meta.env.DEV) (window as any).__scene = scene
   window.addEventListener('keydown', onKey)
   document.addEventListener('fullscreenchange', onFullscreen)
@@ -155,7 +164,7 @@ let peekTimer: ReturnType<typeof setTimeout> | null = null
 watch(() => ctl.log.length && ctl.log[0]?.id, () => {
   logPeek.value = true
   if (peekTimer) clearTimeout(peekTimer)
-  peekTimer = setTimeout(() => { logPeek.value = false }, 3500)
+  peekTimer = setTimeout(() => { logPeek.value = false }, CONFIG.ui_log_peek)
 })
 const logVisible = computed(() => logMode.value === 'open' || (logMode.value === 'auto' && logPeek.value && !narrow.value))
 const toggleLog = () => { logMode.value = logVisible.value ? 'closed' : 'open' }
@@ -163,7 +172,7 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
 </script>
 
 <template>
-  <div class="cbm">
+  <div class="cbm" :style="{ '--hud': hud }">
     <div ref="host" class="cbm-board"></div>
 
     <!-- topo: navegação e dica -->

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // Loja (shop_screen.gd): os pacotes em ordem de preço, trancados até o nível de conta pedido.
 // Comprar abre o pacote na hora (PackOpening), e a loja espera ele ser fechado.
+import { CONFIG } from '../engine/config'
 import { computed, ref } from 'vue'
 import { Coins, Lock, PackageOpen } from 'lucide-vue-next'
 import { COLLECTION_LABELS, RARITY_LABELS } from '../engine/enums'
-import { CATALOG, PITY_PACKS, REFUSAL_TEXT, buyPack, poolByRarity, refusal, type BoosterPack, type Receipt } from '../engine/economy/shop'
+import { CATALOG, REFUSAL_TEXT, buyPack, poolByRarity, refusal, type BoosterPack, type Receipt } from '../engine/economy/shop'
 import { Rng } from '../engine/rng'
 import { RARITY_COLORS, img, wiki } from '../data.js'
 import { CARDS } from './setup'
@@ -19,7 +20,6 @@ const progress = useProgress()
 const receipt = ref<Receipt | null>(null)
 const opened = ref<BoosterPack | null>(null)
 const notice = ref('')
-
 
 const shelf = computed(() => {
   void progress.revision
@@ -37,7 +37,7 @@ const shelf = computed(() => {
     }
   })
 })
-const pity = computed(() => { void progress.revision; return Math.max(0, PITY_PACKS - progress.packsSinceLegendary) })
+const pity = computed(() => { void progress.revision; return Math.max(0, CONFIG.pity_packs - progress.packsSinceLegendary) })
 
 function buy(p: BoosterPack): void {
   const r = buyPack(progress, p, new Rng())

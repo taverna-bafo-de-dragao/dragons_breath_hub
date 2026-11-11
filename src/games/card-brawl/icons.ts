@@ -29,6 +29,7 @@ import {
   mdiAlien, mdiStarShooting, mdiRobot, mdiBiohazard, mdiShimmer, mdiButterfly, mdiHumanMaleHeight, mdiHuman,
   mdiEmoticonDevil, mdiCoffin, mdiLiquidSpot, mdiSprout,
 } from '@mdi/js'
+import { reactive } from 'vue'
 import { faDragon } from '@fortawesome/free-solid-svg-icons'
 import { ELEMENT_COLORS } from './data.js'
 
@@ -108,9 +109,20 @@ const WIDE: Record<string, { path: string; w: number; h: number }> = {
   'Tipo: Dragão': { path: faDragon.icon[4] as string, w: faDragon.icon[0], h: faDragon.icon[1] },
 }
 
+/** Ícones trocados na página do Mestre (coleção renomeada ou com ícone novo), por nome exibido. */
+const OVERRIDES: Record<string, GameIconDef> = reactive({})
+export function setIconOverride(name: string, def: GameIconDef | null): void {
+  if (def) OVERRIDES[name] = def
+  else delete OVERRIDES[name]
+}
+
+/** Todos os nomes com ícone próprio (para escolher um ícone pelo nome). */
+export const GAME_ICON_NAMES: string[] = [...Object.keys(ELEMENTS), ...Object.keys(OTHERS), ...Object.keys(WIDE)].filter(n => !n.startsWith('Áeea'))
+
 /** Ícone pelo nome exibido (elemento, tipo, classe, efeito, ativador, forma, condição, tamanho ou ação). */
 export function gameIcon(name: string | null | undefined): GameIconDef | null {
   if (!name) return null
+  if (OVERRIDES[name]) return OVERRIDES[name]
   if (ELEMENTS[name]) return { path: ELEMENTS[name], color: EL[name] }
   const element = ELEMENT_OF_STATUS[name]
   if (element) return { path: ELEMENTS[element], color: EL[element] }

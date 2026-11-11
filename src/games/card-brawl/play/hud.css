@@ -1,6 +1,9 @@
 /* ---------- Card Brawl Tactics: HUD flutuante sobre o tabuleiro em tela cheia ---------- */
 .cbm { --card-w: 136px; --card-h: 216px; --edge: 12px; --side: 300px; --piles: calc(2 * var(--card-w) + 10px); --actions-h: 84px; }
 .cbm > :not(.cbm-board) { position: absolute; z-index: 2; }
+/* tamanho da HUD (Opções > Tamanho da interface): tudo por cima do tabuleiro, menos o que segue o
+   tabuleiro (ficha do token) ou cobre a tela (entrada da carta, resultado) */
+.cbm > :not(.cbm-board):not(.tip):not(.cbm-entrance):not(.cbm-end) { zoom: var(--hud, 1); }
 
 /* canto: menu e tela cheia; dica no topo */
 .hud-corner { top: var(--edge); left: var(--edge); display: flex; gap: 6px; }
@@ -90,7 +93,7 @@
 /* celular: painéis empilhados em cima, mão rolando embaixo, inspetor e registro só quando abertos */
 @media (max-width: 760px) {
   .cbm { --side: 46vw; --edge: 6px; }
-  .hud-bottom, .hud-piles { zoom: .6; }
+  .hud-bottom, .hud-piles { zoom: calc(.6 * var(--hud, 1)); }
   .hud-hint { top: auto; bottom: 180px; max-width: 92vw; font-size: 12px; }
   .hud-corner { top: auto; bottom: 6px; left: 6px; flex-direction: column; }
   .hud-left { top: var(--edge); bottom: auto; }

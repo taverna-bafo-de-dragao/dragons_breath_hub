@@ -55,10 +55,12 @@ export interface Settings {
   splashEntrance: boolean
   /** Último baralho escolhido (para jogar e para abrir no construtor). */
   lastDeck: string
+  /** Tamanho da HUD e das cartas na partida (0 = automático, pelo tamanho da tela). */
+  hudScale: number
 }
 
 const SETTINGS_KEY = 'card-brawl/settings'
-const DEFAULTS: Settings = { version: 1, volumes: { master: 0.8, music: 0.6, effects: 0.8 }, cardArt: 'sprite', autoDraw: true, opponentDelay: 500, splashEntrance: true, lastDeck: '' }
+const DEFAULTS: Settings = { version: 1, volumes: { master: 0.8, music: 0.6, effects: 0.8 }, cardArt: 'sprite', autoDraw: true, opponentDelay: 500, splashEntrance: true, lastDeck: '', hudScale: 0 }
 
 function loadSettings(): Settings {
   try {
@@ -72,3 +74,15 @@ export const settings = reactive<Settings>(loadSettings())
 watch(settings, s => { try { store.setItem(SETTINGS_KEY, JSON.stringify(s)) } catch { /* sem armazenamento */ } }, { deep: true })
 
 export function resetSettings(): void { Object.assign(settings, structuredClone(DEFAULTS)) }
+
+/** Escalas oferecidas nas Opções (0 = automático). */
+export const HUD_SCALES = [0, 0.6, 0.7, 0.8, 0.9, 1, 1.1]
+/**
+ * A escala da HUD em uso. No automático, a HUD foi desenhada para uma tela de ~1150 px de altura
+ * e encolhe em telas menores (até 60%); no celular a mão já tem a própria redução.
+ */
+export function hudScaleFor(choice: number, w: number, h: number): number {
+  if (choice > 0) return choice
+  if (w <= 760) return 1
+  return Math.round(Math.max(0.6, Math.min(1, h / 1150, w / 1900)) * 100) / 100
+}

@@ -7,10 +7,16 @@ import { CARDS } from '../../play/setup'
 import { EFFECT_TEMPLATES, newDefinition, validate } from '../../master/schema'
 import {
   addCollection, diff, draftOf, isChanged, isOpponentChanged, master, opponentDraft, patchMarkdown, rawProfile, revertCard, revertOpponent, saveCard,
-  saveOpponent, setArchetype, validateOpponent,
+  saveOpponent, setArchetype, validateOpponent, collectionDraft, saveCollection, revertCollection, removeNewCollection, newPack,
+  validateCollection, saveConfig, resetConfig, isConfigChanged, validateConfig,
 } from '../../master/store'
+import { COLLECTION_LABELS, Collection } from '../enums'
+import { CATALOG } from '../economy/shop'
+import { gameIcon } from '../../icons'
+import { CONFIG } from '../config'
+import { MatchManager } from '../manager'
 import { PERSONALITIES, PROFILES, profileFromRaw } from '../ai/personality'
-import { newSetup } from '../../play/setup'
+import { newSetup, STARTER_DECK } from '../../play/setup'
 
 const creature = (): CreatureCardData => draftOf('goblin_archer') as CreatureCardData
 afterEach(() => {
@@ -138,5 +144,73 @@ describe('oponentes', () => {
     expect(md).toContain('## Ignar, a Fornalha (`ignar_the_forge`)')
     expect(md).toContain('| `race_threshold` | `3` | `1.25` |')
     expect(md).toContain('"collections_current": true')
+  })
+})
+
+describe('coleções', () => {
+  afterEach(() => {
+    for (const id of Object.keys(master.collections).map(Number)) revertCollection(id)
+    for (const id of Object.keys(master.newCollections).map(Number)) removeNewCollection(id)
+  })
+
+  it('renomear, trocar o pacote e reverter mexe no jogo (rótulo, loja)', () => {
+    const c = collectionDraft(Collection.GOBLINS)!
+    expect(c.pack?.price).toBe(40)
+    c.label = 'Goblins Teste'
+    c.pack!.price = 75
+    c.description = 'Teste'
+    saveCollection(c)
+    expect(COLLECTION_LABELS[Collection.GOBLINS]).toBe('Goblins Teste')
+    const pack = CATALOG.find(p => p.collection === Collection.GOBLINS)!
+    expect(pack).toMatchObject({ price: 75, description: 'Teste' })
+    // o nome novo herda o ícone do antigo
+    expect(gameIcon('Goblins Teste')).toEqual(gameIcon('Goblins'))
+    expect(patchMarkdown()).toContain('## Coleções alteradas')
+    revertCollection(Collection.GOBLINS)
+    expect(COLLECTION_LABELS[Collection.GOBLINS]).toBe('Goblins')
+    expect(CATALOG.find(p => p.collection === Collection.GOBLINS)!.price).toBe(40)
+  })
+  it('coleção nova ganha pacote na loja e pode ser removida', () => {
+    const id = addCollection('Piratas')!
+    const c = collectionDraft(id)!
+    c.pack = newPack(c)
+    expect(c.pack.id).toBe('pack_piratas')
+    saveCollection(c)
+    expect(CATALOG.some(p => p.collection === id)).toBe(true)
+    removeNewCollection(id)
+    expect(CATALOG.some(p => p.collection === id)).toBe(false)
+    expect(COLLECTION_LABELS[id]).toBeUndefined()
+  })
+  it('regras: nome repetido e preço negativo são erro', () => {
+    const c = collectionDraft(Collection.GOBLINS)!
+    c.label = 'halflings'
+    c.pack!.price = -1
+    expect(validateCollection(c).filter(i => i.level === 'erro')).toHaveLength(2)
+  })
+})
+
+describe('configuração do motor', () => {
+  afterEach(() => resetConfig())
+  it('salvar aplica no motor e entra no patch; o padrão sai da lista', () => {
+    saveConfig({ starting_hp: 30, anim_lunge: 260 })
+    expect(CONFIG.starting_hp).toBe(30)
+    expect(isConfigChanged('starting_hp')).toBe(true)
+    expect(isConfigChanged('anim_lunge')).toBe(false)
+    const setup = newSetup(null)
+    expect(setup.config?.starting_hp).toBe(30)
+    const md = patchMarkdown()
+    expect(md).toContain('# Configurações do motor')
+    expect(md).toContain('| `starting_hp` | Vida inicial | 20 | 30 |')
+    resetConfig()
+    expect(CONFIG.starting_hp).toBe(20)
+  })
+  it('a partida usa a vida inicial configurada', () => {
+    saveConfig({ starting_hp: 33 })
+    const m = new MatchManager(CARDS, 7)
+    m.startMatch(STARTER_DECK, STARTER_DECK, ['A', 'B'])
+    expect(m.state.players[0].hp).toBe(33)
+  })
+  it('valores fora da faixa são erro', () => {
+    expect(validateConfig({ starting_hp: 0, anim_fps: 61 })).toHaveLength(2)
   })
 })
