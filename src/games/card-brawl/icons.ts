@@ -2,19 +2,28 @@
 // pixel art que vinham do Godot. Tudo o que tem elemento usa a cor do elemento (ELEMENT_COLORS);
 // o resto usa a cor do texto em volta.
 import {
-  mdiHexagonOutline, mdiFire, mdiWater, mdiTerrain, mdiWeatherWindy, mdiSnowflake, mdiLightningBolt, mdiWhiteBalanceSunny,
-  mdiMoonWaningCrescent, mdiAutoFix, mdiBrain, mdiFlask, mdiBottleTonicSkull,
-  mdiPaw, mdiCreation, mdiShieldSword, mdiStarFourPoints, mdiMapLegend,
-  mdiSword, mdiBowArrow, mdiWizardHat, mdiShield,
-  mdiAlertOctagon, mdiShieldHalfFull, mdiRunFast, mdiEmoticonAngry, mdiHammer, mdiArrowExpandHorizontal, mdiRun, mdiClockFast,
-  mdiIncognito, mdiSwordCross, mdiHandBackRight, mdiAtom, mdiChevronTripleUp, mdiCandle, mdiYinYang, mdiHeartPlus, mdiShieldStar,
+  // sistema
+  mdiArrowAll, mdiSwordCross, mdiArrowCollapseDown, mdiCancel, mdiCards, mdiGraveStone,
+  // elementos
+  mdiMoonNew, mdiFire, mdiWater, mdiLeaf, mdiWeatherWindy, mdiSnowflake, mdiLightningBolt, mdiWhiteBalanceSunny,
+  mdiSkullOutline, mdiAtomVariant, mdiEye, mdiFlask, mdiBottleTonicSkull,
+  // tipos e classes
+  mdiPaw, mdiCreation, mdiShieldSword, mdiStarFourPoints, mdiMapLegend, mdiScriptText,
+  mdiSword, mdiBullseyeArrow, mdiBookOpenBlankVariant, mdiShield,
+  // efeitos de classe
+  mdiArmFlex, mdiSecurity, mdiHorseVariantFast, mdiMace, mdiBowArrow, mdiRunFast, mdiTimerSand, mdiIncognito,
+  mdiHandBackRight, mdiAtom, mdiWizardHat, mdiStarDavid, mdiWeatherSunny, mdiHeartPlus, mdiShieldStar,
   mdiMusicNote, mdiBookCross, mdiShieldCheck,
-  mdiCircleSmall, mdiBullhorn, mdiBloodBag, mdiMeditation, mdiTargetAccount, mdiShoePrint, mdiCards, mdiHeadLightbulb,
-  mdiTimerSand, mdiDramaMasks, mdiGraveStone, mdiArmFlex, mdiHandHeart, mdiGestureTap, mdiFlagCheckered,
-  mdiAccount, mdiCrosshairs, mdiVectorCircle, mdiVectorLine, mdiTriangleOutline, mdiPlusThick, mdiBomb, mdiGrid, mdiSquareOutline,
-  mdiHandcuffs, mdiNeedle, mdiEyeOff, mdiEarHearingOff, mdiArrowCollapseDown, mdiAccountCancel, mdiHeadAlert, mdiHeartFlash,
-  mdiEmoticonSadOutline, mdiTarget, mdiKnife, mdiSwapVertical, mdiFeather, mdiLightbulbOn, mdiGhostOutline,
-  mdiInfinity, mdiWall,
+  // ativadores
+  mdiCircleSmall, mdiFlag, mdiMedal, mdiTargetAccount, mdiCardsPlaying, mdiHeadLightbulb, mdiMirror, mdiAutoFix,
+  mdiHandHeart, mdiGestureTap,
+  // formas de alvo
+  mdiAccount, mdiCrosshairs, mdiVectorCircle, mdiVectorLine, mdiCone, mdiPlusThick, mdiBomb, mdiGrid, mdiSquareOutline,
+  // condições
+  mdiLock, mdiNeedle, mdiEyeOff, mdiEarHearingOff, mdiSleep, mdiHeart, mdiEmoticonSadOutline, mdiTarget,
+  mdiShieldOffOutline, mdiSwapVertical, mdiShieldSun, mdiFeather, mdiFlare, mdiGhostOutline, mdiShieldCross, mdiWall,
+  // tamanhos e efeitos
+  mdiSizeS, mdiSizeM, mdiSizeL, mdiSizeXl, mdiSizeXxl, mdiArrowUpBoldHexagonOutline, mdiArrowDownBoldHexagonOutline,
 } from '@mdi/js'
 import { ELEMENT_COLORS } from './data.js'
 
@@ -23,9 +32,9 @@ export interface GameIconDef { path: string; color?: string }
 const EL = ELEMENT_COLORS as Record<string, string>
 
 const ELEMENTS: Record<string, string> = {
-  Neutro: mdiHexagonOutline, Fogo: mdiFire, 'Água': mdiWater, Terra: mdiTerrain, Ar: mdiWeatherWindy, Gelo: mdiSnowflake,
-  Eletricidade: mdiLightningBolt, Luz: mdiWhiteBalanceSunny, Trevas: mdiMoonWaningCrescent, Arcano: mdiAutoFix,
-  'Psíquico': mdiBrain, 'Ácido': mdiFlask, Veneno: mdiBottleTonicSkull,
+  Neutro: mdiMoonNew, Fogo: mdiFire, 'Água': mdiWater, Terra: mdiLeaf, Ar: mdiWeatherWindy, Gelo: mdiSnowflake,
+  Eletricidade: mdiLightningBolt, Luz: mdiWhiteBalanceSunny, Trevas: mdiSkullOutline, Arcano: mdiAtomVariant,
+  'Psíquico': mdiEye, 'Ácido': mdiFlask, Veneno: mdiBottleTonicSkull,
 }
 
 /** Condições elementais (StatusRegistry / ELEMENT_STATUS_LADDER): o ícone e a cor do elemento. */
@@ -45,39 +54,76 @@ const ELEMENT_OF_STATUS: Record<string, string> = {
 }
 
 const OTHERS: Record<string, string> = {
-  // tipos de carta
-  Criatura: mdiPaw, Magia: mdiCreation, Equipamento: mdiShieldSword, Habilidade: mdiStarFourPoints, 'Cenário': mdiMapLegend, 'Missão': mdiFlagCheckered,
+  // sistema
+  Mover: mdiArrowAll, Atacar: mdiSwordCross, Invocar: mdiArrowCollapseDown, Cancelar: mdiCancel, Baralho: mdiCards, 'Cemitério': mdiGraveStone,
+  // tipos de carta ("Missão" também é o ativador)
+  Criatura: mdiPaw, Magia: mdiCreation, Equipamento: mdiShieldSword, Habilidade: mdiStarFourPoints, 'Cenário': mdiMapLegend, 'Missão': mdiScriptText,
   // classes
-  Marcial: mdiSword, Especialista: mdiBowArrow, Conjurador: mdiWizardHat, 'Guardião': mdiShield,
-  // efeitos de classe
-  'Ameaçador': mdiAlertOctagon, Defensor: mdiShieldHalfFull, Investida: mdiRunFast, 'Fúria': mdiEmoticonAngry, Esmagamento: mdiHammer,
-  Alcance: mdiArrowExpandHorizontal, Disparada: mdiRun, Iniciativa: mdiClockFast, Furtividade: mdiIncognito, 'Ataque Rápido': mdiSwordCross,
-  'Manipulação': mdiHandBackRight, Catalisador: mdiAtom, Amplificador: mdiChevronTripleUp, Ritual: mdiCandle, 'Afinidade Elemental': mdiYinYang,
+  Marcial: mdiSword, Especialista: mdiBullseyeArrow, Conjurador: mdiBookOpenBlankVariant, 'Guardião': mdiShield,
+  // efeitos de classe — Marcial
+  'Ameaçador': mdiArmFlex, Defensor: mdiSecurity, Investida: mdiHorseVariantFast, 'Fúria': mdiFire, Esmagamento: mdiMace,
+  // Especialista
+  Alcance: mdiBowArrow, Disparada: mdiRunFast, Iniciativa: mdiTimerSand, Furtividade: mdiIncognito, 'Ataque Rápido': mdiSwordCross,
+  // Conjurador
+  'Manipulação': mdiHandBackRight, Catalisador: mdiAtom, Amplificador: mdiWizardHat, Ritual: mdiStarDavid, 'Afinidade Elemental': mdiWeatherSunny,
+  // Guardião
   Restaurar: mdiHeartPlus, 'Proteção': mdiShieldStar, 'Inspiração': mdiMusicNote, 'Fé': mdiBookCross, Imunidade: mdiShieldCheck,
   // ativadores
-  'Sem ativador': mdiCircleSmall, 'Grito de Guerra': mdiBullhorn, 'Sanguinário': mdiBloodBag, Disciplina: mdiMeditation,
-  Emboscada: mdiTargetAccount, 'Evasão': mdiShoePrint, 'Prestidigitação': mdiCards, 'Concentração': mdiHeadLightbulb,
-  'Preparação': mdiTimerSand, Truque: mdiDramaMasks, 'Sacrifício': mdiGraveStone, 'Determinação': mdiArmFlex,
-  'Redenção': mdiHandHeart, Manual: mdiGestureTap, // "Missão" (ativador) usa o ícone do tipo de carta
+  'Sem ativador': mdiCircleSmall, 'Grito de Guerra': mdiFlag, 'Sanguinário': mdiWater, Disciplina: mdiMedal,
+  Emboscada: mdiTargetAccount, 'Evasão': mdiWeatherWindy, 'Prestidigitação': mdiCardsPlaying, 'Concentração': mdiHeadLightbulb,
+  'Preparação': mdiMirror, Truque: mdiAutoFix, 'Sacrifício': mdiGraveStone, 'Determinação': mdiShieldSword,
+  'Redenção': mdiHandHeart, Manual: mdiGestureTap,
   // formas de alvo
   'Alvo: Si mesmo': mdiAccount, 'Alvo: Único': mdiCrosshairs, 'Área: Pessoal': mdiVectorCircle, 'Área: Linha': mdiVectorLine,
-  'Área: Cone': mdiTriangleOutline, 'Área: Cruz': mdiPlusThick, 'Áeea: Cruz': mdiPlusThick, 'Área: Explosão': mdiBomb,
+  'Área: Cone': mdiCone, 'Área: Cruz': mdiPlusThick, 'Áeea: Cruz': mdiPlusThick, 'Área: Explosão': mdiBomb,
   'Alvo: Todo o tabuleiro': mdiGrid, 'Área: Quadrado': mdiSquareOutline,
   // condições sem elemento
-  Contido: mdiHandcuffs, Perfurado: mdiNeedle, Cego: mdiEyeOff, Surdo: mdiEarHearingOff, 'Caído': mdiArrowCollapseDown,
-  Paralisado: mdiAccountCancel, Atordoado: mdiHeadAlert, Encantado: mdiHeartFlash, Amedrontado: mdiEmoticonSadOutline,
-  Marcado: mdiTarget, Retalhado: mdiKnife, Sangrando: mdiBloodBag, Invertido: mdiSwapVertical,
-  'Resistência Elemental': mdiShieldHalfFull, Voo: mdiFeather, Iluminado: mdiLightbulbOn, 'Invisível': mdiGhostOutline,
-  Imortal: mdiInfinity, Petrificado: mdiWall,
+  Contido: mdiLock, Perfurado: mdiNeedle, Cego: mdiEyeOff, Surdo: mdiEarHearingOff, 'Caído': mdiSleep,
+  Paralisado: mdiCancel, Atordoado: mdiCreation, Encantado: mdiHeart, Amedrontado: mdiEmoticonSadOutline,
+  Marcado: mdiTarget, Retalhado: mdiShieldOffOutline, Sangrando: mdiWater, Invertido: mdiSwapVertical,
+  'Resistência Elemental': mdiShieldSun, Voo: mdiFeather, Iluminado: mdiFlare, 'Invisível': mdiGhostOutline,
+  Imortal: mdiShieldCross, Petrificado: mdiWall,
+  // tamanhos
+  Pequeno: mdiSizeS, 'Médio': mdiSizeM, Grande: mdiSizeL, Enorme: mdiSizeXl, Gigantesco: mdiSizeXxl,
+  // efeitos de atributo
+  Buff: mdiArrowUpBoldHexagonOutline, Debuff: mdiArrowDownBoldHexagonOutline,
 }
 
-/** Ícone pelo nome exibido (elemento, tipo, classe, efeito de classe, ativador, forma ou condição). */
+/** Ícone pelo nome exibido (elemento, tipo, classe, efeito, ativador, forma, condição, tamanho ou ação). */
 export function gameIcon(name: string | null | undefined): GameIconDef | null {
   if (!name) return null
   if (ELEMENTS[name]) return { path: ELEMENTS[name], color: EL[name] }
   const element = ELEMENT_OF_STATUS[name]
   if (element) return { path: ELEMENTS[element], color: EL[element] }
   return OTHERS[name] ? { path: OTHERS[name] } : null
+}
+
+/**
+ * Nome do ícone de uma linha de efeito da Wiki. Linhas com nome usam o nome; as sem nome
+ * ("ATK +1 DEF +1", "Concede Proteção ao alvo"...) são lidas pelo texto: bônus = Buff,
+ * penalidade = Debuff, e o que é concedido, aplicado ou removido usa o próprio ícone.
+ */
+export function entryIconName(e: { name?: string; description?: string }): string {
+  if (e.name) return e.name
+  const d = e.description ?? ''
+  const named = /^(?:Concede|Aplica|Remove)\s+(.+?)(?:\s+(?:ao alvo|do alvo|por|a|em)\b|$)/.exec(d)
+  if (named && gameIcon(named[1].trim())) return named[1].trim()
+  const cls = /classe (\p{L}+)/u.exec(d)
+  if (cls && gameIcon(cls[1])) return cls[1]
+  const el = /\((\p{L}+)\)/u.exec(d)
+  if (/dano/i.test(d) && el && gameIcon(el[1])) return el[1]
+  const attack = /^Ataques causam dano de (\p{L}+)/u.exec(d)
+  if (attack && gameIcon(attack[1])) return attack[1]
+  if (/^Bane\b/.test(d)) return 'Banir'
+  if (/^(?:Destrói|Ressuscita)\b/.test(d) || /descartar/.test(d)) return 'Cemitério'
+  if (/^Invoca\b/.test(d)) return 'Invocar'
+  if (/^(?:Empurra|Puxa|Troca de lugar)\b/.test(d)) return 'Mover'
+  if (/^(?:Compra|Embaralha|Revela)\b/.test(d)) return 'Baralho'
+  if (/^Ressuscita\b/.test(d)) return 'Cemitério'
+  if (/^Restaura\b/.test(d)) return 'Restaurar'
+  if (/(?:ATK|DEF|VEL|Alcance|Nível)\s*[-−]\s*\d/.test(d)) return 'Debuff'
+  if (/(?:ATK|DEF|VEL|Alcance|Nível)\s*\+\s*\d/.test(d)) return 'Buff'
+  return ''
 }
 
 export const elementColor = (name: string): string => EL[name] ?? '#888'

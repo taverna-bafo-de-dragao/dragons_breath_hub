@@ -6,6 +6,7 @@ import { classEffectDescription, classEffectLabel } from '../engine/classEffects
 import { statusDescription, statusLabel } from '../engine/statuses'
 import { TriggerType } from '../engine/enums'
 import GameCard from './GameCard.vue'
+import GameIcon from '../GameIcon.vue'
 import type { MatchController } from './controller'
 
 const props = defineProps<{ ctl: MatchController }>()
@@ -73,7 +74,7 @@ const hasManual = computed(() => {
         <div v-if="creature.gear.length" class="ins-list"><div v-for="g in creature.gear" :key="g">⚔ {{ g }}</div></div>
       </div>
       <div v-if="selectedMine" class="ins-actions">
-        <button v-if="ctl.canReachSummoner()" class="cb-btn danger" @click="ctl.attackSummoner()">Atacar o invocador</button>
+        <button v-if="ctl.canReachSummoner()" class="cb-btn danger" @click="ctl.attackSummoner()"><GameIcon name="Atacar" :size="16" /> Atacar o invocador</button>
         <button v-if="hasManual" class="cb-btn" @click="ctl.activateSelected()">Ativar efeito</button>
       </div>
     </template>

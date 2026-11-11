@@ -5,7 +5,7 @@
 //   embaixo, no centro: baralho | mão | cemitério, com as ações acima
 // Atalhos: D compra, Espaço passa a vez, Esc cancela.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { SkipForward, X, Trash2, Play, Droplet, Home, Maximize, Minimize, ScrollText, PanelLeftClose, PanelLeftOpen, ChevronRight, Skull } from 'lucide-vue-next'
+import { SkipForward, Trash2, Play, Droplet, Home, Maximize, Minimize, ScrollText, PanelLeftClose, PanelLeftOpen, ChevronRight } from 'lucide-vue-next'
 import { playMusic } from './audio'
 import { CardType, ClassEffect } from '../engine/enums'
 import { cardType, isCreature, printedClassEffects } from '../engine/cards'
@@ -16,6 +16,7 @@ import SummonerPanel from './SummonerPanel.vue'
 import Inspector from './Inspector.vue'
 import ResultPanel from './ResultPanel.vue'
 import TokenTip from './TokenTip.vue'
+import GameIcon from '../GameIcon.vue'
 import { settings } from './store'
 import type { MatchController } from './controller'
 
@@ -112,6 +113,14 @@ const hint = computed(() => {
   if (mustDiscard.value) return 'Mão cheia: escolha uma carta e descarte.'
   return 'Jogue cartas, mova e ataque. Espaço passa a vez.'
 })
+/** Ícones das ações da dica: invocar, mover e atacar. */
+const hintIcons = computed(() => {
+  void ctl.version.value
+  if (over.value || !myTurn.value) return []
+  if (ctl.ui.mode === 'summon') return ['Invocar']
+  if (ctl.ui.mode === 'creature') return ['Mover', 'Atacar']
+  return []
+})
 const playLabel = computed(() => {
   const c = selected.value
   if (!c) return ''
@@ -161,7 +170,7 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
         <Minimize v-if="fullscreen" :size="18" /><Maximize v-else :size="18" />
       </button>
     </div>
-    <div class="hud-hint" :class="{ mine: myTurn }">{{ hint }}</div>
+    <div class="hud-hint" :class="{ mine: myTurn }"><GameIcon v-for="n in hintIcons" :key="n" :name="n" :size="16" />{{ hint }}</div>
 
     <!-- oponente e registro (direita) -->
     <div class="hud-right">
@@ -199,14 +208,14 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
           <button v-if="playLabel" class="cb-btn" @click="ctl.playSelected()"><Play :size="16" /> {{ playLabel }}</button>
           <button v-if="canRitual" class="cb-btn" title="Paga o Nível com vida em vez de EXP" :class="{ on: ctl.ui.payWithHp }" @click="ctl.ui.payWithHp = !ctl.ui.payWithHp"><Droplet :size="16" /> {{ ctl.ui.payWithHp ? 'Pagando com vida' : 'Pagar com vida (Ritual)' }}</button>
           <button class="cb-btn" @click="ctl.discardSelected()"><Trash2 :size="16" /> Descartar</button>
-          <button class="cb-btn" @click="ctl.clearSelection()"><X :size="16" /> Cancelar <kbd>Esc</kbd></button>
+          <button class="cb-btn" @click="ctl.clearSelection()"><GameIcon name="Cancelar" :size="16" /> Cancelar <kbd>Esc</kbd></button>
         </template>
       </div>
     </div>
     <div ref="trayEl" class="hud-bottom">
       <div class="hud-tray">
         <button class="pile deck" :class="{ due: mustDraw }" :disabled="!mustDraw" :title="mustDraw ? 'Comprar (D)' : 'Baralho'" @click="ctl.draw()">
-          <span class="pile-back"></span><b>{{ deckCount }}</b><small>Baralho</small>
+          <span class="pile-back"></span><span class="pile-icon"><GameIcon name="Baralho" :size="44" /></span><b>{{ deckCount }}</b><small>Baralho</small>
         </button>
         <div class="cbm-hand" :style="{ '--overlap': overlap + 'px' }">
           <button v-for="c in hand" :key="c.i + c.id" class="cbm-hand-card" :class="{ up: ctl.ui.handIndex === c.i }" @click="ctl.pickHand(c.i)">
@@ -216,7 +225,7 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
         <div class="pile-wrap">
           <button class="pile grave" :title="grave.length ? 'Ver o cemitério' : 'Cemitério vazio'" :disabled="!grave.length" @click="graveOpen = !graveOpen">
             <span v-if="grave.length" class="pile-top"><GameCard :id="grave[0]" /></span>
-            <span v-else class="pile-face"><Skull :size="40" /></span><b>{{ grave.length }}</b><small>Cemitério</small>
+            <span v-else class="pile-face"><GameIcon name="Cemitério" :size="44" /></span><b>{{ grave.length }}</b><small>Cemitério</small>
           </button>
           <ul v-if="graveOpen && grave.length" class="grave-list">
             <li v-for="(id, i) in grave" :key="i"><button @click="ctl.ui.inspect = { kind: 'card', id }">{{ ctl.card(id)?.display_name ?? id }}</button></li>

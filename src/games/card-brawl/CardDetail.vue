@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import { img, RARITY_COLORS, ELEMENT_COLORS, sectionCards, sectionInfo, sectionOf } from './data.js'
 import SpriteAnim from './SpriteAnim.vue'
 import GameIcon from './GameIcon.vue'
+import { entryIconName } from './icons'
 
 const props = defineProps({ card: Object, base: String })
 const sec = computed(() => sectionOf(props.card))
@@ -89,7 +90,7 @@ const printedEntries = computed(() => props.card.entries.filter(e => !props.card
           <h2>Efeito especial{{ card.effect?.continuous ? ' (contínuo)' : '' }}</h2>
           <p v-if="card.effect && card.effect.text !== card.effect.parts.join(', ')" class="cbw-effect-name">{{ card.effect.text }}</p>
           <div v-for="(e, i) in printedEntries" :key="i" class="cbw-entry">
-            <span class="cbw-ico"><GameIcon :name="e.name" :size="22" /></span>
+            <span class="cbw-ico"><GameIcon :name="entryIconName(e)" :size="22" /></span>
             <div><b v-if="e.name">{{ e.name }}</b><p v-for="l in lines(e.description)" :key="l">{{ l }}</p></div>
           </div>
         </section>
@@ -98,7 +99,7 @@ const printedEntries = computed(() => props.card.entries.filter(e => !props.card
       <section class="cbw-box">
         <h2>Ficha</h2>
         <dl class="cbw-facts">
-          <template v-for="[k, v] in facts" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template>
+          <template v-for="[k, v] in facts" :key="k"><dt>{{ k }}</dt><dd><GameIcon v-if="k === 'Tamanho'" :name="card.size" :size="18" /> {{ v }}</dd></template>
           <dt>ID</dt><dd><code>{{ card.id }}</code></dd>
         </dl>
       </section>
