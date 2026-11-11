@@ -6,7 +6,7 @@ import { ClassEffect, TriggerType } from './enums'
 import { Ev, event, type MatchEvent } from './actions'
 import * as Status from './statuses'
 import { applyEffect, describeDefinition } from './effects'
-import { EffectContext, aimCandidates, eligibleAims, needsAim, resolveTargets } from './targeting'
+import { EffectContext, aimCandidates, clampAim, eligibleAims, isDirectional, needsAim, resolveTargets } from './targeting'
 import type { CreatureInstance } from './creature'
 import type { MatchState } from './state'
 import type { MatchManager } from './manager'
@@ -50,10 +50,10 @@ export type TriggerOpts = Record<string, any>
 interface Pending { trigger: number; opts: TriggerOpts }
 interface Awaiting {
   definition: EffectDefinitionData; creature: CreatureInstance | null; owner: number; card: CardData | null
-  opts: TriggerOpts; origin: Cell; cells: Cell[]; phase: number
+  opts: TriggerOpts; origin: Cell; extent: number; cells: Cell[]; phase: number
 }
 
-export interface PendingChoice { owner: number; cardId: string; trigger: number; origin: Cell; cells: Cell[]; pattern: TargetPatternData | null }
+export interface PendingChoice { owner: number; cardId: string; trigger: number; origin: Cell; extent: number; cells: Cell[]; pattern: TargetPatternData | null }
 
 export const MAX_STEPS = 64
 
@@ -208,6 +208,15 @@ export class TriggerBus {
     if (!ctx.aimCells.length) ctx.aimCells.push(ctx.aimCell)
     const facing = opts.aim_direction as number[] | undefined
     if (Array.isArray(facing) && facing.length === 2) ctx.aimDirection = { x: Number(facing[0]), y: Number(facing[1]) }
+    ctx.originExtent = source ? source.getExtent() : 1
+    if (source) {
+      // a mira de uma criatura não passa do alcance do efeito (casas a partir do corpo dela)
+      ctx.aimCell = clampAim(def.pattern, ctx.originCell, ctx.aimCell, ctx.originExtent)
+      ctx.aimCells = ctx.aimCells.map(c => clampAim(def.pattern, ctx.originCell, c, ctx.originExtent))
+      // sem mira, Linha/Cone apontam para o lado do inimigo (o jogador 0 começa embaixo)
+      const unaimed = !('aim_cell' in opts) && ctx.aimDirection.x === 0 && ctx.aimDirection.y === 0
+      if (unaimed && isDirectional(def.pattern)) ctx.aimDirection = owner === 0 ? { x: 0, y: -1 } : { x: 0, y: 1 }
+    }
 
     // Correção de regra (RULE_CHANGES.md #1): uma mira informada é respeitada. O Godot a
     // descartava e escolhia sozinho entre as casas perto da origem, o que perdia o alvo da magia,
@@ -219,9 +228,9 @@ export class TriggerBus {
         // ou casa possível, mesmo sem alvo nela; antes só as que atingiam alguém, e sem nenhuma o
         // efeito sumia sem perguntar. Alvo único continua pedindo uma criatura.
         const single = def.pattern?.shape === TargetShape.SINGLE
-        const choices = single ? eligibleAims(this.state, def.pattern, ctx) : aimCandidates(def.pattern, ctx.originCell)
+        const choices = single ? eligibleAims(this.state, def.pattern, ctx) : aimCandidates(def.pattern, ctx.originCell, ctx.originExtent)
         if (!choices.length) return events
-        this.awaiting = { definition: def, creature: source, owner, card, opts, origin: ctx.originCell, cells: choices, phase: this.currentPhase }
+        this.awaiting = { definition: def, creature: source, owner, card, opts, origin: ctx.originCell, extent: ctx.originExtent, cells: choices, phase: this.currentPhase }
         return events
       }
     }
@@ -249,7 +258,7 @@ export class TriggerBus {
   pendingChoice(): PendingChoice | null {
     const a = this.awaiting
     if (!a) return null
-    return { owner: a.owner, cardId: a.card?.id ?? '', trigger: a.definition.trigger, origin: a.origin, cells: [...a.cells], pattern: a.definition.pattern ?? null }
+    return { owner: a.owner, cardId: a.card?.id ?? '', trigger: a.definition.trigger, origin: a.origin, extent: a.extent, cells: [...a.cells], pattern: a.definition.pattern ?? null }
   }
 
   provideChoice(cell: Cell): MatchEvent[] {

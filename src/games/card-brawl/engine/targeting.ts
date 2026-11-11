@@ -15,6 +15,8 @@ export class EffectContext {
   sourceCreature: CreatureInstance | null = null
   sourceCard: CardData | null = null
   originCell: Cell = { x: 0, y: 0 }
+  /** Lado do corpo de quem solta o efeito (1 = uma casa; criatura grande ocupa extent × extent). */
+  originExtent = 1
   aimCell: Cell = { x: 0, y: 0 }
   aimCells: Cell[] = []
   aimDirection: Cell = { x: 0, y: 0 }
@@ -37,25 +39,50 @@ export function directionTo(origin: Cell, aim: Cell): Cell {
   return { x: 0, y: Math.sign(dy) }
 }
 
-export function personalCells(origin: Cell, radius = 1): Cell[] {
+/** Distância de uma casa até o corpo (0 = dentro dele), em casas, contando diagonais. */
+export function distanceToBody(c: Cell, origin: Cell, extent = 1): number {
+  const dx = c.x < origin.x ? origin.x - c.x : c.x > origin.x + extent - 1 ? c.x - (origin.x + extent - 1) : 0
+  const dy = c.y < origin.y ? origin.y - c.y : c.y > origin.y + extent - 1 ? c.y - (origin.y + extent - 1) : 0
+  return Math.max(dx, dy)
+}
+
+/** Em volta do corpo inteiro, até `radius` casas dele (o corpo fica de fora). */
+export function personalCells(origin: Cell, radius = 1, extent = 1): Cell[] {
   const out: Cell[] = []
   const reach = Math.max(1, radius)
-  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
-    if (dx === 0 && dy === 0) continue
-    out.push({ x: origin.x + dx, y: origin.y + dy })
+  for (let y = origin.y - reach; y < origin.y + extent + reach; y++) for (let x = origin.x - reach; x < origin.x + extent + reach; x++) {
+    const d = distanceToBody({ x, y }, origin, extent)
+    if (d > 0 && d <= reach) out.push({ x, y })
   }
   return out
 }
-export function lineCells(origin: Cell, dir: Cell, length: number): Cell[] {
+
+/**
+ * A borda da frente do corpo na direção `dir`: a casa do lado "menor" (para a perpendicular
+ * crescente) e o vetor perpendicular. Uma criatura de 1 casa é a própria casa.
+ */
+function frontEdge(origin: Cell, dir: Cell, extent: number): { base: Cell; perp: Cell } {
+  const perp = dir.x !== 0 ? { x: 0, y: 1 } : { x: 1, y: 0 }
+  const base = { x: dir.x > 0 ? origin.x + extent - 1 : origin.x, y: dir.y > 0 ? origin.y + extent - 1 : origin.y }
+  return { base, perp }
+}
+
+/** Linha: sai da borda da frente, da largura do corpo, `length` casas adiante. */
+export function lineCells(origin: Cell, dir: Cell, length: number, extent = 1): Cell[] {
   const out: Cell[] = []
-  for (let i = 1; i <= length; i++) out.push({ x: origin.x + dir.x * i, y: origin.y + dir.y * i })
+  const { base, perp } = frontEdge(origin, dir, extent)
+  for (let step = 1; step <= length; step++) for (let lane = 0; lane < extent; lane++) {
+    out.push({ x: base.x + dir.x * step + perp.x * lane, y: base.y + dir.y * step + perp.y * lane })
+  }
   return out
 }
-export function coneCells(origin: Cell, dir: Cell, length: number): Cell[] {
+
+/** Cone: sai da borda da frente; cada passo adiante abre uma casa de cada lado. */
+export function coneCells(origin: Cell, dir: Cell, length: number, extent = 1): Cell[] {
   const out: Cell[] = []
-  const perp = { x: -dir.y, y: dir.x }
-  for (let step = 1; step <= length; step++) for (let off = -step + 1; off < step; off++) {
-    out.push({ x: origin.x + dir.x * step + perp.x * off, y: origin.y + dir.y * step + perp.y * off })
+  const { base, perp } = frontEdge(origin, dir, extent)
+  for (let step = 1; step <= length; step++) for (let off = -(step - 1); off <= extent - 1 + (step - 1); off++) {
+    out.push({ x: base.x + dir.x * step + perp.x * off, y: base.y + dir.y * step + perp.y * off })
   }
   return out
 }
@@ -105,16 +132,26 @@ export function needsAim(p: TargetPatternData | null): boolean {
   return !(p.shape === TargetShape.SELF || p.shape === TargetShape.PERSONAL || p.shape === TargetShape.ALL)
 }
 
-export function cellsFor(p: TargetPatternData | null, origin: Cell, aim: Cell, facing: Cell = { x: 0, y: 0 }): Cell[] {
+/** Direção de um corpo (canto + lado) até a mira: do centro do corpo, a dominante (empate vai para x). */
+export function bodyDirectionTo(origin: Cell, aim: Cell, extent = 1): Cell {
+  const cx = origin.x + (extent - 1) / 2, cy = origin.y + (extent - 1) / 2
+  const dx = aim.x - cx, dy = aim.y - cy
+  if (dx === 0 && dy === 0) return { x: 0, y: -1 }
+  if (Math.abs(dx) >= Math.abs(dy)) return { x: Math.sign(dx), y: 0 }
+  return { x: 0, y: Math.sign(dy) }
+}
+
+/** As casas de uma área. `origin` é o canto do corpo de quem solta (`extent` casas de lado). */
+export function cellsFor(p: TargetPatternData | null, origin: Cell, aim: Cell, facing: Cell = { x: 0, y: 0 }, extent = 1): Cell[] {
   if (!p) return [origin]
-  const heading = !isZero(facing) ? facing : directionTo(origin, aim)
+  const heading = !isZero(facing) ? facing : bodyDirectionTo(origin, aim, extent)
   let cells: Cell[] = []
   switch (p.shape) {
     case TargetShape.SELF: cells = [origin]; break
     case TargetShape.SINGLE: cells = [aim]; break
-    case TargetShape.PERSONAL: cells = personalCells(origin, p.radius); break
-    case TargetShape.LINE: cells = lineCells(origin, heading, p.radius); break
-    case TargetShape.CONE: cells = coneCells(origin, heading, p.radius); break
+    case TargetShape.PERSONAL: cells = personalCells(origin, p.radius, extent); break
+    case TargetShape.LINE: cells = lineCells(origin, heading, p.radius, extent); break
+    case TargetShape.CONE: cells = coneCells(origin, heading, p.radius, extent); break
     case TargetShape.CROSS: cells = crossCells(aim, p.radius); break
     case TargetShape.BLAST: cells = blastCells(aim, p.radius); break
     case TargetShape.SQUARE: cells = squareCells(aim, p.radius); break
@@ -124,11 +161,11 @@ export function cellsFor(p: TargetPatternData | null, origin: Cell, aim: Cell, f
 }
 
 /** Várias miras só somam em Alvo Único (escolha criatura por criatura); o resto usa a primeira. */
-export function cellsForAims(p: TargetPatternData | null, origin: Cell, aims: Cell[], facing: Cell = { x: 0, y: 0 }): Cell[] {
-  if (!aims.length) return cellsFor(p, origin, origin, facing)
-  if (!p || p.shape !== TargetShape.SINGLE) return cellsFor(p, origin, aims[0], facing)
+export function cellsForAims(p: TargetPatternData | null, origin: Cell, aims: Cell[], facing: Cell = { x: 0, y: 0 }, extent = 1): Cell[] {
+  if (!aims.length) return cellsFor(p, origin, origin, facing, extent)
+  if (!p || p.shape !== TargetShape.SINGLE) return cellsFor(p, origin, aims[0], facing, extent)
   const out: Cell[] = []
-  for (const aim of aims) for (const c of cellsFor(p, origin, aim, facing)) if (!out.some(o => sameCell(o, c))) out.push(c)
+  for (const aim of aims) for (const c of cellsFor(p, origin, aim, facing, extent)) if (!out.some(o => sameCell(o, c))) out.push(c)
   return out
 }
 
@@ -178,7 +215,7 @@ export function creaturesIn(state: MatchState, cells: Cell[], p: TargetPatternDa
 
 export function resolveTargets(state: MatchState, p: TargetPatternData | null, ctx: EffectContext): void {
   const aims = ctx.aimCells.length ? ctx.aimCells : [ctx.aimCell]
-  ctx.targetCells = cellsForAims(p, ctx.originCell, aims, ctx.aimDirection)
+  ctx.targetCells = cellsForAims(p, ctx.originCell, aims, ctx.aimDirection, ctx.originExtent)
   ctx.targets = creaturesIn(state, ctx.targetCells, p, ctx.sourcePlayer, ctx.sourceCreature)
   ctx.targetPlayers = []
   if (p && p.can_target_summoner) {
@@ -191,29 +228,44 @@ export function resolveTargets(state: MatchState, p: TargetPatternData | null, c
 export const aimReach = (p: TargetPatternData | null) => (p ? Math.max(1, p.radius) : 1)
 
 /** Pontos de mira oferecidos: as 4 direções (Linha/Cone) ou um quadrado do tamanho do raio. */
-export function aimCandidates(p: TargetPatternData | null, origin: Cell): Cell[] {
+export function aimCandidates(p: TargetPatternData | null, origin: Cell, extent = 1): Cell[] {
   if (!needsAim(p)) return []
   if (isDirectional(p)) {
-    return [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }]
-      .map(d => ({ x: origin.x + d.x, y: origin.y + d.y })).filter(isInside)
+    // a casa logo à frente de cada borda do corpo (no meio dela)
+    const mid = Math.floor((extent - 1) / 2)
+    return [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }].map(d => {
+      const { base, perp } = frontEdge(origin, d, extent)
+      return { x: base.x + d.x + perp.x * mid, y: base.y + d.y + perp.y * mid }
+    }).filter(isInside)
   }
+  // ao alcance do corpo inteiro (raio do efeito)
   const reach = aimReach(p)
   const out: Cell[] = []
-  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
-    const c = { x: origin.x + dx, y: origin.y + dy }
-    if (isInside(c)) out.push(c)
+  for (let y = origin.y - reach; y < origin.y + extent + reach; y++) for (let x = origin.x - reach; x < origin.x + extent + reach; x++) {
+    const c = { x, y }
+    if (isInside(c) && distanceToBody(c, origin, extent) <= reach) out.push(c)
   }
   return out
+}
+
+/** Mira de quem tem corpo: puxada para dentro do alcance (raio) se veio de longe demais. */
+export function clampAim(p: TargetPatternData | null, origin: Cell, aim: Cell, extent = 1): Cell {
+  if (!p || isDirectional(p) || !needsAim(p)) return aim
+  const reach = aimReach(p)
+  return {
+    x: Math.max(origin.x - reach, Math.min(origin.x + extent - 1 + reach, aim.x)),
+    y: Math.max(origin.y - reach, Math.min(origin.y + extent - 1 + reach, aim.y)),
+  }
 }
 
 /** Miras que pegam alguém (ou todas, se o efeito também pode atingir um invocador). */
 export function eligibleAims(state: MatchState, p: TargetPatternData | null, ctx: EffectContext): Cell[] {
   const out: Cell[] = []
   if (!needsAim(p)) return out
-  for (const aim of aimCandidates(p, ctx.originCell)) {
-    const swept = cellsFor(p, ctx.originCell, aim, ctx.aimDirection)
+  for (const aim of aimCandidates(p, ctx.originCell, ctx.originExtent)) {
+    const swept = cellsFor(p, ctx.originCell, aim, ctx.aimDirection, ctx.originExtent)
     if (creaturesIn(state, swept, p, ctx.sourcePlayer, ctx.sourceCreature).length) out.push(aim)
   }
-  if (!out.length && p && p.can_target_summoner) return aimCandidates(p, ctx.originCell)
+  if (!out.length && p && p.can_target_summoner) return aimCandidates(p, ctx.originCell, ctx.originExtent)
   return out
 }

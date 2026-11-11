@@ -549,7 +549,7 @@ export class MatchController {
       for (const c of choice?.cells ?? []) set(c, 'choose')
       // a área que sai da opção sob o cursor: a direção do cone/linha, ou o quadrado/explosão
       if (choice && hover && choice.cells.some(c => c.x === hover.x && c.y === hover.y)) {
-        for (const c of cellsFor(choice.pattern, choice.origin, hover)) if (isInside(c)) set(c, 'area')
+        for (const c of cellsFor(choice.pattern, choice.origin, hover, { x: 0, y: 0 }, choice.extent)) if (isInside(c)) set(c, 'area')
       }
       return out
     }

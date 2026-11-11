@@ -218,11 +218,17 @@ describe('pipeline de efeitos', () => {
       expect(between.currentDef).toBeLessThan(b1)
       expect(beyond.currentDef).toBe(b2)
     })
-    it('Grito de Guerra mirado em Explosão cai onde foi apontado', () => {
+    it('Grito de Guerra mirado em Explosão cai onde foi apontado, dentro do alcance', () => {
+      const near = place(m, 'lizardfolk_spearman', 1, at(6, 7))
+      const before = near.currentDef
+      m.summonCreature(0, crier(TargetShape.BLAST, 1), at(5, 9), at(6, 8))
+      expect(near.currentDef).toBeLessThan(before)
+    })
+    it('mira além do alcance é puxada para o alcance (RULE_CHANGES #16)', () => {
       const far = place(m, 'lizardfolk_spearman', 1, at(9, 3))
       const before = far.currentDef
       m.summonCreature(0, crier(TargetShape.BLAST, 1), at(5, 9), at(9, 3))
-      expect(far.currentDef).toBeLessThan(before)
+      expect(far.currentDef).toBe(before)
     })
     it('Grito de Guerra voltado a si não precisa de mira', () => {
       const neighbour = place(m, 'lizardfolk_spearman', 1, at(5, 8))
