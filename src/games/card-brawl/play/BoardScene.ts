@@ -334,7 +334,7 @@ export class BoardScene {
       if (this.pointers.size === 0) {
         if (this.gesture && !this.gesture.moved) {
           const c = this.cellAt(p.x, p.y)
-          if (c && !this.running) this.ctl.clickCell(c)
+          if (c && !this.running) this.ctl.clickCell(c, { x: e.clientX, y: e.clientY })
         }
         this.gesture = null
       }

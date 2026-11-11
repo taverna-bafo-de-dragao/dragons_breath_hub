@@ -151,9 +151,9 @@ function pressStart(e: PointerEvent, index: number): void {
   press = setTimeout(() => { pressed = true; ctl.openHandMenu(index, e.clientX, e.clientY) }, 500)
 }
 function pressEnd(): void { if (press) clearTimeout(press); press = null }
-function clickHand(index: number): void {
+function clickHand(index: number, e: MouseEvent): void {
   if (pressed) { pressed = false; return }
-  ctl.pickHand(index)
+  ctl.pickHand(index, { x: e.clientX, y: e.clientY })
 }
 
 // no celular os painéis cobrem o tabuleiro: abrem só quando o jogador toca na aba
@@ -254,7 +254,7 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
       <div class="hud-tray">
         <div class="cbm-hand" :style="{ '--overlap': overlap + 'px' }">
           <button v-for="c in hand" :key="c.i + c.id" class="cbm-hand-card" :class="{ up: ctl.ui.handIndex === c.i }"
-            @click="clickHand(c.i)" @contextmenu.prevent="ctl.openHandMenu(c.i, $event.clientX, $event.clientY)"
+            @click="clickHand(c.i, $event)" @contextmenu.prevent="ctl.openHandMenu(c.i, $event.clientX, $event.clientY)"
             @pointerdown="pressStart($event, c.i)" @pointerup="pressEnd" @pointerleave="pressEnd" @pointercancel="pressEnd">
             <GameCard :id="c.id" :playable="c.playable" :selected="ctl.ui.handIndex === c.i" />
           </button>

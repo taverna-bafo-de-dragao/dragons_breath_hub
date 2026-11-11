@@ -295,14 +295,22 @@ export class MatchController {
     return this.isMyTurn() && this.me().hasDrawnThisTurn && this.manager.canPlay(this.human, card)
   }
 
-  /** Clique numa carta da mão: escolhe e mostra no inspetor. As ações ficam no botão direito. */
-  pickHand(index: number): void {
+  /**
+   * Clique numa carta da mão: escolhe e mostra no inspetor. Um segundo clique na carta já escolhida
+   * abre o menu de ações, como o botão direito.
+   */
+  pickHand(index: number, at?: { x: number; y: number }): void {
     if (this.ui.mode === 'choose') return
     playSfx('select')
     const id = this.me().hand[index]
     const card = id ? this.card(id) : null
     if (!card) return
-    if (this.ui.handIndex === index && !this.ui.menu) { this.clearSelection(); return }
+    if (this.ui.handIndex === index && this.ui.mode === 'idle') {
+      if (this.ui.menu) { this.ui.menu = null; return }
+      if (at && this.isMyTurn()) { this.openHandMenu(index, at.x, at.y); return }
+      this.clearSelection()
+      return
+    }
     this.clearSelection()
     this.ui.inspect = { kind: 'card', id: card.id }
     this.ui.handIndex = index
@@ -451,11 +459,17 @@ export class MatchController {
     return !!c && c.canAttack() && this.manager.canReachSummoner(c, this.opponent)
   }
 
-  /** Clique numa casa do tabuleiro. */
-  clickCell(cell: Cell): void {
+  /** Clique numa casa do tabuleiro (`at`: o ponteiro na tela, para o menu do segundo clique). */
+  clickCell(cell: Cell, at?: { x: number; y: number }): void {
     if (!isInside(cell)) return
     const occupant = this.state.getCreatureAt(cell)
     const mode = this.ui.mode
+    // segundo clique no token já escolhido: o menu de ações, como o botão direito
+    if (mode === 'creature' && occupant && occupant.instanceId === this.ui.creatureId && at) {
+      if (this.ui.menu) { this.ui.menu = null; return }
+      this.openTokenMenu(cell, at.x, at.y)
+      return
+    }
 
     if (mode === 'choose') {
       this.submit(Action.chooseTarget(this.human, cell))

@@ -18,7 +18,13 @@ async function place(): Promise<void> {
 }
 watch(() => [props.x, props.y, props.items.length], place)
 
-const onDown = (e: PointerEvent) => { if (el.value && !el.value.contains(e.target as Node)) emit('close') }
+// clique fora fecha; na carta ou no tabuleiro, quem decide é o controlador (o segundo clique reabre)
+const onDown = (e: PointerEvent) => {
+  const t = e.target as Element
+  if (!el.value || el.value.contains(t)) return
+  if (t.closest?.('.cbm-hand-card, .cbm-board')) return
+  emit('close')
+}
 const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); emit('close') } }
 onMounted(() => {
   void place()
