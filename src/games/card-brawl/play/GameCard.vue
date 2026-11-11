@@ -147,16 +147,15 @@ const view = computed(() => {
   <div v-if="view" class="gc" :class="['gc-' + size, { playable, selected }]"
     :style="{ '--rar': (RARITY_COLORS as any)[view.rarity], '--el': (ELEMENT_COLORS as any)[view.element] || '#888' }">
     <header class="gc-head">
-      <Tip :tip="view.levelTip" class="gc-lvl">
-        <GameIcon :name="view.corner" :size="big ? 40 : 28" />
-        <b>{{ view.level }}</b>
+      <Tip :tip="view.levelTip" class="gc-stat gc-lvl">
+        <GameIcon :name="view.corner" :size="big ? 20 : 15" /><b>{{ view.level }}</b>
       </Tip>
       <div class="gc-title">
         <b class="gc-name">{{ view.name }}</b>
         <small class="gc-kind">{{ view.type }}</small>
       </div>
       <Tip v-if="view.vel" :tip="view.vel.tip" class="gc-stat gc-vel" :class="view.vel.mood">
-        <GameIcon :name="view.vel.icon" :size="big ? 20 : 15" /><b>{{ view.vel.value }}</b>
+        <b>{{ view.vel.value }}</b><GameIcon :name="view.vel.icon" :size="big ? 20 : 15" />
       </Tip>
     </header>
 
