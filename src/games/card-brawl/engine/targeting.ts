@@ -165,6 +165,8 @@ export function creaturesIn(state: MatchState, cells: Cell[], p: TargetPatternDa
     const creature = state.getCreatureAt(c)
     if (!creature || found.includes(creature)) continue
     if (!creature.canBeAffected()) continue
+    // alvo único escolhe a criatura: a escondida do inimigo fica de fora (só área a alcança)
+    if (p?.shape === TargetShape.SINGLE && !creature.canBeTargetedBy(sourcePlayer)) continue
     if (creature === source && p && p.shape !== TargetShape.SELF) continue
     if (!matchesSide(creature, p, sourcePlayer)) continue
     if (!matchesFilter(creature, p)) continue

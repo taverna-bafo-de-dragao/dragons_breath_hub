@@ -5,10 +5,10 @@ import { EMPTY, cellKey, footprint } from '../board'
 import { ClassEffect, StatusId, TargetShape, TargetSide } from '../enums'
 import { MatchState } from '../state'
 import { StatusEffect } from '../statuses'
-import { creaturesIn } from '../targeting'
+import { creaturesIn, eligibleAims } from '../targeting'
 import type { MatchManager } from '../manager'
 import type { TargetPatternData } from '../types'
-import { at, empty, place, placeWithEffects } from './fixture'
+import { at, context, empty, place, placeWithEffects } from './fixture'
 
 describe('combate', () => {
   let m: MatchManager
@@ -125,6 +125,43 @@ describe('combate', () => {
     hidden.statuses.push(new StatusEffect(StatusId.INVISIBLE, 3))
     const pattern: TargetPatternData = { $class: 'TargetPattern', shape: TargetShape.ALL, side: TargetSide.ENEMY, filter: 0, max_targets: -1, radius: 1, can_target_summoner: false }
     expect(creaturesIn(m.state, [at(6, 8)], pattern, 0)).toContain(hidden)
+  })
+
+  describe('escondidas só são alcançadas por área', () => {
+    const single = (side: number = TargetSide.ENEMY): TargetPatternData => ({ $class: 'TargetPattern', shape: TargetShape.SINGLE, side, filter: 0, max_targets: 1, radius: 3, can_target_summoner: false })
+    const blast: TargetPatternData = { $class: 'TargetPattern', shape: TargetShape.BLAST, side: TargetSide.ENEMY, filter: 0, max_targets: -1, radius: 1, can_target_summoner: false }
+    const hiddenBy = (kind: 'furtividade' | 'invisivel') => {
+      const c = kind === 'furtividade' ? placeWithEffects(m, 'halfling_rogue', 1, at(6, 4), [ClassEffect.STEALTH]) : place(m, 'lizardfolk_spearman', 1, at(6, 4))
+      if (kind === 'invisivel') c.statuses.push(new StatusEffect(StatusId.INVISIBLE, 3))
+      return c
+    }
+    for (const kind of ['furtividade', 'invisivel'] as const) {
+      it(`${kind}: alvo único do inimigo não a escolhe; área a atinge`, () => {
+        const hidden = hiddenBy(kind)
+        expect(hidden.canBeTargetedBy(0)).toBe(false)
+        expect(creaturesIn(m.state, [at(6, 4)], single(), 0)).not.toContain(hidden)
+        expect(creaturesIn(m.state, [at(6, 4)], blast, 0)).toContain(hidden)
+      })
+      it(`${kind}: o próprio dono ainda a escolhe com alvo único`, () => {
+        const hidden = hiddenBy(kind)
+        expect(hidden.canBeTargetedBy(1)).toBe(true)
+        expect(creaturesIn(m.state, [at(6, 4)], single(TargetSide.ALLY), 1)).toContain(hidden)
+      })
+      it(`${kind}: a mira de alvo único não oferece a casa dela`, () => {
+        hiddenBy(kind)
+        const visible = place(m, 'lizardfolk_spearman', 1, at(8, 4))
+        const aims = eligibleAims(m.state, single(), context(m, 0, at(7, 4)))
+        expect(aims).toContainEqual(visible.anchor)
+        expect(aims).not.toContainEqual(at(6, 4))
+      })
+    }
+    it('Invisível: ataque direto é recusado', () => {
+      const hidden = hiddenBy('invisivel')
+      const attacker = place(m, 'lizardfolk_spearman', 0, at(6, 5))
+      const r = m.submit(Action.attack(0, attacker.instanceId, hidden.instanceId))
+      expect(r.ok).toBe(false)
+      expect(r.reason).toBe('target_not_targetable')
+    })
   })
 
   const heldPair = (moverId = 'lizardfolk_spearman') => {

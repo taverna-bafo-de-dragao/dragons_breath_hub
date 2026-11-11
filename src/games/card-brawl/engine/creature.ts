@@ -182,6 +182,15 @@ export class CreatureInstance {
   }
 
   canBeAffected(): boolean { return this.isAlive() }
+  /**
+   * Pode ser o alvo escolhido (ataque ou efeito de alvo único) de `player`? Uma criatura escondida
+   * (Furtividade antes de causar dano, Invisível ou outra condição que impede ser alvo) só é
+   * alcançada pelo inimigo com efeitos em área; o próprio dono ainda a escolhe.
+   */
+  canBeTargetedBy(player: number): boolean {
+    if (!this.isAlive()) return false
+    return player === this.ownerIndex || this.canBeAttacked()
+  }
   isConcealed(): boolean { return this.hasClassEffect(ClassEffect.STEALTH) && !this.canBeAttacked() }
 
   /** Perde todo o equipamento (Desintegrado, Polimorfia) e o que ele emprestava. */

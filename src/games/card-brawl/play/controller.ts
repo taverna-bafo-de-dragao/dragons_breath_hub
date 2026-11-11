@@ -409,7 +409,10 @@ export class MatchController {
       for (const c of this.manager.getDeploymentCells(this.human, this.manager.extentOf(card))) set(c, 'deploy')
     } else if (mode === 'spell' && isSpell(card)) {
       const p = card.special_effect?.pattern ?? null
-      if (needsAim(p) || p?.shape === TargetShape.ALL) for (const c of this.state.getCreatures()) for (const f of c.getFootprint()) set(f, 'aim')
+      // a criatura escondida do oponente não é marcada (nem revela onde está)
+      if (needsAim(p) || p?.shape === TargetShape.ALL) {
+        for (const c of this.state.getCreatures()) if (c.canBeTargetedBy(this.human)) for (const f of c.getFootprint()) set(f, 'aim')
+      }
     } else if (mode === 'attach') {
       for (const c of this.state.getCreatures(this.human)) for (const f of c.getFootprint()) set(f, 'ally')
     } else if (mode === 'creature') {
