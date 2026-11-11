@@ -140,7 +140,7 @@ const view = computed(() => {
     : null
 
   return {
-    name: c.display_name, type, rarity, element, corner, level, levelTip, vel, atk, def, elementTip,
+    name: c.display_name, type, rarity, creature: isCreature(c), element, corner, level, levelTip, vel, atk, def, elementTip,
     rarityTip: { icon: 'Raridade', color: (RARITY_COLORS as any)[rarity], title: `Raridade: ${rarity}`, text: 'Quanto mais rara, menos sai nos pacotes e mais vale na venda.' } as TipContent,
     parts: [...specialParts, ...classParts], specialParts, classParts, statusParts, gear, traits,
     description: (look.value?.description as string) || '',
@@ -164,7 +164,9 @@ const view = computed(() => {
 
     <div class="gc-art" :class="{ 'has-splash': splash }" :style="splash ? { backgroundImage: `url(&quot;${img(look.splash)}&quot;)` } : undefined">
       <template v-if="settings.cardArt !== 'splash' || !splash">
-        <SpriteAnim v-if="look?.sprite" :sprite="look.sprite" :scale="big ? 7 : 4" />
+        <!-- magias, equipamentos, cenários e missões: por enquanto, o ícone do tipo no lugar da arte -->
+        <GameIcon v-if="!view.creature" class="gc-type-art" :name="view.type" :size="big ? 96 : 48" :color="(ELEMENT_COLORS as any)[view.element] || '#d9d9e0'" />
+        <SpriteAnim v-else-if="look?.sprite" :sprite="look.sprite" :scale="big ? 7 : 4" />
         <img v-else-if="look?.art" :src="img(look.art)" alt="" />
       </template>
     </div>

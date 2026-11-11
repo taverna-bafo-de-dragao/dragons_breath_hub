@@ -125,3 +125,4 @@
   .cbw-side-title { margin: 0 10px 0 0; }
   .cbw-filters { position: static; }
 }
+.cbw .gc-type-art { filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 45%, transparent)); }

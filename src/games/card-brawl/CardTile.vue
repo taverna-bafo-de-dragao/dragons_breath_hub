@@ -12,7 +12,7 @@ defineProps({ card: Object, to: [String, Object] })
   <RouterLink :to="to" class="cbw-tile" :style="{ '--rar': RARITY_COLORS[card.rarity], '--el': ELEMENT_COLORS[card.element] || '#888' }">
     <div class="cbw-tile-art">
       <SpriteAnim v-if="card.sprite" :sprite="card.sprite" :scale="fit(card.sprite)" />
-      <img v-else-if="card.art" :src="img(card.art)" :alt="''" loading="lazy" />
+      <GameIcon v-else :name="card.typeLabel" :size="56" :color="ELEMENT_COLORS[card.element] || '#d9d9e0'" class="gc-type-art" />
       <span class="cbw-lvl" :title="card.energyCost !== undefined ? 'Energia Elemental' : 'Nível'" :class="{ energy: card.energyCost !== undefined }">{{ card.headerCost }}</span>
       <GameIcon class="cbw-el" :name="card.element" :size="22" :title="card.element" />
     </div>

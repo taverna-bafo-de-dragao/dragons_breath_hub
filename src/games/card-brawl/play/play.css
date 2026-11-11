@@ -199,3 +199,4 @@
 .gc-head .gc-lvl, .gc-head .gc-vel { min-width: 28px; }
 .gc-head .gc-vel { justify-content: flex-end; }
 .gc-head .gc-kind { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-type-art { filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 45%, transparent)); }

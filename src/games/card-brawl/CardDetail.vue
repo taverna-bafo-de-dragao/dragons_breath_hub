@@ -52,7 +52,7 @@ const printedEntries = computed(() => props.card.entries.filter(e => !props.card
       <div class="cbw-hero-art">
         <div class="cbw-portrait">
           <SpriteAnim v-if="card.sprite" :sprite="card.sprite" :scale="10" />
-          <img v-else-if="card.art" :src="img(card.art)" :alt="card.name" />
+          <GameIcon v-else :name="card.typeLabel" :size="120" :color="ELEMENT_COLORS[card.element] || '#d9d9e0'" class="gc-type-art" />
         </div>
       </div>
       <div class="cbw-hero-info">
