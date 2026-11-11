@@ -2,7 +2,7 @@
 // Ativador → ALVO → Efeito: transforma forma + lado + filtro em casas e criaturas.
 import { TargetFilter, TargetShape, TargetSide } from './enums'
 import { DIRECTIONS, HEIGHT, WIDTH, cellKey, isInside, sameCell } from './board'
-import { sizeRank } from './cards'
+import { hasClass, sizeRank } from './cards'
 import type { CreatureInstance } from './creature'
 import type { MatchState } from './state'
 import type { CardData, Cell, TargetPatternData } from './types'
@@ -184,8 +184,8 @@ export function matchesFilter(c: CreatureInstance, p: TargetPatternData | null):
   switch (p.filter) {
     case TargetFilter.BY_CREATURE_TYPE: return c.card.creature_type === v
     case TargetFilter.BY_ALIGNMENT: return c.card.alignment === v
-    case TargetFilter.BY_CLASS: return c.card.creature_class === v
-    case TargetFilter.BY_ELEMENT: return c.card.element === v
+    case TargetFilter.BY_CLASS: return hasClass(c.card, v)
+    case TargetFilter.BY_ELEMENT: return c.hasElement(v)
     case TargetFilter.WITH_STATUS: return c.hasStatus(v)
     case TargetFilter.WITH_CLASS_EFFECT: return c.hasClassEffect(v)
     case TargetFilter.BY_MAX_SIZE: return v < 0 || sizeRank(c.card.size) <= sizeRank(v)

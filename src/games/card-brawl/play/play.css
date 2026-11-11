@@ -229,3 +229,9 @@
 @keyframes sa-badge { 0% { opacity: 0; transform: scale(.7); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
 .sp-head { gap: 10px; }
 .sp-head .sp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* criatura: cada elemento com a energia que concede em campo */
+.gc-energy { display: inline-flex; align-items: center; gap: 4px; }
+.gc-en { display: inline-flex; align-items: center; gap: 1px; }
+.gc-en b { font: 13px/1 var(--font-display); color: var(--ink); text-shadow: 1px 1px 0 #000; }
+.gc-big .gc-en b { font-size: 18px; }

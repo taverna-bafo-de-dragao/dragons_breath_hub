@@ -1,7 +1,7 @@
 // Uma criatura no tabuleiro (porte de scripts/core/creature_instance.gd).
 // Aponta para a carta impressa, que nunca é alterada: tudo que muda vive aqui.
 import { ClassEffect, Element, StatusId } from './enums'
-import { printedClassEffects, sizeExtent } from './cards'
+import { printedClassEffects, sizeExtent, energyGrants } from './cards'
 import { footprint } from './board'
 import * as Status from './statuses'
 import { StatusEffect } from './statuses'
@@ -70,6 +70,18 @@ export class CreatureInstance {
   getElement(): number {
     return this.elementOverride !== NO_OVERRIDE ? this.elementOverride : (this.card.element ?? Element.NONE)
   }
+  /** Energia Elemental que concede em campo. Com o elemento trocado, a do elemento principal vai para o novo. */
+  getEnergyGrants(): Map<number, number> {
+    const grants = energyGrants(this.card)
+    if (this.elementOverride === NO_OVERRIDE || this.elementOverride === this.card.element) return grants
+    const main = grants.get(this.card.element) ?? 0
+    grants.delete(this.card.element)
+    grants.set(this.elementOverride, (grants.get(this.elementOverride) ?? 0) + main)
+    return grants
+  }
+  /** Tem este elemento (o principal, possivelmente trocado, ou um adicional)? */
+  hasElement(e: number): boolean { return this.getElement() === e || (this.card.extra_elements ?? []).includes(e) }
+
   getAttackElement(): number {
     return this.attackElement !== NO_OVERRIDE ? this.attackElement : this.getElement()
   }

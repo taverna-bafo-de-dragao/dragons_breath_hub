@@ -11,7 +11,7 @@ import { computed } from 'vue'
 import {
   ALIGNMENT_LABELS, CARD_TYPE_LABELS, CREATURE_CLASS_LABELS, CREATURE_TYPE_LABELS, ELEMENT_LABELS, RARITY_LABELS, SIZE_LABELS,
 } from '../engine/enums'
-import { cardElement, cardType, elementAffinity, headerCost, isAbility, isCreature, isEquipment, isSpell, printedClassEffects, sizeExtent } from '../engine/cards'
+import { cardElement, cardType, elementAffinity, headerCost, isAbility, isCreature, isEquipment, isSpell, printedClassEffects, sizeExtent, creatureClasses, energyGrants } from '../engine/cards'
 import { attackRange, classEffectDescription, classEffectLabel } from '../engine/classEffects'
 import { statusDescription, statusLabel } from '../engine/statuses'
 import { describeDefinition, describeEffect } from '../engine/effects'
@@ -67,8 +67,10 @@ const view = computed(() => {
   // canto superior esquerdo: classe (criatura) ou tipo de carta, com o custo por cima
   const corner = isCreature(c) ? CREATURE_CLASS_LABELS[c.creature_class] : type
   const level = live ? live.getLvl() : headerCost(c)
+  // várias classes (#18): a principal no canto, todas no texto
+  const classList = isCreature(c) ? creatureClasses(c).map(k => CREATURE_CLASS_LABELS[k]) : []
   const levelTip: TipContent = isCreature(c)
-    ? { icon: corner, title: `${corner} · Nível ${level}`, text: `Classe ${corner}: decide os efeitos de classe, os equipamentos e as habilidades que a criatura pode usar.\nNível ${level}: custo em EXP para invocar e a vida que o invocador perde se ela morrer.` }
+    ? { icon: corner, title: `${classList.join(' · ')} · Nível ${level}`, text: `${classList.length > 1 ? 'Classes' : 'Classe'} ${classList.join(', ')}: decide${classList.length > 1 ? 'm' : ''} os efeitos de classe, os equipamentos e as habilidades que a criatura pode usar.\nNível ${level}: custo em EXP para invocar e a vida que o invocador perde se ela morrer.` }
     : isSpell(c)
       ? { icon: corner, title: `${corner} · Custo ${level}`, text: `Custa ${level} de Energia Elemental de ${element || 'qualquer elemento'}: criaturas desse elemento em campo.` }
       : { icon: corner, title: `${corner} · Nível ${level}`, text: `Custa ${level} de EXP para jogar.` }
@@ -138,9 +140,17 @@ const view = computed(() => {
   const elementTip: TipContent | null = element
     ? { icon: element, color: (ELEMENT_COLORS as any)[element], title: element, text: `Criaturas de ${element} em campo dão Energia Elemental para as magias de ${element}.` }
     : null
+  // criatura: cada elemento com a energia que concede em campo (#18)
+  const energy = isCreature(c)
+    ? [...(live ? live.getEnergyGrants() : energyGrants(c))].map(([e, n]) => {
+      const name = ELEMENT_LABELS[e]
+      const tip: TipContent = { icon: name, color: (ELEMENT_COLORS as any)[name], title: `${name} · +${n} de energia`, text: `Em campo, concede ${n} de Energia Elemental de ${name} para as magias de ${name}${name === 'Arcano' ? ' (a Arcana vale para qualquer magia elemental)' : ''}.` }
+      return { name, n, tip }
+    })
+    : []
 
   return {
-    name: c.display_name, type, rarity, creature: isCreature(c), element, corner, level, levelTip, vel, atk, def, elementTip,
+    name: c.display_name, type, rarity, creature: isCreature(c), element, corner, level, levelTip, vel, atk, def, elementTip, energy,
     rarityTip: { icon: 'Raridade', color: (RARITY_COLORS as any)[rarity], title: `Raridade: ${rarity}`, text: 'Quanto mais rara, menos sai nos pacotes e mais vale na venda.' } as TipContent,
     parts: [...specialParts, ...classParts], specialParts, classParts, statusParts, gear, traits,
     specialName: c.special_effect?.display_name?.trim() || '',
@@ -213,7 +223,10 @@ const view = computed(() => {
     <footer class="gc-foot">
       <Tip v-if="view.atk" :tip="view.atk.tip" class="gc-stat" :class="view.atk.mood"><GameIcon :name="view.atk.icon" :size="big ? 20 : 15" /><b>{{ view.atk.value }}</b></Tip>
       <span v-else></span>
-      <Tip v-if="view.elementTip" :tip="view.elementTip" class="gc-element"><GameIcon :name="view.element" :size="big ? 22 : 16" /></Tip>
+      <span v-if="view.energy.length" class="gc-element gc-energy">
+        <Tip v-for="x in view.energy" :key="x.name" :tip="x.tip" class="gc-en"><GameIcon :name="x.name" :size="big ? 20 : 14" /><b>{{ x.n }}</b></Tip>
+      </span>
+      <Tip v-else-if="view.elementTip" :tip="view.elementTip" class="gc-element"><GameIcon :name="view.element" :size="big ? 22 : 16" /></Tip>
       <span v-else></span>
       <Tip v-if="view.def" :tip="view.def.tip" class="gc-stat gc-def" :class="view.def.mood"><b>{{ view.def.value }}</b><GameIcon :name="view.def.icon" :size="big ? 20 : 15" /></Tip>
       <span v-else></span>

@@ -1,5 +1,5 @@
 // Todo o estado de uma partida (porte de scripts/core/match_state.gd).
-import { ClassEffect, MatchPhase, StatusId } from './enums'
+import { ClassEffect, Element, MatchPhase, StatusId } from './enums'
 import { Board, EMPTY, NEIGHBOURS, add, cellKey, footprintReach, isInside } from './board'
 import { PlayerState } from './player'
 import type { CreatureInstance } from './creature'
@@ -41,12 +41,20 @@ export class MatchState {
   }
 
   /** Energia Elemental: criaturas aliadas do elemento + o Foco Elemental do invocador. */
+  /** Energia Elemental do elemento: o que cada criatura em campo concede nele (#18), mais o Foco. */
   getElementalEnergy(owner: number, element: number): number {
     let count = 0
-    for (const c of this.getCreatures(owner)) if (c.getElement() === element) count++
+    for (const c of this.getCreatures(owner)) count += c.getEnergyGrants().get(element) ?? 0
     const p = this.getPlayer(owner)
     if (p && p.focusElement === element) count += p.focusEnergy
     return count
+  }
+
+  /** A energia que paga uma magia do elemento: a dele mais a Arcana, que vale para qualquer magia elemental (#18). */
+  getSpellEnergy(owner: number, element: number): number {
+    const own = this.getElementalEnergy(owner, element)
+    if (element === Element.NONE || element === Element.ARCANE) return own
+    return own + this.getElementalEnergy(owner, Element.ARCANE)
   }
 
   /** As casas em volta do corpo de uma criatura (só para mostrar a área de ameaça). */

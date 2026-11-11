@@ -104,10 +104,11 @@ export function collectionsOf(card: CardData): Set<number> {
   if (set) return set
   set = new Set(card.collections)
   set.add(BASIC_COLLECTION[cardType(card)])
-  const element = elementAffinity(card)
-  if (element !== null && COLLECTION_BY_ELEMENT[element] !== undefined) set.add(COLLECTION_BY_ELEMENT[element])
-  const cls = classAffinity(card)
-  if (cls !== null && COLLECTION_BY_CLASS[cls] !== undefined) set.add(COLLECTION_BY_CLASS[cls])
+  // criatura: todos os elementos e todas as classes dela (#18); as outras cartas, o seu
+  const elements = isCreature(card) ? creatureElements(card) : [elementAffinity(card)]
+  for (const element of elements) if (element !== null && COLLECTION_BY_ELEMENT[element] !== undefined) set.add(COLLECTION_BY_ELEMENT[element])
+  const classes = isCreature(card) ? creatureClasses(card) : [classAffinity(card)]
+  for (const cls of classes) if (cls !== null && COLLECTION_BY_CLASS[cls] !== undefined) set.add(COLLECTION_BY_CLASS[cls])
   for (const [word, col] of FACTION_BY_NAME) if (card.id.includes(word)) set.add(col)
   if (FACTION_EXTRA[card.id] !== undefined) set.add(FACTION_EXTRA[card.id])
   MEMBERSHIP.set(card, set)
@@ -130,6 +131,36 @@ export function sizeExtent(size: number): number {
   }
 }
 
+/** Todas as classes da criatura: a principal e as adicionais (RULE_CHANGES #18). */
+export function creatureClasses(card: CreatureCardData): number[] {
+  return [...new Set([card.creature_class, ...(card.extra_classes ?? [])])]
+}
+/** Todos os elementos da criatura: o principal e os adicionais. */
+export function creatureElements(card: CreatureCardData): number[] {
+  return [...new Set([card.element, ...(card.extra_elements ?? [])])]
+}
+export const hasClass = (card: CreatureCardData, cls: number): boolean => creatureClasses(card).includes(cls)
+
+/** Energia Elemental padrão de cada elemento: o tamanho (casas por lado). */
+export const defaultEnergy = (card: CreatureCardData): number => sizeExtent(card.size)
+
+/** Energia Elemental que a criatura concede em campo, por elemento. */
+export function energyGrants(card: CreatureCardData): Map<number, number> {
+  const out = new Map<number, number>()
+  for (const e of creatureElements(card)) {
+    const custom = card.elemental_energy?.[String(e)]
+    out.set(e, Math.max(0, typeof custom === 'number' ? custom : defaultEnergy(card)))
+  }
+  return out
+}
+
+/** Pontos de energia acima do padrão (cada um soma 1 ao CardCost). */
+export function energyBonus(card: CreatureCardData): number {
+  let bonus = 0
+  for (const n of energyGrants(card).values()) bonus += Math.max(0, n - defaultEnergy(card))
+  return bonus
+}
+
 /** Posição na escala do menor ao maior (a ordem do enum não é a do tamanho). */
 export const sizeRank = (size: number): number => SIZE_ORDER[size] ?? 0
 
@@ -142,13 +173,13 @@ export function printedClassEffects(card: CreatureCardData): number[] {
 export function equipmentFits(item: EquipmentCardData, creature: CreatureCardData | null): boolean {
   if (!creature) return false
   if (!item.restrict_to_class) return true
-  return creature.creature_class === item.required_class
+  return hasClass(creature, item.required_class)
 }
 
 /** Habilidade: só na classe que ela ensina. */
 export function abilityFits(ability: AbilityCardData, creature: CreatureCardData | null): boolean {
   if (!creature) return false
-  return creature.creature_class === ability.target_class
+  return hasClass(creature, ability.target_class)
 }
 
 export function specialEffect(card: CardData | null): EffectDefinitionData | null {

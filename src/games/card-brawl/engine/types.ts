@@ -60,6 +60,15 @@ export interface CreatureCardData extends CardBase {
   element: number
   class_effects: number[]
   immune_to: number[]
+  /** Classes além de creature_class (RULE_CHANGES #18: cada uma soma 1 ao CardCost). */
+  extra_classes?: number[]
+  /** Elementos além de element (cada um soma 1 ao CardCost). */
+  extra_elements?: number[]
+  /**
+   * Energia Elemental que a criatura em campo concede, por elemento (id → quantidade). Sem valor,
+   * cada elemento dela concede o tamanho (casas por lado). Cada ponto acima disso soma 1 ao CardCost.
+   */
+  elemental_energy?: Record<string, number>
   sprite_frame_count: number
   sprite_frame_size: [number, number]
 }

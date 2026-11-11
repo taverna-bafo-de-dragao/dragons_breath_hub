@@ -12,7 +12,7 @@ import type { CardData, CardEffectData, CreatureCardData, EffectDefinitionData, 
 import { STATUS_TABLE } from '../engine/statuses'
 import { effectsOfClass } from '../engine/classEffects'
 import { breakdown, rarityOfLevel, velForSize } from '../engine/cost'
-import { cardType, collectionsOf, isCreature, printedClassEffects } from '../engine/cards'
+import { cardType, collectionsOf, isCreature, printedClassEffects, creatureClasses } from '../engine/cards'
 
 export type Options = { value: number; label: string }[]
 
@@ -221,7 +221,8 @@ export function validate(card: CardData): Issue[] {
     for (const k of ['atk', 'def'] as const) if (card[k] < 1 || card[k] > 12) out.push({ level: 'erro', text: `${k.toUpperCase()} deve ficar entre 1 e 12.` })
     const vel = velForSize(card.size)
     if (card.vel !== vel) out.push({ level: 'aviso', text: `Pela regra, ${SIZE_LABELS[card.size]} tem VEL ${vel}${card.size === Size.GARGANTUAN ? ' (Gigantesco não anda)' : ''}.` })
-    const allowed = effectsOfClass(card.creature_class)
+    // efeitos de qualquer uma das classes da criatura (#18)
+    const allowed = creatureClasses(card).flatMap(effectsOfClass)
     const foreign = card.class_effects.filter(e => !allowed.includes(e))
     if (foreign.length) out.push({ level: 'erro', text: `Efeitos de outra classe: ${foreign.map(e => CLASS_EFFECT_LABELS[e]).join(', ')}.` })
     const rule = EFFECT_ALLOWANCE[card.rarity]

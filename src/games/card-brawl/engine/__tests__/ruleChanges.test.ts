@@ -2,7 +2,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Action, Ev, hasEvent } from '../actions'
 import { applyEffect } from '../effects'
-import { ClassEffect, Element, StatusId, TargetShape, TargetSide, TriggerType } from '../enums'
+import { ClassEffect, Collection, CreatureClass, Element, StatusId, TargetFilter, TargetShape, TargetSide, TriggerType } from '../enums'
+import { breakdown } from '../cost'
+import { collectionsOf, hasClass } from '../cards'
+import { matchesFilter } from '../targeting'
 import { NO_OVERRIDE } from '../creature'
 import { QuestCondition } from '../types'
 import { StatusEffect } from '../statuses'
@@ -328,5 +331,42 @@ describe('#17 combo elemental', () => {
     expect(t.hasStatus(StatusId.IGNITED)).toBe(true)
     expect(t.hasStatus(StatusId.BURN)).toBe(false)
     expect(t.getStatus(StatusId.IGNITED)!.duration).toBe(2)
+  })
+})
+
+describe('#18 energia por tamanho, várias classes e elementos', () => {
+  it('Elemental de Fogo (Grande) concede 2 de Fogo', () => {
+    placeCard(m, card<CreatureCardData>('fire_elemental'), 0, at(4, 8))
+    expect(m.state.getElementalEnergy(0, Element.FIRE)).toBe(2)
+  })
+  it('energia por elemento sob medida: 3 Fogo e 1 Trevas', () => {
+    const c = copyCard(card<CreatureCardData>('fire_elemental'), { id: 'test_dual', extra_elements: [Element.DARK], elemental_energy: { [Element.FIRE]: 3, [Element.DARK]: 1 } })
+    placeCard(m, c, 0, at(4, 8))
+    expect(m.state.getElementalEnergy(0, Element.FIRE)).toBe(3)
+    expect(m.state.getElementalEnergy(0, Element.DARK)).toBe(1)
+  })
+  it('Arcano vale para qualquer magia elemental, mas não o contrário', () => {
+    const arcane = copyCard(legacyCard('goblin_fighter'), { id: 'test_arcane', element: Element.ARCANE })
+    placeCard(m, arcane, 0, at(4, 8))
+    expect(m.state.getSpellEnergy(0, Element.FIRE)).toBe(1)
+    expect(m.state.getSpellEnergy(0, Element.WATER)).toBe(1)
+    const fire = copyCard(legacyCard('goblin_fighter'), { id: 'test_fire', element: Element.FIRE })
+    placeCard(m, fire, 0, at(6, 8))
+    expect(m.state.getSpellEnergy(0, Element.ARCANE)).toBe(1)
+  })
+  it('CardCost: +1 por classe adicional, +1 por elemento adicional, +1 por ponto acima do padrão', () => {
+    const base = card<CreatureCardData>('fire_elemental')
+    const before = breakdown(base).raw
+    const extra = copyCard(base, { id: 'test_cost', extra_classes: [CreatureClass.CONJURER], extra_elements: [Element.DARK], elemental_energy: { [Element.FIRE]: 3 } })
+    const b = breakdown(extra)
+    expect([b.classes, b.elements, b.energy]).toEqual([1, 1, 1])
+    expect(b.raw).toBe(before + 3)
+  })
+  it('equipamento de classe e filtro por classe aceitam a classe adicional', () => {
+    const c = copyCard(legacyCard('goblin_fighter'), { id: 'test_multi', creature_class: CreatureClass.MARTIAL, extra_classes: [CreatureClass.CONJURER] })
+    expect(hasClass(c, CreatureClass.CONJURER)).toBe(true)
+    expect(collectionsOf(c).has(Collection.CONJURER)).toBe(true)
+    const placed = placeCard(m, c, 0, at(4, 8))
+    expect(matchesFilter(placed, pattern(TargetShape.SINGLE, { filter: TargetFilter.BY_CLASS, filter_value: CreatureClass.CONJURER }))).toBe(true)
   })
 })

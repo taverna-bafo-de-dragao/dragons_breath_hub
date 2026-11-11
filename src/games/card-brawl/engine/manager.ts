@@ -327,7 +327,7 @@ export class MatchManager {
 
   private playSpell(action: MatchAction, p: PlayerState, card: SpellCardData): ActionResult {
     const required = this.getSpellCost(p.index, card)
-    if (this.state.getElementalEnergy(p.index, card.element) < required) return failure('not_enough_elemental_energy')
+    if (this.state.getSpellEnergy(p.index, card.element) < required) return failure('not_enough_elemental_energy')
     p.removeFromHand(card.id)
     p.graveyard.push(card.id)
     p.spellsCast += 1
@@ -470,7 +470,7 @@ export class MatchManager {
   }
 
   canPayFor(index: number, card: CardData): boolean {
-    if (isSpell(card)) return this.state.getElementalEnergy(index, card.element) >= this.getSpellCost(index, card)
+    if (isSpell(card)) return this.state.getSpellEnergy(index, card.element) >= this.getSpellCost(index, card)
     return this.state.getPlayer(index).canAfford(this.getPlayCost(index, card))
   }
 

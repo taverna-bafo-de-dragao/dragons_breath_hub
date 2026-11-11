@@ -1,5 +1,6 @@
 // Nota de um tabuleiro do ponto de vista de um lugar (porte de scripts/ai/board_evaluator.gd).
 // Soma ponderada: vida, material em campo, posição tática, condições, avanço e dispersão.
+import { hasClass } from '../cards'
 import { CONFIG, CONFIG_DEFAULTS } from '../config'
 import { ClassEffect, CreatureClass } from '../enums'
 import { HEIGHT, footprintReach } from '../board'
@@ -123,7 +124,7 @@ export function statusPressure(state: MatchState, seat: number): number {
 }
 
 function engagement(state: MatchState, c: CreatureInstance): number {
-  if (c.card.creature_class !== CreatureClass.MARTIAL) return 0
+  if (!hasClass(c.card, CreatureClass.MARTIAL)) return 0
   for (const e of state.getCreatures(1 - c.ownerIndex)) {
     if (!e.canBeAttacked()) continue
     const reach = footprintReach(c.getFootprint(), e.getFootprint())

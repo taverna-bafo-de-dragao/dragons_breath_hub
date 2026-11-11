@@ -4,7 +4,7 @@ import {
   ALIGNMENT_LABELS, CARD_TYPE_LABELS, CLASS_EFFECT_LABELS, COLLECTION_LABELS, CREATURE_CLASS_LABELS,
   CREATURE_TYPE_LABELS, ELEMENT_LABELS, RARITY_LABELS, SIZE_LABELS, TRIGGER_TYPE_LABELS,
 } from '../enums'
-import { cardType, elementAffinity, classAffinity, collectionsOf, headerCost, isCreature, printedClassEffects, specialEffect } from '../cards'
+import { cardType, elementAffinity, classAffinity, collectionsOf, creatureClasses, creatureElements, headerCost, isCreature, printedClassEffects, specialEffect } from '../cards'
 import type { CardData } from '../types'
 
 export type FilterAxis = 'type' | 'element' | 'rarity' | 'collection' | 'class' | 'creature_type' | 'alignment' | 'size' | 'class_effect' | 'trigger'
@@ -36,10 +36,10 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, '').toLowerCas
 function axisMatches(card: CardData, axis: FilterAxis, value: number): boolean {
   switch (axis) {
     case 'type': return cardType(card) === value
-    case 'element': return elementAffinity(card) === value
+    case 'element': return isCreature(card) ? creatureElements(card).includes(value) : elementAffinity(card) === value
     case 'rarity': return card.rarity === value
     case 'collection': return collectionsOf(card).has(value)
-    case 'class': return classAffinity(card) === value
+    case 'class': return isCreature(card) ? creatureClasses(card).includes(value) : classAffinity(card) === value
     case 'creature_type': return isCreature(card) && card.creature_type === value
     case 'alignment': return isCreature(card) && card.alignment === value
     case 'size': return isCreature(card) && card.size === value

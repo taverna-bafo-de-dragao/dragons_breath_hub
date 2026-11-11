@@ -9,7 +9,7 @@ import { useRouter } from 'vue-router'
 import { loadWiki } from '../data.js'
 import { breakdown } from '../engine/cost'
 import { CARD_TYPE_LABELS, CLASS_EFFECT_LABELS, CREATURE_CLASS_LABELS, ELEMENT_LABELS } from '../engine/enums'
-import { cardType, isCreature } from '../engine/cards'
+import { cardType, isCreature, creatureClasses, creatureElements, energyGrants, defaultEnergy } from '../engine/cards'
 import { effectsOfClass } from '../engine/classEffects'
 import { FILTER_AXES, queryCards, type FilterAxis } from '../engine/economy/query'
 import type { CardData } from '../engine/types'
@@ -92,7 +92,41 @@ const typeOf = (c: CardData) => CARD_TYPE_LABELS[cardType(c)]
 const look = computed(() => (draft.value ? lookFor(draft.value) : null))
 
 const creature = computed(() => (draft.value && isCreature(draft.value) ? draft.value : null))
-const classEffectChoices = computed(() => (creature.value ? effectsOfClass(creature.value.creature_class) : []))
+const classEffectChoices = computed(() => (creature.value ? [...new Set(creatureClasses(creature.value).flatMap(effectsOfClass))] : []))
+
+// classes e elementos adicionais, e a energia que concede (RULE_CHANGES #18)
+const CLASS_OPTIONS = Object.entries(CREATURE_CLASS_LABELS).map(([v, label]) => ({ value: Number(v), label }))
+const ELEMENT_OPTIONS = Object.entries(ELEMENT_LABELS).map(([v, label]) => ({ value: Number(v), label }))
+function toggleExtra(key: 'extra_classes' | 'extra_elements', v: number): void {
+  const c = creature.value
+  if (!c) return
+  const main = key === 'extra_classes' ? c.creature_class : c.element
+  if (v === main) return
+  const list = [...(c[key] ?? [])]
+  const i = list.indexOf(v)
+  if (i >= 0) list.splice(i, 1); else list.push(v)
+  if (list.length) c[key] = list; else delete c[key]
+  // energia de um elemento que saiu deixa de valer
+  if (key === 'extra_elements' && c.elemental_energy && i >= 0) {
+    delete c.elemental_energy[String(v)]
+    if (!Object.keys(c.elemental_energy).length) delete c.elemental_energy
+  }
+}
+const energyRows = computed(() => {
+  const c = creature.value
+  if (!c) return []
+  const grants = energyGrants(c)
+  return creatureElements(c).map(e => ({ e, label: ELEMENT_LABELS[e], value: grants.get(e) ?? 0, custom: c.elemental_energy?.[String(e)] !== undefined }))
+})
+function setEnergy(e: number, raw: string): void {
+  const c = creature.value
+  if (!c) return
+  const map = { ...(c.elemental_energy ?? {}) }
+  const n = Number(raw)
+  if (raw === '' || !Number.isFinite(n) || n === defaultEnergy(c)) delete map[String(e)]
+  else map[String(e)] = Math.max(0, Math.round(n))
+  if (Object.keys(map).length) c.elemental_energy = map; else delete c.elemental_energy
+}
 function toggle(list: number[], v: number): void {
   const i = list.indexOf(v)
   if (i >= 0) list.splice(i, 1); else list.push(v)
@@ -203,6 +237,7 @@ function patch(): void {
 const COST_LABELS: Record<string, string> = {
   body: 'Corpo', size: 'Tamanho', class_effects: 'Classe', special_effect: 'Especial', targets: 'Alvos', side: 'Lado',
   filter: 'Filtro', summoner: 'Invocador', effects: 'Efeitos', creature_discount: 'Desconto',
+  classes: 'Classes extras', elements: 'Elementos extras', energy: 'Energia extra',
 }
 const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map(([k, label]) => ({ label, v: (cost.value as any)[k] as number })).filter(t => t.v !== 0) : []))
 </script>
@@ -264,6 +299,31 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
               <h3><GameIcon :name="creature ? CREATURE_CLASS_LABELS[creature.creature_class] : typeOf(draft)" :size="20" /> Carta</h3>
               <div class="mgrid">
                 <Field v-for="s in fieldsFor(draft)" :key="s.key" :obj="(draft as any)" :spec="s" />
+              </div>
+            </section>
+
+            <section v-if="creature" class="mst-box">
+              <h3><GameIcon name="Conjurador" :size="20" /> Classes e elementos <small>cada classe ou elemento além do principal soma 1 ao CardCost</small></h3>
+              <h4>Classes adicionais</h4>
+              <div class="mchips small">
+                <button v-for="o in CLASS_OPTIONS" :key="o.value" :class="{ on: o.value === creature.creature_class || (creature.extra_classes ?? []).includes(o.value) }"
+                  :disabled="o.value === creature.creature_class" :title="o.value === creature.creature_class ? 'Classe principal' : ''" @click="toggleExtra('extra_classes', o.value)">
+                  <GameIcon :name="o.label" :size="14" /> {{ o.label }}
+                </button>
+              </div>
+              <h4>Elementos adicionais</h4>
+              <div class="mchips small">
+                <button v-for="o in ELEMENT_OPTIONS" :key="o.value" :class="{ on: o.value === creature.element || (creature.extra_elements ?? []).includes(o.value) }"
+                  :disabled="o.value === creature.element" :title="o.value === creature.element ? 'Elemento principal' : ''" @click="toggleExtra('extra_elements', o.value)">
+                  <GameIcon :name="o.label" :size="14" /> {{ o.label }}
+                </button>
+              </div>
+              <h4>Energia Elemental concedida <small>padrão = tamanho ({{ defaultEnergy(creature) }}); cada ponto acima soma 1 ao CardCost</small></h4>
+              <div class="mst-energy">
+                <label v-for="r in energyRows" :key="r.e" class="mf" :class="{ custom: r.custom }">
+                  <span class="mf-label"><GameIcon :name="r.label" :size="13" /> {{ r.label }}</span>
+                  <input type="number" min="0" max="12" :value="r.value" @change="setEnergy(r.e, ($event.target as HTMLInputElement).value)" />
+                </label>
               </div>
             </section>
 

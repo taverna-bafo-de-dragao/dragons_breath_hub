@@ -3,7 +3,7 @@
 // Criaturas: corpo (ATK+DEF)/6 + metade (para cima) dos efeitos de classe e do efeito especial.
 // Demais cartas: o efeito especial a peso cheio.
 import { Rarity, Size, TargetFilter, TargetShape, TargetSide } from './enums'
-import { isCreature, printedClassEffects } from './cards'
+import { creatureClasses, creatureElements, energyBonus, isCreature, printedClassEffects } from './cards'
 import type { CardData, CardEffectData, TargetPatternData } from './types'
 
 export const VEL_BY_SIZE: Record<number, number> = {
@@ -29,6 +29,8 @@ export function rarityOfLevel(level: number): number {
 export interface CostBreakdown {
   body: number; size: number; class_effects: number; special_effect: number; targets: number
   side: number; filter: number; summoner: number; effects: number; creature_discount: number
+  /** Classes e elementos além do principal, e energia acima do padrão (RULE_CHANGES #18). */
+  classes: number; elements: number; energy: number
   raw: number; level: number
 }
 
@@ -49,7 +51,7 @@ export const effectsTerm = (effects: (CardEffectData | null)[]): number => effec
 export function breakdown(card: CardData): CostBreakdown {
   const t: CostBreakdown = {
     body: 0, size: 0, class_effects: 0, special_effect: 0, targets: 0, side: 0, filter: 0, summoner: 0, effects: 0,
-    creature_discount: 0, raw: 0, level: 0,
+    creature_discount: 0, classes: 0, elements: 0, energy: 0, raw: 0, level: 0,
   }
   const creature = isCreature(card)
   if (creature) {
@@ -69,7 +71,14 @@ export function breakdown(card: CardData): CostBreakdown {
     const total = t.class_effects + t.special_effect + t.targets + t.side + t.filter + t.summoner + t.effects
     t.creature_discount = Math.ceil(total / 2) - total
   }
+  if (creature) {
+    // RULE_CHANGES #18: cada classe e cada elemento além do principal, e cada ponto de energia acima do padrão
+    t.classes = creatureClasses(card).length - 1
+    t.elements = creatureElements(card).length - 1
+    t.energy = energyBonus(card)
+  }
   t.raw = t.body + t.size + t.class_effects + t.special_effect + t.targets + t.side + t.filter + t.summoner + t.effects + t.creature_discount
+    + t.classes + t.elements + t.energy
   t.level = Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, Math.round(t.raw)))
   return t
 }
