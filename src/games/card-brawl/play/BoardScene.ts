@@ -75,17 +75,14 @@ const AURA_COLORS: [number, number][] = [
 ]
 /** Tom do sprite de uma criatura que já fez tudo neste turno (COLOR_SPENT). */
 const SPENT_TINT = [0.55, 0.55, 0.6]
-/** As 8 vizinhas de um pixel: o contorno é a silhueta deslocada para cada uma. */
-const OUTLINE_DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]
 
 interface Token {
   lunge: { dx: number; dy: number; t: number } | null
   root: Container
   body: Container
-  /** O sprite da criatura e o contorno na cor do dono (8 cópias deslocadas um pixel da arte). */
+  /** O sprite da criatura. */
   sprite: Sprite | null
-  outline: Container
-  /** Opacidade do sprite (a sua criatura escondida fica quase transparente; o contorno não). */
+  /** Opacidade do sprite (a sua criatura escondida fica quase transparente). */
   fade: number
   extent: number
   target: { x: number; y: number }
@@ -398,18 +395,13 @@ export class BoardScene {
     const body = new Container()
     const glow = new Graphics()
     glow.filters = [new BlurFilter({ strength: 14, quality: 3 })]
-    const outline = new Container()
-    body.addChild(outline)
     root.addChild(glow, body)
     this.tokens.addChild(root)
-    const t: Token = { lunge: null, root, body, sprite: null, outline, fade: 1, glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
+    const t: Token = { lunge: null, root, body, sprite: null, fade: 1, glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
     void this.framesFor(c.card.id).then(frames => {
       if (!frames || root.destroyed) return
       const sprite = frames.length > 1 ? new AnimatedSprite(frames) : new Sprite(frames[0])
       if (sprite instanceof AnimatedSprite) { sprite.animationSpeed = 0.09; sprite.play() }
-      // contorno (token_outline.gdshader): a silhueta em 8 direções, um pixel da arte para fora
-      const color = t.owner === this.ctl.human ? COLORS.mine : COLORS.theirs
-      for (let i = 0; i < 8; i++) { const o = new Sprite(frames[0]); o.tint = color; outline.addChild(o) }
       body.addChild(sprite)
       t.sprite = sprite
       this.sizeToken(t)
@@ -424,27 +416,16 @@ export class BoardScene {
     const sprite = t.sprite
     if (!sprite) return
     const native = Math.max(sprite.texture.width, sprite.texture.height)
-    const k = Math.max(1, Math.floor(s / native))
-    sprite.scale.set(k)
+    sprite.scale.set(Math.max(1, Math.floor(s / native)))
     sprite.x = Math.floor((s - sprite.width) / 2)
     sprite.y = Math.floor((s - sprite.height) / 2)
-    OUTLINE_DIRS.forEach(([dx, dy], i) => {
-      const o = t.outline.children[i] as Sprite | undefined
-      if (!o) return
-      o.scale.set(k)
-      o.x = sprite.x + dx * k
-      o.y = sprite.y + dy * k
-    })
   }
 
   private drawToken(t: Token, c: CreatureInstance): void {
     const s = WORLD * t.extent
-    // a única marca além do sprite: o contorno na cor do dono, para saber de quem é
-    const color = c.ownerIndex === this.ctl.human ? COLORS.mine : COLORS.theirs
-    for (const o of t.outline.children as Sprite[]) o.tint = color
     const mine = c.ownerIndex === this.ctl.human
     // escondida (Furtividade ativa ou Invisível): a do oponente some de vez; a sua fica bem
-    // transparente, com o contorno do dono inteiro (como o anel no Godot)
+    // transparente
     const concealed = c.isConcealed() || c.hasStatus(StatusId.INVISIBLE)
     t.hidden = concealed && !mine
     t.root.alpha = t.hidden ? 0 : c.summonedThisTurn && c.ownerIndex === this.ctl.state.activePlayer ? 0.7 : 1
@@ -775,8 +756,6 @@ export class BoardScene {
     const base = t.spent ? SPENT_TINT : [1, 1, 1]
     if (sprite) {
       sprite.alpha = t.fade
-      // o contorno acompanha o quadro da animação
-      for (const o of t.outline.children as Sprite[]) if (o.texture !== sprite.texture) o.texture = sprite.texture
       if (t.aura === null && !t.spent) sprite.tint = 0xffffff
       else {
         const a = t.aura ?? 0xffffff, strength = k * CONFIG.anim_aura_peak

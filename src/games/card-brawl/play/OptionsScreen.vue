@@ -43,6 +43,7 @@ function resetProgress(): void {
           <input v-model="settings.hudScale" type="radio" :value="k" /> {{ k ? Math.round(k * 100) + '%' : 'Automático' }}
         </label>
       </div>
+      <label class="cbm-auto"><input v-model="settings.fullscreen" type="checkbox" /> Abrir o jogo em tela cheia</label>
       <p class="ms-note">Painéis, cartas da mão, baralho e cemitério durante a partida. No automático, nesta janela: {{ Math.round(autoScale * 100) }}%. O tabuleiro ocupa o espaço que sobra.</p>
     </section>
     <section class="opt-group">

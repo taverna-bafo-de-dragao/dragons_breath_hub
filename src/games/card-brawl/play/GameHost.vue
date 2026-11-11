@@ -6,7 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { loadWiki, wiki } from '../data.js'
 import { MatchController } from './controller'
 import { newSetup } from './setup'
-import { settings, useProgress } from './store'
+import { enterFullscreen, leaveFullscreen, settings, useProgress } from './store'
 import { STARTER_DECK_NAME } from '../engine/economy/progress'
 import { playMusic } from './audio'
 import MatchView from './MatchView.vue'
@@ -46,6 +46,7 @@ const go = (s: string) => router.push(s ? `/jogos/card-brawl/jogar/${s}` : '/jog
 
 /** O oponente é sorteado (profileId null); a revanche repete o mesmo. */
 function start(profileId: string | null): void {
+  enterFullscreen()
   ctl.value?.dispose()
   const progress = useProgress()
   const name = progress.deckNames().includes(settings.lastDeck) ? settings.lastDeck : STARTER_DECK_NAME
@@ -56,12 +57,26 @@ function start(profileId: string | null): void {
 function rematch(): void { start(ctl.value?.setup.profileId ?? null) }
 function endMatch(): void { ctl.value?.dispose(); ctl.value = null }
 
+// abre em tela cheia (Opções); se o navegador recusar agora, tenta de novo a cada clique até
+// conseguir uma vez (depois disso, sair da tela cheia é escolha do jogador)
+const onFirstClick = () => enterFullscreen()
+const onFullscreenChange = () => {
+  if (!document.fullscreenElement) return
+  window.removeEventListener('pointerdown', onFirstClick, { capture: true })
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
+}
 onMounted(async () => {
+  enterFullscreen()
+  window.addEventListener('pointerdown', onFirstClick, { capture: true })
+  document.addEventListener('fullscreenchange', onFullscreenChange)
   await loadWiki()
   useProgress()
   ready.value = true
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('pointerdown', onFirstClick, { capture: true })
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
+  leaveFullscreen()
   endMatch()
   playMusic(null)
   document.title = 'HUB · Universos de RPG'

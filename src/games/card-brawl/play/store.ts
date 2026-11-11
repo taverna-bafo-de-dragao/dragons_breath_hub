@@ -57,10 +57,12 @@ export interface Settings {
   lastDeck: string
   /** Tamanho da HUD e das cartas na partida (0 = automático, pelo tamanho da tela). */
   hudScale: number
+  /** Abrir o jogo em tela cheia. */
+  fullscreen: boolean
 }
 
 const SETTINGS_KEY = 'card-brawl/settings'
-const DEFAULTS: Settings = { version: 1, volumes: { master: 0.8, music: 0.6, effects: 0.8 }, cardArt: 'sprite', autoDraw: true, opponentDelay: 500, splashEntrance: true, lastDeck: '', hudScale: 0 }
+const DEFAULTS: Settings = { version: 1, volumes: { master: 0.8, music: 0.6, effects: 0.8 }, cardArt: 'sprite', autoDraw: true, opponentDelay: 500, splashEntrance: true, lastDeck: '', hudScale: 0, fullscreen: true }
 
 function loadSettings(): Settings {
   try {
@@ -85,4 +87,16 @@ export function hudScaleFor(choice: number, w: number, h: number): number {
   if (choice > 0) return choice
   if (w <= 760) return 1
   return Math.round(Math.max(0.6, Math.min(1, h / 1150, w / 1900)) * 100) / 100
+}
+
+/**
+ * Tela cheia, se a opção estiver ligada. O navegador só deixa entrar logo depois de um clique;
+ * fora disso o pedido falha em silêncio e o jogo tenta de novo no próximo clique.
+ */
+export function enterFullscreen(): void {
+  if (!settings.fullscreen || document.fullscreenElement || !document.documentElement.requestFullscreen) return
+  void document.documentElement.requestFullscreen().catch(() => {})
+}
+export function leaveFullscreen(): void {
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
 }

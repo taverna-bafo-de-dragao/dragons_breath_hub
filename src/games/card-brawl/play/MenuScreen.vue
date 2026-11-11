@@ -17,7 +17,7 @@ const status = computed(() => {
   return { name: progress.displayName, level: progress.accountLevel(), distinct: progress.distinctCards(), total: CARDS.all().length, coins: progress.coins }
 })
 const ITEMS = [
-  { screen: 'jogar', label: 'Jogar', hint: 'Escolha o oponente e o baralho', icon: Swords, primary: true },
+  { screen: 'jogar', label: 'Jogar', hint: 'Escolha o baralho; o oponente é sorteado', icon: Swords, primary: true },
   { screen: 'baralhos', label: 'Baralhos', hint: 'Monte e salve baralhos de 20 cartas', icon: Layers },
   { screen: 'colecao', label: 'Coleção', hint: 'Suas cartas, e venda das repetidas', icon: LibraryBig },
   { screen: 'loja', label: 'Loja', hint: 'Pacotes de 5 cartas', icon: Store },
