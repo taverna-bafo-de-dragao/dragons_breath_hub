@@ -165,18 +165,15 @@ export class BoardScene {
       return { scale, x: (w - bw) / 2 + this.pan.x, y: (h - bh) / 2 + this.pan.y }
     }
     if (!this.mouse || wide) return this.fit
-    // mouse sobre a grade: zoom máximo, e a posição do cursor na tela escolhe a parte do
-    // tabuleiro (canto da tela = canto do tabuleiro), então a grade inteira fica ao alcance
+    // mouse sobre a grade: zoom máximo em torno do cursor. O ponto do tabuleiro sob o mouse (no
+    // encaixe, que já deixa a grade acima da mão) continua sob o mouse depois do zoom, então a
+    // casa apontada nunca vai parar atrás das cartas.
     let cell = this.fit.scale * WORLD * this.followZoom
     if (cell >= PIXEL * 2) cell = Math.round(cell / PIXEL) * PIXEL
     const scale = cell / WORLD
-    const bw = WORLD * WIDTH * scale, bh = WORLD * HEIGHT * scale
-    const fx = Math.max(0, Math.min(1, this.mouse.x / w)), fy = Math.max(0, Math.min(1, this.mouse.y / h))
-    return {
-      scale,
-      x: bw <= w ? (w - bw) / 2 : -(bw - w) * fx,
-      y: bh <= h ? (h - bh) / 2 : -(bh - h) * fy,
-    }
+    const wx = (this.mouse.x - this.fit.x) / this.fit.scale
+    const wy = (this.mouse.y - this.fit.y) / this.fit.scale
+    return { scale, x: this.mouse.x - wx * scale, y: this.mouse.y - wy * scale }
   }
 
   private stepCamera(dt: number): void {

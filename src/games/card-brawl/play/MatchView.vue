@@ -78,12 +78,12 @@ const trayEl = ref<HTMLElement | null>(null)
 const trayWidth = ref(0)
 let handObserver: ResizeObserver | null = null
 const CARD_W = 136
-const PILES_W = 2 * (CARD_W + 10) + 8
 const overlap = computed(() => {
   const n = hand.value.length
   if (n < 2 || !trayWidth.value) return 6
-  // clientWidth já vem na escala da própria faixa (o zoom de 60% do celular não entra na conta)
-  const room = trayWidth.value - PILES_W
+  // clientWidth já vem na escala da própria faixa (o zoom de 60% do celular não entra na conta);
+  // baralho e cemitério ficam fora dela, na coluna da direita
+  const room = trayWidth.value
   return Math.min(6, Math.floor((room - n * CARD_W) / (n - 1)))
 })
 onMounted(() => {
@@ -212,16 +212,11 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
         </template>
       </div>
     </div>
-    <div ref="trayEl" class="hud-bottom">
-      <div class="hud-tray">
-        <button class="pile deck" :class="{ due: mustDraw }" :disabled="!mustDraw" :title="mustDraw ? 'Comprar (D)' : 'Baralho'" @click="ctl.draw()">
+    <!-- baralho e cemitério: lado a lado, à direita da mão, abaixo do registro -->
+    <div class="hud-piles">
+      <button class="pile deck" :class="{ due: mustDraw }" :disabled="!mustDraw" :title="mustDraw ? 'Comprar (D)' : 'Baralho'" @click="ctl.draw()">
           <span class="pile-back"></span><span class="pile-icon"><GameIcon name="Baralho" :size="44" /></span><b>{{ deckCount }}</b><small>Baralho</small>
         </button>
-        <div class="cbm-hand" :style="{ '--overlap': overlap + 'px' }">
-          <button v-for="c in hand" :key="c.i + c.id" class="cbm-hand-card" :class="{ up: ctl.ui.handIndex === c.i }" @click="ctl.pickHand(c.i)">
-            <GameCard :id="c.id" :playable="c.playable" :selected="ctl.ui.handIndex === c.i" />
-          </button>
-        </div>
         <div class="pile-wrap">
           <button class="pile grave" :title="grave.length ? 'Ver o cemitério' : 'Cemitério vazio'" :disabled="!grave.length" @click="graveOpen = !graveOpen">
             <span v-if="grave.length" class="pile-top"><GameCard :id="grave[0]" /></span>
@@ -230,6 +225,14 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
           <ul v-if="graveOpen && grave.length" class="grave-list">
             <li v-for="(id, i) in grave" :key="i"><button @click="ctl.ui.inspect = { kind: 'card', id }">{{ ctl.card(id)?.display_name ?? id }}</button></li>
           </ul>
+        </div>
+    </div>
+    <div ref="trayEl" class="hud-bottom">
+      <div class="hud-tray">
+        <div class="cbm-hand" :style="{ '--overlap': overlap + 'px' }">
+          <button v-for="c in hand" :key="c.i + c.id" class="cbm-hand-card" :class="{ up: ctl.ui.handIndex === c.i }" @click="ctl.pickHand(c.i)">
+            <GameCard :id="c.id" :playable="c.playable" :selected="ctl.ui.handIndex === c.i" />
+          </button>
         </div>
       </div>
     </div>
