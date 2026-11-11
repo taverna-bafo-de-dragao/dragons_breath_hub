@@ -69,7 +69,7 @@
 
 /* grade de todas as cartas (como na Wiki) */
 .mst-grid-wrap { overflow-y: auto; padding: 14px 16px 40px; }
-.mst-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); gap: 12px; justify-items: center; }
+.mst-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; justify-items: center; }
 .mst-grid button { padding: 0; border: 0; background: none; cursor: pointer; transition: transform .12s; }
 .mst-grid button:hover { transform: translateY(-3px); }
 .mst-grid li.changed .gc { box-shadow: 0 0 0 2px #f2c230, 0 0 14px rgba(242, 194, 48, .35); }

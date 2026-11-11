@@ -82,9 +82,9 @@
 .cbm-hand .gc { height: var(--card-h); }
 
 /* carta */
-.gc { position: relative; width: 160px; display: flex; flex-direction: column; background: var(--panel); border: 2px solid var(--el); /* contorno na cor do elemento */ border-radius: 6px; overflow: hidden; text-align: left; color: var(--ink-2); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
+.gc { position: relative; width: 136px; display: flex; flex-direction: column; background: var(--panel); border: 2px solid var(--el); /* contorno na cor do elemento */ border-radius: 6px; overflow: hidden; text-align: left; color: var(--ink-2); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
 /* todas as cartas (fora o inspetor) com o mesmo tamanho, qualquer que seja o nome ou a descrição */
-.gc-hand { width: 160px; min-width: 160px; height: 216px; min-height: 216px; }
+.gc-hand { width: 136px; min-width: 136px; height: 216px; min-height: 216px; }
 .gc.playable { box-shadow: 0 0 0 2px var(--cb), 0 0 16px rgba(139, 224, 78, .35); }
 .gc.selected { box-shadow: 0 0 0 2px #fff, 0 0 20px rgba(255, 255, 255, .35); }
 .gc-tip { display: inline-flex; align-items: center; cursor: help; }
@@ -111,6 +111,8 @@
 .gc-desc { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-around; gap: 2px; padding: 2px 6px 4px; overflow: hidden; }
 .gc-icons { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; color: var(--ink-2); }
 .gc-icons.gc-cond { color: #f2c230; }
+/* linhas da descrição com altura fixa (mesmo vazias) e sem quebrar: as cartas ficam alinhadas */
+.gc-row-special, .gc-row-class { flex-wrap: nowrap; min-height: 16px; height: 16px; overflow: hidden; }
 .gc-traits { display: flex; justify-content: center; gap: 8px; color: var(--ink-3); }
 .gc-text { margin: 0; font: 500 13px/1.35 var(--font-ui); color: var(--ink-2); }
 .gc-line { display: flex; align-items: flex-start; gap: 6px; font: 500 13px/1.3 var(--font-ui); color: var(--ink-2); cursor: help; }

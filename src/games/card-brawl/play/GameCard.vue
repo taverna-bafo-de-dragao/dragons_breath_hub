@@ -142,7 +142,7 @@ const view = computed(() => {
   return {
     name: c.display_name, type, rarity, element, corner, level, levelTip, vel, atk, def, elementTip,
     rarityTip: { icon: 'Raridade', color: (RARITY_COLORS as any)[rarity], title: `Raridade: ${rarity}`, text: 'Quanto mais rara, menos sai nos pacotes e mais vale na venda.' } as TipContent,
-    parts: [...specialParts, ...classParts], statusParts, gear, traits,
+    parts: [...specialParts, ...classParts], specialParts, classParts, statusParts, gear, traits,
     description: (look.value?.description as string) || '',
   }
 })
@@ -175,8 +175,12 @@ const view = computed(() => {
 
     <div class="gc-desc">
       <template v-if="!big">
-        <div class="gc-icons">
-          <Tip v-for="(p, i) in view.parts" :key="i" :tip="p.tip"><GameIcon :name="p.icon" :size="16" /></Tip>
+        <!-- uma linha para o efeito especial e, abaixo, uma para os efeitos de classe -->
+        <div class="gc-icons gc-row-special">
+          <Tip v-for="(p, i) in view.specialParts" :key="i" :tip="p.tip"><GameIcon :name="p.icon" :size="16" /></Tip>
+        </div>
+        <div class="gc-icons gc-row-class">
+          <Tip v-for="(p, i) in view.classParts" :key="i" :tip="p.tip"><GameIcon :name="p.icon" :size="16" /></Tip>
         </div>
       </template>
       <template v-else>

@@ -80,7 +80,7 @@ const graveOpen = ref(false)
 const trayEl = ref<HTMLElement | null>(null)
 const trayWidth = ref(0)
 let handObserver: ResizeObserver | null = null
-const CARD_W = 160
+const CARD_W = 136
 const overlap = computed(() => {
   const n = hand.value.length
   if (n < 2 || !trayWidth.value) return 6
