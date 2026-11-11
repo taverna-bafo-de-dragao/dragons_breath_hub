@@ -220,3 +220,8 @@ figcaption { font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--i
 .mst-energy { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px 12px; }
 .mst-energy .mf.custom input { border-color: #f2c230; }
 .mchips button:disabled { cursor: default; opacity: 1; }
+
+/* Mestre · Animações: os quatro padrões do elemento */
+.ma-grid { padding: 14px 16px 40px; overflow-y: auto; }
+.ma-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+.mst-box.ma-changed { border-left: 3px solid #f2c230; }

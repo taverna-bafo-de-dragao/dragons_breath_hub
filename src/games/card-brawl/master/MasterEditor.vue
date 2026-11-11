@@ -5,6 +5,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Search, Save, FileDown, Undo2, AlertTriangle, CircleX, Mic, Music, Image, Film, Plus, ArrowLeft, ArrowUp, ArrowDown, X } from 'lucide-vue-next'
 import { newStep, type AnimKind, type AnimStep } from '../play/animChain'
+import { defaultAnim } from '../play/animDefaults'
 import { useRouter } from 'vue-router'
 import { loadWiki } from '../data.js'
 import { breakdown } from '../engine/cost'
@@ -170,12 +171,14 @@ function stepsOf(prefix: AnimKind) {
   if (!d) return []
   const element = d.element ?? 0
   const elementRow = element ? ELEMENT_ROW[element] ?? 7 : 7
+  // o padrão do elemento (Mestre > Animações) vale para o 1º passo sem folha e para a cor do ataque
+  const base = defaultAnim(prefix, prefix === 'attack' ? element : element)
+  void elementRow
   return animChainAll(d, prefix).map((step, i) => {
-    const path = step.animation || (i === 0 ? DEFAULT_SHEETS[prefix] : '')
-    const usesDefault = !step.animation && i === 0 && !!DEFAULT_SHEETS[prefix]
-    // sem cor: ataque na cor do elemento; invocação padrão na cor do elemento; o resto na 1ª linha
-    const fallback = prefix === 'attack' ? elementRow : prefix === 'summon' && usesDefault ? ELEMENT_ROW[element] ?? 5 : 0
-    return { step, i, sheet: sheetFor(path), row: step.color ?? fallback, fps: step.fps ?? 15, usesDefault }
+    const usesDefault = !step.animation && i === 0 && !!base.animation
+    const path = step.animation || (usesDefault ? base.animation! : '')
+    const fallback = usesDefault || prefix === 'attack' ? base.color ?? 0 : 0
+    return { step, i, sheet: sheetFor(path), row: step.color ?? fallback, fps: step.fps ?? (usesDefault ? base.fps ?? 15 : 15), usesDefault }
   })
 }
 /** Todos os passos, inclusive extras ainda sem folha (para editar). */
@@ -426,7 +429,7 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
                       <label class="mf">
                         <span class="mf-label"><Film :size="13" /> Folha</span>
                         <select :value="st.step.animation ?? ''" @change="setStep(a.prefix, st.i, 'animation', ($event.target as HTMLSelectElement).value || null)">
-                          <option value="">{{ st.i === 0 ? (DEFAULT_SHEETS[a.prefix] ? 'Padrão do jogo' : '— nenhuma —') : '— escolha —' }}</option>
+                          <option value="">{{ st.i === 0 ? (defaultAnim(a.prefix, (draft as any).element).animation ? 'Padrão do elemento' : '— nenhuma —') : '— escolha —' }}</option>
                           <option v-for="o in sheets.list" :key="o.path" :value="o.path">{{ sheetLabel(o) }}</option>
                         </select>
                       </label>
@@ -441,7 +444,7 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
                         <span class="mf-label">Quadros por segundo</span>
                         <input type="number" min="1" max="60" :value="st.step.fps ?? 15" @input="setStep(a.prefix, st.i, 'fps', Number(($event.target as HTMLInputElement).value) || 15)" />
                       </label>
-                      <small v-if="st.usesDefault" class="ms-note">Usando a padrão{{ a.prefix === 'summon' ? ' na cor de ' + ELEMENT_LABELS[(draft as any).element ?? 0] : '' }}.</small>
+                      <small v-if="st.usesDefault" class="ms-note">Usando a padrão de {{ ELEMENT_LABELS[(draft as any).element ?? 0] }} (Mestre › Animações).</small>
                     </div>
                     <AnimPreview v-if="st.sheet" :key="st.sheet.src + st.row" :src="st.sheet.src" :frames="st.sheet.frames" :row="st.row" :fps="st.fps" :size="112" />
                     <p v-else class="ms-note mst-anim-none">Sem animação.</p>

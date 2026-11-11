@@ -2,7 +2,7 @@
 // Página do Mestre (#/jogos/card-brawl/mestre): escolhe o que editar. Sem link no jogo nem na Wiki.
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Layers, Swords, FileDown, ChevronRight, Library, SlidersHorizontal } from 'lucide-vue-next'
+import { Layers, Swords, FileDown, ChevronRight, Library, SlidersHorizontal, Film } from 'lucide-vue-next'
 import { PROFILES } from '../engine/ai/personality'
 import { allIds, changedCount, collectionIds, downloadPatch, master } from './store'
 import { CONFIG_SPECS } from '../engine/config'
@@ -23,6 +23,7 @@ const ITEMS = computed(() => [
   { to: '/jogos/card-brawl/mestre/cartas', icon: Layers, title: 'Cartas', text: `${allIds().length} cartas: atributos, efeitos, arte, voz e animações.`, changed: cards.value },
   { to: '/jogos/card-brawl/mestre/oponentes', icon: Swords, title: 'Oponentes', text: `${PROFILES.length} invocadores: nome, arquétipo, parâmetros da IA e coleções.`, changed: opponents.value },
   { to: '/jogos/card-brawl/mestre/colecoes', icon: Library, title: 'Coleções', text: `${collectionIds().length} coleções: nome, ícone, descrição e o pacote da loja (preço, nível, cartas).`, changed: collections.value },
+  { to: '/jogos/card-brawl/mestre/animacoes', icon: Film, title: 'Animações', text: 'Invocação, efeito, ataque e morte padrão de cada elemento, com folha, cor e ritmo.', changed: Object.keys(master.animations).length },
   { to: '/jogos/card-brawl/mestre/configuracoes', icon: SlidersHorizontal, title: 'Configurações', text: `${CONFIG_SPECS.length} variáveis do motor: regras, IA, economia, animações e intervalos.`, changed: config.value },
 ])
 </script>

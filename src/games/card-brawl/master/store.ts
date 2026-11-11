@@ -13,6 +13,7 @@ import { CATALOG, type BoosterPack } from '../engine/economy/shop'
 import { CONFIG, CONFIG_DEFAULTS, CONFIG_SPECS, applyConfig, type ConfigKey, type EngineConfig } from '../engine/config'
 import { gameIcon, setIconOverride } from '../icons'
 import { patchBlock } from '../patch/applyPatch'
+import { BASE_DEFAULTS, setElementDefaults, type ElementDefaults } from '../play/animDefaults'
 
 /** Uma coleção como o Mestre edita: nome, ícone, descrição e o pacote da loja (se tiver). */
 export interface CollectionData {
@@ -46,6 +47,8 @@ export const master = reactive({
   collectionsAt: {} as Record<number, number>,
   /** Valores da configuração do motor que diferem do padrão. */
   config: {} as Partial<EngineConfig>,
+  /** Animações padrão por elemento alteradas (elemento → os quatro tipos). */
+  animations: {} as Record<string, ElementDefaults>,
 })
 
 /** Cria uma coleção nova; o id vem depois das que já existem. */
@@ -71,6 +74,7 @@ export const changedCount = (): number =>
   Object.keys(master.saved).length + Object.keys(master.opponents).length
   + new Set([...Object.keys(master.newCollections), ...Object.keys(master.collections)]).size
   + Object.keys(master.config).length
+  + Object.keys(master.animations).length
 
 // --- coleções ----------------------------------------------------------------------------------
 
@@ -204,6 +208,21 @@ const collectionView = (c: CollectionData | null): Record<string, unknown> => (c
   nome: c.label, icone: c.icon || '(pelo nome)', descricao: c.description,
   pacote: c.pack ? c.pack.id : '(sem pacote)', ...(c.pack ? { nome_do_pacote: c.pack.display_name, preco: c.pack.price, cartas: c.pack.card_count, nivel_de_conta: c.pack.required_account_level } : {}),
 } : {})
+
+// --- animações padrão por elemento ---------------------------------------------------------------
+
+export const isAnimationsChanged = (element: number): boolean => String(element) in master.animations
+/** Salva os padrões de um elemento (igual ao arquivo = volta ao original) e aplica no jogo. */
+export function saveAnimations(element: number, values: ElementDefaults): void {
+  const key = String(element)
+  if (JSON.stringify(values) === JSON.stringify(BASE_DEFAULTS[key])) delete master.animations[key]
+  else master.animations[key] = clone(values)
+  setElementDefaults(element, values)
+}
+export function revertAnimations(element: number): void {
+  delete master.animations[String(element)]
+  setElementDefaults(element, BASE_DEFAULTS[String(element)])
+}
 
 // --- configuração do motor -----------------------------------------------------------------------
 
@@ -435,6 +454,7 @@ export function patchMarkdown(): string {
   const newCols = Object.entries(master.newCollections)
   const cols = Object.keys(master.collections).map(Number).sort((a, b) => master.collectionsAt[a] - master.collectionsAt[b])
   const cfg = CONFIG_SPECS.filter(sp => sp.key in master.config)
+  const anims = Object.keys(master.animations)
   const stamp = new Date().toISOString().replace('T', ' ').slice(0, 16)
   const lines: string[] = [
     '# Patch de cartas, oponentes, coleções e configurações — Card Brawl Tactics',
@@ -480,6 +500,10 @@ export function patchMarkdown(): string {
       lines.push('', '```json', JSON.stringify({ [id]: rawProfile(after) }, null, 2), '```', '')
     }
   }
+  if (anims.length) {
+    lines.push('# Animações padrão', '', 'Por elemento, em `src/games/card-brawl/data/animations.json`: a folha (`animation`), a linha de cor (`color`) e o FPS de invocação, efeito, ataque e morte.', '')
+    lines.push('```json', JSON.stringify(Object.fromEntries(anims.map(k => [k, master.animations[k]])), null, 2), '```', '')
+  }
   if (cfg.length) {
     lines.push('# Configurações do motor', '', 'Novos valores padrão para `CONFIG_DEFAULTS` em `src/games/card-brawl/engine/config.ts`.', '')
     lines.push('| Chave | Nome | Antes | Depois |', '|---|---|---|---|')
@@ -493,6 +517,7 @@ export function patchMarkdown(): string {
     newCollections: { ...master.newCollections },
     collections: Object.fromEntries(cols.map(id => [id, master.collections[id]])),
     config: Object.fromEntries(cfg.map(sp => [sp.key, master.config[sp.key] as number])),
+    animations: Object.fromEntries(anims.map(k => [k, master.animations[k]])),
   }), '')
   return lines.join('\n')
 }

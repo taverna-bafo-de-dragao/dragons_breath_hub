@@ -4,6 +4,7 @@ import cardsJson from '../../data/cards.json'
 import aiJson from '../../data/ai.json'
 import shopJson from '../../data/shop.json'
 import constantsJson from '../../data/constants.json'
+import animationsJson from '../../data/animations.json'
 import { applyPatch, parsePatch, patchBlock, setConfigDefaults, emptyPatch, type GameFiles } from '../../patch/applyPatch'
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
@@ -87,5 +88,16 @@ describe('aplicação', () => {
     expect(f.shop.packs.find(p => p.collection === 42)).toMatchObject({ id: 'pack_piratas', price: 60 })
     // o perfil guarda o que o Mestre não edita (retrato, $class)
     expect(f.ai.profiles.ignar_the_forge).toMatchObject({ $class: 'OpponentProfile', display_name: 'Ignar', overrides: { race_threshold: 1.5 } })
+  })
+})
+
+describe('animações padrão no patch', () => {
+  it('o bloco de dados leva as animações do elemento para data/animations.json', () => {
+    const f = { ...files(), animations: JSON.parse(JSON.stringify(animationsJson)) }
+    const fire = { ...(animationsJson as any)['1'], summon: { animation: 'res://assets/animations/effects/24.png', color: 3, fps: 12 } }
+    const r = applyPatch(f, { ...emptyPatch(), animations: { 1: fire } })
+    expect(r.changed.animations).toBe(true)
+    expect((f.animations as any)['1'].summon).toEqual({ animation: 'res://assets/animations/effects/24.png', color: 3, fps: 12 })
+    expect((f.animations as any)['2']).toEqual((animationsJson as any)['2'])
   })
 })

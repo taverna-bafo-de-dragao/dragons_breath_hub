@@ -15,7 +15,8 @@ import { CLASS_EFFECT_LABELS, CardType, ClassEffect, ELEMENT_LABELS, ELEMENT_STA
 import { statusLabel } from '../engine/statuses'
 import { cardType } from '../engine/cards'
 import { gameIcon, statusElement } from '../icons'
-import { animChain, type AnimKind } from './animChain'
+import { animChain, type AnimKind, type AnimStep } from './animChain'
+import { defaultAnim } from './animDefaults'
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController } from './controller'
 import { CARDS } from './setup'
@@ -736,7 +737,7 @@ export class BoardScene {
         if (at && card?.summon_animation_enabled !== false) {
           // a sequência da carta (folha própria ou a invocação padrão na cor do elemento); o token
           // surge no meio do 1º passo
-          await this.playChain(card, 'summon', [at], 'summon', this.rowFor(d.card_id), 0, reveal)
+          await this.playChain(card, 'summon', [at], defaultAnim('summon', card?.element), 0, reveal)
         }
         reveal()
         return
@@ -747,10 +748,10 @@ export class BoardScene {
         const el = attacker ? attacker.getAttackElement() : (CARDS.get(d.attacker_card_id) as any)?.element ?? 0
         const at = this.where(d.defender_id)
         const card = (attacker?.card ?? CARDS.get(d.attacker_card_id)) as any
-        const row = el ? ELEMENT_ROW[el] ?? RED_ROW : RED_ROW
         let sheet: Promise<unknown> = Promise.resolve()
-        // sem cor escolhida, o ataque usa a cor do elemento (vermelho sem elemento)
-        if (at && card?.attack_animation_enabled !== false) sheet = this.playChain(card, 'attack', [at], 'attack', row, row)
+        // sem folha ou cor escolhida, o ataque usa o padrão do elemento (Mestre > Animações)
+        const fallback = defaultAnim('attack', el)
+        if (at && card?.attack_animation_enabled !== false) sheet = this.playChain(card, 'attack', [at], fallback, fallback.color ?? RED_ROW)
         await Promise.all([this.wait(CONFIG.anim_attack_wait), sheet])
         return
       }
@@ -758,7 +759,7 @@ export class BoardScene {
       case Ev.CREATURE_DIED: {
         // o token fica até a animação de morte acabar, e só então some
         const at = this.where(d.creature_id)
-        if (at) await this.playSheet('death', this.rowFor(d.card_id), at)
+        if (at) await this.playStep(defaultAnim('death', (CARDS.get(d.card_id) as any)?.element), [at])
         this.pendingDeath.delete(d.creature_id)
         this.sync()
         return
@@ -782,7 +783,7 @@ export class BoardScene {
           // até 8 casas ao mesmo tempo (uma área grande vira um mar de animações); cada passo da
           // sequência toca em todas elas e o próximo espera
           const cells = (d.cells as number[][]).slice(0, 8).map(([x, y]) => ({ x: x * WORLD, y: y * WORLD, extent: 1 }))
-          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, null, 0, 0) : 0
+          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultAnim('effect', card?.element), 0) : 0
           if (!played) await this.wait(CONFIG.anim_effect_wait)
         }
         return
@@ -794,18 +795,28 @@ export class BoardScene {
    * O 1º passo sem folha usa `fallback` (a padrão do jogo) na `fallbackRow`; um passo sem cor usa
    * `defaultRow`. `reveal` dispara no meio do 1º passo. Devolve quantos passos tocaram.
    */
-  private async playChain(card: any, kind: AnimKind, spots: { x: number; y: number; extent: number }[], fallback: SheetName | null, fallbackRow: number, defaultRow: number, reveal?: () => void): Promise<number> {
+  private async playChain(card: any, kind: AnimKind, spots: { x: number; y: number; extent: number }[], fallback: AnimStep | null, defaultRow: number, reveal?: () => void): Promise<number> {
     let played = 0
     for (const [i, step] of animChain(card, kind).entries()) {
       const own = step.animation ? await this.sheetByPath(step.animation) : null
-      const sheet: SheetName | Texture[][] | null = own ?? (i === 0 && !step.animation ? fallback : null)
+      // 1º passo sem folha própria: a animação padrão do elemento (Mestre > Animações)
+      const useDefault = !own && i === 0 && !step.animation && !!fallback?.animation
+      const sheet = own ?? (useDefault ? await this.sheetByPath(fallback!.animation) : null)
       if (!sheet) continue
-      const row = own ? step.color ?? defaultRow : step.color ?? fallbackRow
+      const row = own ? step.color ?? defaultRow : step.color ?? fallback?.color ?? defaultRow
+      const fps = own ? step.fps ?? CONFIG.anim_fps : fallback?.fps ?? CONFIG.anim_fps
       const mid = i === 0 && reveal ? 0.5 : -1
-      await Promise.all(spots.map((at, j) => this.playSheet(sheet, row, at, CONFIG.anim_sheet_scale, mid, j === 0 && i === 0 ? reveal : undefined, step.fps ?? CONFIG.anim_fps)))
+      await Promise.all(spots.map((at, j) => this.playSheet(sheet, row, at, CONFIG.anim_sheet_scale, mid, j === 0 && i === 0 ? reveal : undefined, fps)))
       played++
     }
     return played
+  }
+
+  /** Toca um passo avulso (a animação padrão de morte, por exemplo). Sem folha, não toca nada. */
+  private async playStep(step: AnimStep, spots: { x: number; y: number; extent: number }[]): Promise<void> {
+    const sheet = step.animation ? await this.sheetByPath(step.animation) : null
+    if (!sheet) return
+    await Promise.all(spots.map(at => this.playSheet(sheet, step.color ?? 0, at, CONFIG.anim_sheet_scale, -1, undefined, step.fps ?? CONFIG.anim_fps)))
   }
 
   private rowFor(cardId: string): number { return ELEMENT_ROW[(CARDS.get(cardId) as any)?.element ?? 0] ?? 5 }
@@ -910,11 +921,15 @@ export class BoardScene {
     const beyond = player === 0 ? HEIGHT : -1
     const attacker = attackerId ? this.tokenMap.get(attackerId) : null
     const c = attackerId ? this.ctl.state.getCreature(attackerId) : null
-    const row = c ? ELEMENT_ROW[c.getAttackElement()] ?? RED_ROW : RED_ROW
+    // o ataque padrão do elemento de quem bate (Mestre > Animações), tocado no avatar
+    const step = defaultAnim('attack', c ? c.getAttackElement() : 0)
+    const row = step.color ?? RED_ROW
     if (attacker) this.lungeAt(attackerId!, { x: attacker.target.x, y: beyond * s, extent: 1 })
-    const frames = this.sheets.get('attack')?.[row]?.length ?? 0
-    const fps = Math.max(1, CONFIG.anim_fps)
-    this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, src: FX_BASE + 'attack.webp', row, fps, badge: { icon: 'Dano', text: `−${amount}`, tone: 'down' } }
+    const rows = step.animation ? await this.sheetByPath(step.animation) : null
+    const frames = rows?.[row]?.length ?? 0
+    const fps = Math.max(1, step.fps ?? CONFIG.anim_fps)
+    const name = step.animation?.split('/').pop()?.replace(/\.png$/i, '')
+    this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, src: name ? `${FX_BASE}all/${name}.webp` : undefined, row, fps, badge: { icon: 'Dano', text: `−${amount}`, tone: 'down' } }
     await this.wait(Math.max(CONFIG.anim_summoner_hit, frames ? (frames / fps) * 1000 : 0))
   }
 

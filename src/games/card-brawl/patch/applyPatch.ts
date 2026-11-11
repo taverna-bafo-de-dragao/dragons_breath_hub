@@ -31,6 +31,8 @@ export interface PatchData {
   newCollections: Record<number, string>
   collections: Record<number, PatchCollection>
   config: Record<string, number>
+  /** Animações padrão por elemento (data/animations.json). */
+  animations?: Record<string, unknown>
 }
 
 export const emptyPatch = (): PatchData => ({ cards: {}, opponents: {}, newCollections: {}, collections: {}, config: {} })
@@ -81,11 +83,12 @@ export interface GameFiles {
   constants: { GameEnums: { COLLECTION_LABELS: Record<string, string> } & Record<string, unknown> } & Record<string, unknown>
   collectionIcons: Record<string, { icon: string; path?: string }>
   configText: string
+  animations?: Record<string, unknown>
 }
 
 export interface ApplyResult {
   /** Quais arquivos mudaram. */
-  changed: { cards: boolean; wiki: boolean; ai: boolean; shop: boolean; constants: boolean; collectionIcons: boolean; config: boolean }
+  changed: { cards: boolean; wiki: boolean; ai: boolean; shop: boolean; constants: boolean; collectionIcons: boolean; config: boolean; animations?: boolean }
   report: string[]
   warnings: string[]
 }
@@ -124,6 +127,11 @@ export function applyPatch(files: GameFiles, patch: PatchData): ApplyResult {
     r.report.push(`Oponente ${raw.display_name} (${id})`)
   }
 
+  if (patch.animations && Object.keys(patch.animations).length && files.animations) {
+    for (const [el, values] of Object.entries(patch.animations)) files.animations[el] = values
+    r.changed.animations = true
+    r.report.push(`Animações padrão: ${Object.keys(patch.animations).length} elemento(s)`)
+  }
   if (Object.keys(patch.config).length) {
     const next = setConfigDefaults(files.configText, patch.config)
     for (const k of next.unknown) r.warnings.push(`Configuração desconhecida ignorada: ${k}`)
