@@ -60,6 +60,14 @@ type SheetName = 'summon' | 'attack' | 'death'
 /** Linha da folha para cada elemento (GameEnums.ELEMENT_EFFECT_COLORS). */
 const ELEMENT_ROW: Record<number, number> = { 0: 5, 1: 0, 2: 2, 3: 3, 4: 5, 5: 2, 6: 2, 7: 4, 8: 8, 9: 7, 10: 1, 11: 6, 12: 3 }
 const RED_ROW = 7
+/** Um ícone da barra de condições: o desenho, para onde ele vai, a fase da pulsação e se está saindo. */
+interface StatusIcon { node: Graphics | Text; x: number; age: number; phase: number; leaving: number }
+/** Ritmo dos ícones da barra: entrada, saída (ms) e a pulsação (período em ms, amplitude da escala). */
+const STATUS_IN = 260
+const STATUS_OUT = 260
+const STATUS_PULSE = 1600
+const STATUS_PULSE_SCALE = 0.1
+
 /** Barra de condições: o que conta como melhoria (verde); o resto é penalidade (vermelho). */
 const GOOD_STATUSES = new Set<number>([StatusId.ELEMENTAL_RESISTANCE, StatusId.FLYING, StatusId.INVISIBLE, StatusId.IMMORTAL])
 const STATUS_UP = '#8be04e'
@@ -119,6 +127,8 @@ interface Token {
   /** Barra de condições logo abaixo do token, e a assinatura do que ela mostra (para só refazer quando muda). */
   statusBar: Container
   statusKey: string
+  /** Ícones da barra por chave (ícone + cor + nº), para animar o que entra, fica e sai. */
+  statusIcons: Map<string, StatusIcon>
   /** Halo atrás do sprite na cor da aura. */
   glow: Graphics
   /** Cor da aura do efeito de classe (null = sem aura). */
@@ -459,7 +469,7 @@ export class BoardScene {
     const statusBar = new Container()
     root.addChild(glow, body, statusBar)
     this.tokens.addChild(root)
-    const t: Token = { lunge: null, root, body, sprite: null, fade: 1, statusBar, statusKey: '', glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
+    const t: Token = { lunge: null, root, body, sprite: null, fade: 1, statusBar, statusKey: '', statusIcons: new Map(), glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
     void this.framesFor(c.card.id).then(frames => {
       if (!frames || root.destroyed) return
       const sprite = frames.length > 1 ? new AnimatedSprite(frames) : new Sprite(frames[0])
@@ -530,26 +540,76 @@ export class BoardScene {
     const key = entries.map(e => e.icon + e.color).join('|') + ':' + t.extent
     if (key === t.statusKey) return
     t.statusKey = key
-    t.statusBar.removeChildren().forEach(n => n.destroy())
-    if (!entries.length) return
     const s = WORLD * t.extent
     const size = 14, gap = 2
     const fit = Math.max(1, Math.floor((s + gap) / (size + gap)))
     const shown = entries.length > fit ? entries.slice(0, fit - 1) : entries
-    shown.forEach((e, i) => {
-      const g = new Graphics(statusIcon(e.icon, e.color))
-      g.x = i * (size + gap)
-      t.statusBar.addChild(g)
+    // chave de cada ícone: o mesmo ícone repetido (níveis do combo) ganha um número
+    const seen = new Map<string, number>()
+    const wanted = shown.map(e => {
+      const base = e.icon + e.color
+      const n = (seen.get(base) ?? 0) + 1
+      seen.set(base, n)
+      return { key: `${base}#${n}`, ...e }
     })
-    if (shown.length < entries.length) {
-      const more = new Text({ text: `+${entries.length - shown.length}`, style: { fontFamily: FONT, fontWeight: '800', fontSize: 13, fill: 0xffffff, stroke: { color: 0x000000, width: 4 } } })
-      more.resolution = 2
-      more.x = shown.length * (size + gap)
-      more.y = (size - more.height) / 2
-      t.statusBar.addChild(more)
-    }
+    if (shown.length < entries.length) wanted.push({ key: 'more', icon: '', color: '' })
+    // o que saiu da barra encolhe e some; o que fica desliza para o lugar novo; o que entrou surge
+    const keep = new Set(wanted.map(w => w.key))
+    for (const [k, icon] of t.statusIcons) if (!keep.has(k) && !icon.leaving) icon.leaving = 1
+    wanted.forEach((w, i) => {
+      const x = i * (size + gap) + size / 2
+      let icon = t.statusIcons.get(w.key)
+      if (icon && icon.leaving) { icon.node.destroy(); t.statusIcons.delete(w.key); icon = undefined }
+      if (icon) {
+        icon.x = x
+        if (w.key === 'more') (icon.node as Text).text = `+${entries.length - shown.length}`
+        return
+      }
+      let node: Graphics | Text
+      if (w.key === 'more') {
+        node = new Text({ text: `+${entries.length - shown.length}`, style: { fontFamily: FONT, fontWeight: '800', fontSize: 13, fill: 0xffffff, stroke: { color: 0x000000, width: 4 } } })
+        node.resolution = 2
+      } else node = new Graphics(statusIcon(w.icon, w.color))
+      // o desenho gira em torno do centro (para crescer e pulsar no lugar)
+      node.pivot.set(node.width / 2, node.height / 2)
+      node.x = x
+      node.y = size / 2
+      node.alpha = 0
+      node.scale.set(0.3)
+      t.statusBar.addChild(node)
+      t.statusIcons.set(w.key, { node, x, age: 0, phase: Math.random() * Math.PI * 2, leaving: 0 })
+    })
     t.statusBar.x = 1
     t.statusBar.y = s + 1
+  }
+
+  /**
+   * Anima os ícones das barras: surgem crescendo (com um leve exagero), pulsam devagar enquanto a
+   * condição dura, deslizam quando outro sai da frente e encolhem até sumir quando ela acaba.
+   */
+  private stepStatusIcons(dt: number): void {
+    for (const t of this.tokenMap.values()) {
+      for (const [k, icon] of t.statusIcons) {
+        const n = icon.node
+        if (n.destroyed) { t.statusIcons.delete(k); continue }
+        icon.age += dt
+        n.x += (icon.x - n.x) * Math.min(1, dt / 90)
+        if (icon.leaving) {
+          icon.leaving += dt
+          const k2 = Math.min(1, icon.leaving / STATUS_OUT)
+          n.alpha = 1 - k2
+          n.scale.set(1 - 0.7 * k2)
+          if (k2 >= 1) { n.destroy(); t.statusIcons.delete(k) }
+          continue
+        }
+        const grow = Math.min(1, icon.age / STATUS_IN)
+        // entrada: 0,3 → 1,15 → 1 (um "pop"); depois a pulsação
+        const pop = grow < 1 ? 0.3 + 0.85 * Math.sin((grow * Math.PI) / 2) * (1 + 0.15 * Math.sin(grow * Math.PI)) : 1
+        const pulse = grow < 1 ? 1 : 1 + STATUS_PULSE_SCALE * Math.sin((2 * Math.PI * icon.age) / STATUS_PULSE + icon.phase)
+        n.alpha = grow
+        n.scale.set(pop * pulse)
+      }
+    }
   }
 
   /** Relê o estado do motor: cria, move e remove tokens; repinta realces. */
@@ -943,6 +1003,7 @@ export class BoardScene {
   private tick(dt: number): void {
     this.stepCamera(dt)
     this.auraClock += dt
+    this.stepStatusIcons(dt)
     for (const t of this.tokenMap.values()) {
       this.paintToken(t)
       t.root.x += (t.target.x - t.root.x) * Math.min(1, dt / Math.max(1, CONFIG.anim_token_move))
