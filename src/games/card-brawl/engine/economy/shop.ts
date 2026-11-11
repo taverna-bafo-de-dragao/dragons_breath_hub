@@ -118,3 +118,26 @@ export function buyPack(progress: PlayerProgress, pack: BoosterPack | null, rng:
   progress.save()
   return { ok: true, reason: '', cards: drawn, rarities, newCards }
 }
+
+/**
+ * Compra `count` pacotes de uma vez (Comprar x5, x10). Só compra se der para pagar todos; cada
+ * pacote abre em sequência (a garantia de Lendária conta pacote a pacote). O recibo junta as cartas.
+ */
+export function buyPacks(progress: PlayerProgress, pack: BoosterPack | null, count: number, rng: Rng): Receipt & { packs: number } {
+  const n = Math.max(1, Math.floor(count))
+  const fail = (reason: Refusal) => ({ ok: false, reason, cards: [], rarities: [], newCards: [], packs: 0 })
+  const reason = refusal(progress, pack)
+  if (reason) return fail(reason)
+  if (!progress.canAfford(pack!.price * n)) return fail('not_enough_coins')
+  const out: Receipt & { packs: number } = { ok: true, reason: '', cards: [], rarities: [], newCards: [], packs: 0 }
+  for (let i = 0; i < n; i++) {
+    const r = buyPack(progress, pack, rng)
+    if (!r.ok) break
+    out.cards.push(...r.cards)
+    out.rarities.push(...r.rarities)
+    out.newCards.push(...r.newCards)
+    out.packs++
+  }
+  if (!out.packs) return fail('pack_empty')
+  return out
+}

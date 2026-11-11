@@ -9,7 +9,7 @@ import type { BoosterPack, Receipt } from '../engine/economy/shop'
 import { RARITY_COLORS } from '../data.js'
 import GameCard from './GameCard.vue'
 
-const props = defineProps<{ pack: BoosterPack; receipt: Receipt }>()
+const props = withDefaults(defineProps<{ pack: BoosterPack; receipt: Receipt; count?: number }>(), { count: 1 })
 const emit = defineEmits<{ (e: 'close'): void }>()
 
 const revealed = ref(0)
@@ -44,7 +44,9 @@ function onKey(e: KeyboardEvent): void {
   if (e.key === 'Escape' || e.key === 'Enter') emit('close')
 }
 onMounted(() => {
-  timer = setInterval(() => { revealed.value++; if (done.value) stop() }, CONFIG.ui_pack_reveal_gap)
+  // vários pacotes: a revelação acelera para não durar uma eternidade (x10 = 50 cartas)
+  const gap = props.count > 1 ? Math.max(70, CONFIG.ui_pack_reveal_gap / Math.min(6, props.count)) : CONFIG.ui_pack_reveal_gap
+  timer = setInterval(() => { revealed.value++; if (done.value) stop() }, gap)
   window.addEventListener('keydown', onKey)
 })
 onBeforeUnmount(() => { stop(); window.removeEventListener('keydown', onKey) })
@@ -53,9 +55,9 @@ onBeforeUnmount(() => { stop(); window.removeEventListener('keydown', onKey) })
 <template>
   <div class="cbm-end po" @click="skip">
     <div class="po-box" @click.stop="skip">
-      <span class="cbm-end-kicker">Pacote {{ pack.display_name }}</span>
+      <span class="cbm-end-kicker">{{ count > 1 ? `${count} pacotes` : 'Pacote' }} {{ pack.display_name }}</span>
       <h2 class="po-title">{{ done ? 'Pacote aberto' : 'Abrindo…' }}</h2>
-      <ul class="po-row">
+      <ul class="po-row" :class="{ many: count > 1 }">
         <li v-for="(id, i) in receipt.cards" :key="i" class="po-slot" :class="{ up: i < revealed, legendary: receipt.rarities[i] === Rarity.LEGENDARY }" :style="{ '--rar': color(receipt.rarities[i]) }">
           <div class="po-flip">
             <div class="po-back"><span>?</span></div>

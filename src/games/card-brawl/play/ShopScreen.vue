@@ -3,9 +3,9 @@
 // Comprar abre o pacote na hora (PackOpening), e a loja espera ele ser fechado.
 import { CONFIG } from '../engine/config'
 import { computed, ref } from 'vue'
-import { Coins, Lock, PackageOpen } from 'lucide-vue-next'
+import { Coins, Lock, PackageOpen, ShoppingCart } from 'lucide-vue-next'
 import { COLLECTION_LABELS, RARITY_LABELS } from '../engine/enums'
-import { CATALOG, REFUSAL_TEXT, buyPack, poolByRarity, refusal, type BoosterPack, type Receipt } from '../engine/economy/shop'
+import { CATALOG, REFUSAL_TEXT, buyPacks, poolByRarity, refusal, type BoosterPack, type Receipt } from '../engine/economy/shop'
 import { Rng } from '../engine/rng'
 import { RARITY_COLORS, img, wiki } from '../data.js'
 import { CARDS } from './setup'
@@ -19,6 +19,9 @@ const emit = defineEmits<{ (e: 'back'): void }>()
 const progress = useProgress()
 const receipt = ref<Receipt | null>(null)
 const opened = ref<BoosterPack | null>(null)
+const openedCount = ref(1)
+/** Quantidades oferecidas em cada pacote. */
+const AMOUNTS = [1, 5, 10]
 const notice = ref('')
 
 const shelf = computed(() => {
@@ -34,16 +37,19 @@ const shelf = computed(() => {
       rarities: [...buckets.keys()].sort((a, b) => a - b).map(r => ({ r, n: buckets.get(r)!.length, label: RARITY_LABELS[r], color: (RARITY_COLORS as any)[RARITY_LABELS[r]] })),
       locked: reason === 'locked',
       reason,
+      // cada quantidade: o preço total e se dá para pagar
+      buys: AMOUNTS.map(n => ({ n, price: p.price * n, afford: !reason && progress.canAfford(p.price * n) })),
     }
   })
 })
 const pity = computed(() => { void progress.revision; return Math.max(0, CONFIG.pity_packs - progress.packsSinceLegendary) })
 
-function buy(p: BoosterPack): void {
-  const r = buyPack(progress, p, new Rng())
+function buy(p: BoosterPack, count: number): void {
+  const r = buyPacks(progress, p, count, new Rng())
   if (!r.ok) { notice.value = REFUSAL_TEXT[r.reason as Exclude<typeof r.reason, ''>] ?? ''; return }
   notice.value = ''
   opened.value = p
+  openedCount.value = r.packs
   receipt.value = r
 }
 </script>
@@ -70,13 +76,18 @@ function buy(p: BoosterPack): void {
             </span>
             <span class="op-pool">{{ s.size }} cartas no pacote</span>
           </div>
-          <button class="cb-btn" :class="{ primary: !s.reason }" :disabled="!!s.reason" :title="s.reason ? REFUSAL_TEXT[s.reason as 'locked'] : ''" @click="buy(s.pack)">
-            <template v-if="s.locked"><Lock :size="15" /> Nível {{ s.pack.required_account_level }}</template>
-            <template v-else><Coins :size="15" /> {{ s.pack.price }}</template>
-          </button>
+          <div class="shop-buys">
+            <span v-if="s.locked" class="shop-lock"><Lock :size="15" /> Libera no nível {{ s.pack.required_account_level }}</span>
+            <template v-else>
+              <button v-for="b in s.buys" :key="b.n" class="cb-btn" :class="{ primary: b.n === 1 && b.afford }" :disabled="!b.afford"
+                :title="b.afford ? `${b.n} pacote(s) por ${b.price} moedas` : (s.reason ? REFUSAL_TEXT[s.reason as 'locked'] : REFUSAL_TEXT.not_enough_coins)" @click="buy(s.pack, b.n)">
+                <ShoppingCart :size="15" /> Comprar x{{ b.n }} <small><Coins :size="12" /> {{ b.price }}</small>
+              </button>
+            </template>
+          </div>
         </article>
       </li>
     </ul>
-    <PackOpening v-if="receipt && opened" :pack="opened" :receipt="receipt" @close="receipt = null; opened = null" />
+    <PackOpening v-if="receipt && opened" :pack="opened" :receipt="receipt" :count="openedCount" @close="receipt = null; opened = null" />
   </div>
 </template>

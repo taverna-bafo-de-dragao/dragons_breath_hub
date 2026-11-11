@@ -5,7 +5,10 @@ import { ClassEffect } from '../enums'
 import { MAX_HAND_SIZE } from '../player'
 import { expCost } from '../cards'
 import type { CreatureCardData } from '../types'
-import { at, card, copyCard, deployCell, empty, giveCard, grantExp, place, playTurn, started } from './fixture'
+import { CARDS, at, card, copyCard, deployCell, empty, giveCard, grantExp, place, playTurn, starterDeck, started } from './fixture'
+import { CATALOG, buyPacks } from '../economy/shop'
+import { MemoryStore, PlayerProgress } from '../economy/progress'
+import { Rng } from '../rng'
 
 describe('economia da partida', () => {
   it('os jogadores começam com 20 de vida e sem EXP', () => {
@@ -226,5 +229,24 @@ describe('economia da partida', () => {
     const r = empty(0).submit(Action.draw(1))
     expect(r.ok).toBe(false)
     expect(r.reason).toBe('not_your_turn')
+  })
+})
+
+describe('comprar vários pacotes', () => {
+  it('x5 cobra 5 pacotes, junta as cartas e só compra se der para pagar todos', () => {
+    const pack = CATALOG.find(p => p.required_account_level === 1)!
+    const progress = new PlayerProgress(CARDS, starterDeck(), new MemoryStore())
+    progress.load()
+    progress.coins = pack.price * 5
+    const r = buyPacks(progress, pack, 5, new Rng(7))
+    expect(r.ok).toBe(true)
+    expect(r.packs).toBe(5)
+    expect(r.cards).toHaveLength(pack.card_count * 5)
+    expect(progress.coins).toBe(0)
+    progress.coins = pack.price * 9
+    const tooMany = buyPacks(progress, pack, 10, new Rng(7))
+    expect(tooMany.ok).toBe(false)
+    expect(tooMany.reason).toBe('not_enough_coins')
+    expect(progress.coins).toBe(pack.price * 9)
   })
 })
