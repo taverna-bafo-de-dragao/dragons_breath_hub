@@ -60,3 +60,68 @@
 .mst-diff { list-style: none; margin: 0; padding: 0; font: 500 12px/1.4 var(--font-ui); color: var(--ink-2); max-height: 240px; overflow-y: auto; word-break: break-word; }
 .mst-diff code { color: #f2c230; }
 .mst-side .gc { margin: 0 auto; }
+
+/* lista com ícones */
+.mst-items button { flex-direction: row; align-items: center; gap: 8px; }
+.mst-items button > span { display: flex; flex-direction: column; min-width: 0; }
+.mst-items button .gi { color: var(--ink-3); }
+.mst-items button.on .gi { color: var(--cb); }
+
+/* grade de todas as cartas (como na Wiki) */
+.mst-grid-wrap { overflow-y: auto; padding: 14px 16px 40px; }
+.mst-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; justify-items: center; }
+.mst-grid button { padding: 0; border: 0; background: none; cursor: pointer; transition: transform .12s; }
+.mst-grid button:hover { transform: translateY(-3px); }
+.mst-grid li.changed .gc { box-shadow: 0 0 0 2px #f2c230, 0 0 14px rgba(242, 194, 48, .35); }
+.mst-sentinel { height: 1px; }
+
+/* campos com ícone */
+.mf-label { display: inline-flex; align-items: center; gap: 4px; }
+.mf-pick { display: flex; align-items: center; gap: 6px; }
+.mf-pick select { flex: 1; height: 30px; background: #0b0d11; color: var(--ink); border: 1px solid var(--line-2); border-radius: 3px; font: 500 13px var(--font-ui); padding: 0 6px; text-transform: none; letter-spacing: 0; min-width: 0; }
+.mchips button { display: inline-flex; align-items: center; gap: 5px; }
+.me-summary { display: flex; align-items: center; gap: 6px; }
+.me-add button { display: inline-flex; align-items: center; gap: 4px; }
+.mst-box h3 .gi { color: var(--cb); }
+
+/* coleções novas */
+.mst-newcol { display: flex; gap: 8px; margin-top: 10px; }
+.mst-newcol input { flex: 1; max-width: 280px; height: 32px; background: #0b0d11; border: 1px solid var(--line-2); border-radius: 3px; color: var(--ink); font: 500 13px var(--font-ui); padding: 0 8px; }
+
+/* mídia */
+.mst-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.mst-pick { width: 100%; height: 32px; background: #0b0d11; color: var(--ink); border: 1px solid var(--line-2); border-radius: 3px; font: 500 13px var(--font-ui); padding: 0 6px; margin-bottom: 10px; }
+.mst-stage { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.mst-stage figure, .mst-preview-row figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+figcaption { font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--ink-3); text-transform: uppercase; }
+.mst-cell { position: relative; width: 64px; height: 64px; justify-content: center; background: #1a1f28; border: 1px solid #262b36; }
+.mst-cell .cbw-sprite { position: relative; z-index: 1; }
+.mst-cell figcaption { position: absolute; top: calc(100% + 4px); white-space: nowrap; }
+.mst-cell.big { margin-bottom: 18px; }
+.mst-shadow { position: absolute; left: 50%; top: 86%; width: 44px; height: 12px; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(139, 224, 78, .5); }
+.mst-splash { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; background: radial-gradient(circle, rgba(5, 6, 8, .2), rgba(5, 6, 8, .9)), #07080b; border-radius: 4px; }
+.mst-splash img { max-width: 100%; max-height: 260px; object-fit: contain; border: 2px solid #000; box-shadow: 6px 6px 0 #000; image-rendering: auto; }
+.mst-splash b { font: 28px/1 var(--font-display); letter-spacing: 1.5px; color: #fff; text-shadow: 3px 3px 0 #000; font-weight: 400; }
+.mst-box audio { width: 100%; height: 34px; }
+
+/* animações */
+.mst-anim-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+.mst-anim-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; }
+.mst-anim-form .ms-note { grid-column: 1 / -1; }
+.mst-anim-none { width: 160px; text-align: center; }
+.anim { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.anim-canvas { background: repeating-conic-gradient(#14181f 0 25%, #1a1f28 0 50%) 50% / 16px 16px; border: 1px solid var(--line-2); image-rendering: pixelated; }
+.anim-bar { display: flex; align-items: center; gap: 4px; font: 600 12px var(--font-ui); color: var(--ink-3); }
+.anim-bar button { width: 28px; height: 26px; display: grid; place-items: center; background: #0b0d11; border: 1px solid var(--line-2); border-radius: 3px; color: var(--ink-2); cursor: pointer; }
+.anim-bar button:hover, .anim-bar button.on { color: var(--cb); border-color: var(--cb); }
+
+/* prévia e CardCost compacto */
+.mst-preview { display: flex; flex-direction: column; gap: 12px; }
+.mst-preview-row { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.mst-level { margin-left: auto; font: 22px/1 var(--font-display); color: var(--cb); font-weight: 400; }
+.mst-costs { display: flex; flex-wrap: wrap; gap: 4px 6px; font: 500 12px var(--font-ui); color: var(--ink-3); }
+.mst-costs span { padding: 2px 6px; background: #0b0d11; border: 1px solid var(--line); border-radius: 3px; }
+.mst-costs b { color: var(--cb); }
+.mst-costs .neg b { color: #ff8a7e; }
+.mst-costs .tot { border-color: var(--cb); color: var(--ink); font-weight: 700; }
+.mst-list .cbx-search { flex: none; }

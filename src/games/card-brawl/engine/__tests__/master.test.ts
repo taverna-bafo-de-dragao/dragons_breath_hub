@@ -5,10 +5,13 @@ import { breakdown } from '../cost'
 import type { CreatureCardData } from '../types'
 import { CARDS } from '../../play/setup'
 import { EFFECT_TEMPLATES, newDefinition, validate } from '../../master/schema'
-import { diff, draftOf, isChanged, master, patchMarkdown, revertCard, saveCard } from '../../master/store'
+import { addCollection, diff, draftOf, isChanged, master, patchMarkdown, revertCard, saveCard } from '../../master/store'
 
 const creature = (): CreatureCardData => draftOf('goblin_archer') as CreatureCardData
-afterEach(() => { for (const id of Object.keys(master.saved)) revertCard(id) })
+afterEach(() => {
+  for (const id of Object.keys(master.saved)) revertCard(id)
+  for (const id of Object.keys(master.newCollections)) delete master.newCollections[Number(id)]
+})
 
 describe('regras do motor', () => {
   it('ATK e DEF fora de 1–12 são erro', () => {
@@ -65,5 +68,13 @@ describe('salvar e patch', () => {
     expect(md).toContain('## Goblin Teste (`goblin_archer`)')
     expect(md).toContain('| `atk` |')
     expect(md).toContain('"display_name": "Goblin Teste"')
+  })
+  it('coleção nova ganha o próximo número, não duplica e entra no patch', () => {
+    const id = addCollection('Heróis')!
+    expect(id).toBeGreaterThan(41)
+    expect(addCollection('heróis')).toBe(id)
+    const md = patchMarkdown()
+    expect(md).toContain('## Coleções novas')
+    expect(md).toContain(`| ${id} | Heróis |`)
   })
 })

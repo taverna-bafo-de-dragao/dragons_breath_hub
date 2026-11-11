@@ -501,7 +501,13 @@ export class BoardScene {
         const at = cell ? { ...cell, extent: Number(d.extent) || 1 } : this.where(d.creature_id)
         // o token surge no meio da animação de invocação, nunca antes dela
         const reveal = () => { this.pendingReveal.delete(d.creature_id); this.sync(true) }
-        if (at) await this.playSheet('summon', this.rowFor(d.card_id), at, 1.5, 0.5, reveal)
+        const card = CARDS.get(d.card_id) as any
+        if (at && card?.summon_animation_enabled !== false) {
+          // folha própria da carta (com a cor e o FPS dela) ou a invocação padrão na cor do elemento
+          const own = card?.summon_animation ? await this.sheetByPath(card.summon_animation) : null
+          if (own) await this.playSheet(own, card.summon_animation_color ?? 0, at, 1.5, 0.5, reveal, card.summon_animation_fps ?? 15)
+          else await this.playSheet('summon', this.rowFor(d.card_id), at, 1.5, 0.5, reveal)
+        }
         reveal()
         return
       }
@@ -510,7 +516,14 @@ export class BoardScene {
         this.lungeAt(d.attacker_id, this.where(d.defender_id))
         const el = attacker ? attacker.getAttackElement() : (CARDS.get(d.attacker_card_id) as any)?.element ?? 0
         const at = this.where(d.defender_id)
-        await Promise.all([this.wait(280), at ? this.playSheet('attack', el ? ELEMENT_ROW[el] ?? RED_ROW : RED_ROW, at) : Promise.resolve()])
+        const card = (attacker?.card ?? CARDS.get(d.attacker_card_id)) as any
+        const row = el ? ELEMENT_ROW[el] ?? RED_ROW : RED_ROW
+        let sheet: Promise<void> = Promise.resolve()
+        if (at && card?.attack_animation_enabled !== false) {
+          const own = card?.attack_animation ? await this.sheetByPath(card.attack_animation) : null
+          sheet = own ? this.playSheet(own, row, at, 1.5, -1, undefined, card.attack_animation_fps ?? 15) : this.playSheet('attack', row, at)
+        }
+        await Promise.all([this.wait(280), sheet])
         return
       }
       case Ev.SUMMONER_DAMAGED: await this.hitSummoner(d.player, d.attacker_id); return
@@ -525,8 +538,14 @@ export class BoardScene {
       case Ev.EFFECT_RESOLVED:
         this.showWide()
         if (Array.isArray(d.cells) && d.cells.length) {
-          this.flashCells(d.cells, ELEMENT_TINT[(CARDS.get(d.card_id) as any)?.element ?? 0] ?? 0xffffff)
-          await this.wait(450)
+          const card = CARDS.get(d.card_id) as any
+          this.flashCells(d.cells, ELEMENT_TINT[card?.element ?? 0] ?? 0xffffff)
+          const own = card?.effect_animation_enabled !== false && card?.effect_animation ? await this.sheetByPath(card.effect_animation) : null
+          if (own) {
+            // até 8 casas ao mesmo tempo (uma área grande vira um mar de animações)
+            const cells = (d.cells as number[][]).slice(0, 8)
+            await Promise.all(cells.map(([x, y]) => this.playSheet(own, card.effect_animation_color ?? 0, { x: x * WORLD, y: y * WORLD, extent: 1 }, 1.5, -1, undefined, card.effect_animation_fps ?? 15)))
+          } else await this.wait(450)
         }
         return
     }
@@ -537,6 +556,29 @@ export class BoardScene {
   private where(id: number): { x: number; y: number; extent: number } | null {
     const t = this.tokenMap.get(id)
     return t ? { x: t.target.x, y: t.target.y, extent: t.extent } : this.lastSeen.get(id) ?? null
+  }
+
+  /** Folhas que a carta escolhe (res://assets/animations/effects/N.png → fx/all/N.webp). */
+  private cardSheets = new Map<string, Promise<Texture[][] | null>>()
+  private sheetByPath(path: string | null | undefined): Promise<Texture[][] | null> {
+    if (!path) return Promise.resolve(null)
+    let p = this.cardSheets.get(path)
+    if (!p) {
+      const name = path.split('/').pop()!.replace(/\.png$/i, '')
+      p = Assets.load<Texture>(`${FX_BASE}all/${name}.webp`).then(base => {
+        base.source.scaleMode = 'nearest'
+        const cols = Math.floor(base.width / FX_FRAME)
+        const rows: Texture[][] = []
+        for (let r = 0; r < FX_ROWS; r++) {
+          const frames: Texture[] = []
+          for (let c = 0; c < cols; c++) frames.push(new Texture({ source: base.source, frame: new Rectangle(c * FX_FRAME, r * FX_FRAME, FX_FRAME, FX_FRAME) }))
+          rows.push(frames)
+        }
+        return rows
+      }).catch(() => null)
+      this.cardSheets.set(path, p)
+    }
+    return p
   }
 
   private async loadSheets(): Promise<void> {
@@ -557,12 +599,13 @@ export class BoardScene {
   }
 
   /** Toca uma folha de efeito centrada numa área do tabuleiro (em unidades de mundo). */
-  private playSheet(name: SheetName, row: number, at: { x: number; y: number; extent: number }, scale = 1.5, midAt = -1, onMid?: () => void): Promise<void> {
-    const frames = this.sheets.get(name)?.[Math.max(0, Math.min(FX_ROWS - 1, row))]
+  private playSheet(name: SheetName | Texture[][], row: number, at: { x: number; y: number; extent: number }, scale = 1.5, midAt = -1, onMid?: () => void, fps = 15): Promise<void> {
+    const rows = typeof name === 'string' ? this.sheets.get(name) : name
+    const frames = rows?.[Math.max(0, Math.min(FX_ROWS - 1, row))]
     if (!frames?.length) return Promise.resolve()
     const anim = new AnimatedSprite(frames)
     anim.loop = false
-    anim.animationSpeed = 15 / 60
+    anim.animationSpeed = Math.max(1, fps) / 60
     anim.anchor.set(0.5)
     const size = WORLD * at.extent
     anim.scale.set((size * scale) / FX_FRAME)
@@ -583,7 +626,7 @@ export class BoardScene {
       if (onMid) anim.onFrameChange = f => { if (f >= mid) fireMid() }
       anim.onComplete = finish
       // reserva pelo relógio: sem quadros (aba em segundo plano), a fila não pode travar
-      const ms = (frames.length / 15) * 1000
+      const ms = (frames.length / Math.max(1, fps)) * 1000
       if (onMid) setTimeout(fireMid, ms * Math.max(0, midAt) + 150)
       setTimeout(finish, ms + 300)
       anim.play()

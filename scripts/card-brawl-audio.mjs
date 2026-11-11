@@ -72,12 +72,10 @@ for (const name of SFX) {
 }
 for (const [to, from] of Object.entries(MP3)) copy(path.join(src, from), path.join(out, to))
 
-// Temas e vozes das cartas (campos theme/voice), pelo nome do arquivo.
-const cards = JSON.parse(fs.readFileSync('src/games/card-brawl/data/cards.json', 'utf8'))
-const used = new Set()
-for (const c of Object.values(cards)) for (const k of ['theme', 'voice']) if (c[k]) used.add(c[k])
-for (const res of used) {
-  const rel = res.replace('res://', '')
-  const dir = rel.startsWith('music/') ? 'themes' : 'voices'
-  copy(path.join(src, rel), path.join(out, dir, path.basename(rel)))
+// Todos os temas e vozes do projeto (não só os que as cartas usam hoje): o editor do Mestre
+// oferece qualquer um deles, e o jogo toca o que a carta indicar.
+for (const [dir, target] of [['music/themes', 'themes'], ['sounds/voices', 'voices']]) {
+  for (const file of fs.readdirSync(path.join(src, dir))) {
+    if (file.endsWith('.mp3')) copy(path.join(src, dir, file), path.join(out, target, file))
+  }
 }

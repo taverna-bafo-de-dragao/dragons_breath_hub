@@ -7,6 +7,7 @@ import cardsJson from '../data/cards.json'
 import { CARDS } from '../play/setup'
 import type { CardData } from '../engine/types'
 import { applyRules } from './schema'
+import { COLLECTION_LABELS } from '../engine/enums'
 
 /** Cópia profunda. As cartas são JSON puro; structuredClone não aceita o proxy reativo do Vue. */
 export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
@@ -18,12 +19,28 @@ export const master = reactive({
   saved: {} as Record<string, CardData>,
   /** Quando cada uma foi salva (para a ordem do patch). */
   savedAt: {} as Record<string, number>,
+  /** Coleções novas criadas no editor (id → nome). */
+  newCollections: {} as Record<number, string>,
 })
+
+/** Cria uma coleção nova; o id vem depois das que já existem. */
+export function addCollection(name: string): number | null {
+  const clean = name.trim()
+  if (!clean) return null
+  const all = { ...COLLECTION_LABELS, ...master.newCollections }
+  const existing = Object.entries(all).find(([, label]) => label.toLowerCase() === clean.toLowerCase())
+  if (existing) return Number(existing[0])
+  const id = Math.max(...Object.keys(all).map(Number)) + 1
+  master.newCollections[id] = clean
+  return id
+}
+export const collectionLabel = (id: number): string => master.newCollections[id] ?? COLLECTION_LABELS[id] ?? `Coleção ${id}`
 
 export const originalOf = (id: string): CardData | null => ORIGINAL[id] ?? null
 export const currentOf = (id: string): CardData | null => master.saved[id] ?? ORIGINAL[id] ?? null
 export const allIds = (): string[] => Object.keys(ORIGINAL)
 export const isChanged = (id: string): boolean => id in master.saved
+export const changedCount = (): number => Object.keys(master.saved).length + Object.keys(master.newCollections).length
 
 /** Cópia de trabalho para o editor (nunca o objeto salvo em si). */
 export const draftOf = (id: string): CardData | null => {
@@ -76,15 +93,21 @@ const show = (v: unknown): string => (v === undefined ? '—' : '`' + JSON.strin
 /** O patch: um resumo por carta (tabela de campos) e o JSON completo da carta nova. */
 export function patchMarkdown(): string {
   const ids = Object.keys(master.saved).sort((a, b) => master.savedAt[a] - master.savedAt[b])
+  const newCols = Object.entries(master.newCollections)
   const stamp = new Date().toISOString().replace('T', ' ').slice(0, 16)
   const lines: string[] = [
     '# Patch de cartas — Card Brawl Tactics',
     '',
-    `Gerado em ${stamp} (UTC) pela página do Mestre. ${ids.length} carta(s) alterada(s).`,
+    `Gerado em ${stamp} (UTC) pela página do Mestre. ${ids.length} carta(s) alterada(s), ${newCols.length} coleção(ões) nova(s).`,
     '',
     'Cada seção traz as mudanças campo a campo e, no bloco `json`, a carta inteira como deve ficar em `src/games/card-brawl/data/cards.json` (a chave é o `id`).',
     '',
   ]
+  if (newCols.length) {
+    lines.push('## Coleções novas', '', 'Entram no enum `Collection` (GameEnums) e em `COLLECTION_LABELS`, com estes números:', '', '| Número | Nome |', '|---|---|')
+    for (const [id, name] of newCols) lines.push(`| ${id} | ${name} |`)
+    lines.push('')
+  }
   for (const id of ids) {
     const after = master.saved[id], before = ORIGINAL[id]
     const changes = diff(before, after)

@@ -2,23 +2,27 @@
 // Página do Mestre (#/jogos/card-brawl/mestre): editor completo das cartas. Não há link para ela
 // no jogo nem na Wiki. "Salvar" guarda em memória (e a partida passa a usar a versão salva);
 // "Patch" baixa um .md com todas as alterações, que é como a base do jogo é atualizada.
-import { computed, onMounted, ref } from 'vue'
-import { Search, Save, FileDown, Undo2, AlertTriangle, CircleX } from 'lucide-vue-next'
-import { loadWiki, wiki } from '../data.js'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { Search, Save, FileDown, Undo2, AlertTriangle, CircleX, Mic, Music, Image, Film, Plus, ArrowLeft } from 'lucide-vue-next'
+import { loadWiki } from '../data.js'
 import { breakdown } from '../engine/cost'
-import { CARD_TYPE_LABELS, CLASS_EFFECT_LABELS } from '../engine/enums'
+import { CARD_TYPE_LABELS, CLASS_EFFECT_LABELS, CREATURE_CLASS_LABELS, ELEMENT_LABELS } from '../engine/enums'
 import { cardType, isCreature } from '../engine/cards'
 import { effectsOfClass } from '../engine/classEffects'
 import { FILTER_AXES, queryCards, type FilterAxis } from '../engine/economy/query'
 import type { CardData } from '../engine/types'
+import SpriteAnim from '../SpriteAnim.vue'
+import GameIcon from '../GameIcon.vue'
 import GameCard from '../play/GameCard.vue'
 import CardTipLayer from '../play/CardTipLayer.vue'
 import Field from './Field.vue'
 import EffectEditor from './EffectEditor.vue'
+import AnimPreview from './AnimPreview.vue'
+import { EFFECT_ALLOWANCE, OPTIONS, derivedCollections, fieldsFor, newDefinition, validate } from './schema'
 import {
-  ANIMATION_GROUPS, EFFECT_ALLOWANCE, HOUSE_SHEETS, MEDIA_FIELDS, OPTIONS, derivedCollections, fieldsFor, newDefinition, validate,
-} from './schema'
-import { allIds, clone, currentOf, diff, draftOf, isChanged, master, originalOf, patchMarkdown, revertCard, saveCard } from './store'
+  DEFAULT_SHEETS, THEME_OPTIONS, VOICE_OPTIONS, audioFor, loadSheets, lookFor, sheetFor, sheets, splashFor, splashOptions, spriteFor, spriteOptions,
+} from './media'
+import { addCollection, allIds, changedCount, clone, collectionLabel, currentOf, diff, draftOf, isChanged, master, originalOf, patchMarkdown, revertCard, saveCard } from './store'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
@@ -27,10 +31,11 @@ const ready = ref(false)
 onMounted(async () => {
   document.title = 'Card Brawl Tactics · Mestre'
   await loadWiki()
+  await loadSheets()
   ready.value = true
 })
 
-// --- lista -----------------------------------------------------------------------------------
+// --- lista e grade ------------------------------------------------------------------------------
 const q = ref('')
 const filters = ref<Partial<Record<FilterAxis, number>>>({})
 const onlyChanged = ref(false)
@@ -39,7 +44,7 @@ const list = computed(() => {
   const cards = allIds().map(id => currentOf(id)!).filter(Boolean)
   return queryCards(cards, { name: q.value, filters: filters.value })
     .filter(c => !onlyChanged.value || isChanged(c.id))
-    .sort((a, b) => cardType(a) - cardType(b) || a.display_name.localeCompare(b.display_name))
+    .sort((a, b) => cardType(a) - cardType(b) || a.lvl - b.lvl || a.display_name.localeCompare(b.display_name))
 })
 const setFilter = (key: FilterAxis, raw: string) => {
   const v = Number(raw)
@@ -47,8 +52,21 @@ const setFilter = (key: FilterAxis, raw: string) => {
   if (v < 0) delete next[key]; else next[key] = v
   filters.value = next
 }
+// a grade mostra as cartas aos poucos (são mais de mil)
+const PAGE = 60
+const shown = ref(PAGE)
+const sentinel = ref<HTMLElement | null>(null)
+let io: IntersectionObserver | null = null
+watch(() => [q.value, JSON.stringify(filters.value), onlyChanged.value], () => { shown.value = PAGE })
+watch(sentinel, el => {
+  io?.disconnect()
+  if (!el) return
+  io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && shown.value < list.value.length) shown.value += PAGE }, { rootMargin: '600px' })
+  io.observe(el)
+})
+onBeforeUnmount(() => io?.disconnect())
 
-// --- edição ----------------------------------------------------------------------------------
+// --- edição -------------------------------------------------------------------------------------
 const selectedId = ref('')
 const draft = ref<CardData | null>(null)
 const message = ref('')
@@ -58,46 +76,74 @@ function select(id: string): void {
   draft.value = draftOf(id)
   message.value = ''
 }
+function closeEditor(): void {
+  if (dirty.value && !confirm('Descartar as mudanças não salvas desta carta?')) return
+  selectedId.value = ''
+  draft.value = null
+}
 const dirty = computed(() => !!draft.value && JSON.stringify(draft.value) !== JSON.stringify(currentOf(draft.value.id)))
 const issues = computed(() => (draft.value ? validate(draft.value) : []))
 const cost = computed(() => (draft.value ? breakdown(draft.value) : null))
 const changesVsOriginal = computed(() => (draft.value ? diff(originalOf(draft.value.id), draft.value) : []))
+const typeOf = (c: CardData) => CARD_TYPE_LABELS[cardType(c)]
+const look = computed(() => (draft.value ? lookFor(draft.value) : null))
 
 const creature = computed(() => (draft.value && isCreature(draft.value) ? draft.value : null))
 const classEffectChoices = computed(() => (creature.value ? effectsOfClass(creature.value.creature_class) : []))
-function toggleClassEffect(e: number): void {
-  const c = creature.value
-  if (!c) return
-  const i = c.class_effects.indexOf(e)
-  if (i >= 0) c.class_effects.splice(i, 1)
-  else c.class_effects.push(e)
-}
-function toggleImmune(id: number): void {
-  const c = creature.value
-  if (!c) return
-  const list = (c as any).immune_to as number[]
-  const i = list.indexOf(id)
-  if (i >= 0) list.splice(i, 1); else list.push(id)
-}
-function toggleCollection(v: number): void {
-  const d = draft.value
-  if (!d) return
-  const i = d.collections.indexOf(v)
-  if (i >= 0) d.collections.splice(i, 1); else d.collections.push(v)
+function toggle(list: number[], v: number): void {
+  const i = list.indexOf(v)
+  if (i >= 0) list.splice(i, 1); else list.push(v)
 }
 const addSpecial = () => { if (draft.value) draft.value.special_effect = newDefinition() }
 const removeSpecial = () => { if (draft.value && confirm('Remover o efeito especial desta carta?')) draft.value.special_effect = null }
 
-// prévia: a carta do jogo com a versão em edição. A aparência (sprite) é a da Wiki; as linhas do
-// efeito especial saem do motor (as da Wiki são da versão original).
-const previewLook = computed(() => {
-  const d = draft.value
-  if (!d) return null
-  const base = (wiki.byId as Record<string, any>)[d.id] ?? {}
-  const classNames = new Set(isCreature(d) ? d.class_effects.map(e => CLASS_EFFECT_LABELS[e]) : [])
-  return { ...base, entries: (base.entries ?? []).filter((e: any) => classNames.has(e.name)) }
-})
+// coleções (as do jogo e as novas criadas aqui)
+const collectionOptions = computed(() => [
+  ...OPTIONS.collection,
+  ...Object.entries(master.newCollections).map(([v, label]) => ({ value: Number(v), label: `${label} (nova)` })),
+])
+const newCollection = ref('')
+function createCollection(): void {
+  const id = addCollection(newCollection.value)
+  if (id === null || !draft.value) return
+  if (!draft.value.collections.includes(id)) draft.value.collections.push(id)
+  newCollection.value = ''
+}
 
+// --- mídia ---------------------------------------------------------------------------------------
+const sprites = computed(() => (ready.value ? spriteOptions() : []))
+const splashes = computed(() => (ready.value ? splashOptions() : []))
+const sprite = computed(() => spriteFor(draft.value?.art))
+const splash = computed(() => splashFor(draft.value?.splash_art))
+const voice = computed(() => audioFor((draft.value as any)?.voice, VOICE_OPTIONS))
+const theme = computed(() => audioFor((draft.value as any)?.theme, THEME_OPTIONS))
+const setMedia = (key: string, v: string) => { if (draft.value) (draft.value as any)[key] = v || null }
+
+// --- animações -----------------------------------------------------------------------------------
+/** Linha da folha para cada elemento (a mesma tabela do tabuleiro). */
+const ELEMENT_ROW: Record<number, number> = { 0: 5, 1: 0, 2: 2, 3: 3, 4: 5, 5: 2, 6: 2, 7: 4, 8: 8, 9: 7, 10: 1, 11: 6, 12: 3 }
+const ANIMS = [
+  { prefix: 'summon', title: 'Animação de invocação', icon: 'Invocar', note: 'Toca quando a carta entra em jogo, depois da Splash Art. Sem folha própria, criaturas usam a invocação padrão na cor do elemento.' },
+  { prefix: 'effect', title: 'Animação de efeito', icon: 'Magia', note: 'Toca nas casas atingidas quando o efeito especial resolve. Sem folha, o jogo só realça as casas.' },
+  { prefix: 'attack', title: 'Animação de ataque', icon: 'Atacar', note: 'Toca no alvo de cada golpe, na cor do elemento da criatura (vermelho sem elemento).', creatureOnly: true },
+]
+function animOf(prefix: string) {
+  const d = draft.value as any
+  if (!d) return null
+  const own = d[`${prefix}_animation`] as string | null
+  const path = own || DEFAULT_SHEETS[prefix]
+  const sheet = sheetFor(path)
+  const element = d.element ?? 0
+  let row = d[`${prefix}_animation_color`] ?? 0
+  if (prefix === 'attack') row = element ? ELEMENT_ROW[element] ?? 7 : 7
+  else if (prefix === 'summon' && !own) row = ELEMENT_ROW[element] ?? 5
+  const usesDefault = !own && !!DEFAULT_SHEETS[prefix]
+  return { own, sheet, row, fps: d[`${prefix}_animation_fps`] ?? 15, usesDefault, enabled: d[`${prefix}_animation_enabled`] !== false }
+}
+const animVisible = (a: { creatureOnly?: boolean; prefix: string }) => !a.creatureOnly || !!creature.value
+const sheetLabel = (s: { name: string; frames: number }) => `${s.name} · ${s.frames} quadros`
+
+// --- salvar e patch ------------------------------------------------------------------------------
 function save(): void {
   if (!draft.value) return
   if (issues.value.some(i => i.level === 'erro') && !confirm('A carta tem erros pelas regras do motor. Salvar mesmo assim?')) return
@@ -111,19 +157,24 @@ function revert(): void {
   draft.value = draftOf(draft.value.id)
   message.value = 'Carta restaurada.'
 }
-const changedCount = computed(() => Object.keys(master.saved).length)
+const pending = computed(() => { void Object.keys(master.saved).length; void Object.keys(master.newCollections).length; return changedCount() })
 function downloadPatch(): void {
-  if (!changedCount.value) { message.value = 'Nenhuma carta salva para o patch.'; return }
-  const md = patchMarkdown()
-  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' })
+  if (!pending.value) { message.value = 'Nada salvo para o patch.'; return }
+  const blob = new Blob([patchMarkdown()], { type: 'text/markdown;charset=utf-8' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = `patch-cartas-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.md`
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-  message.value = `Patch com ${changedCount.value} carta(s) gerado.`
+  message.value = 'Patch gerado.'
 }
-const typeOf = (c: CardData) => CARD_TYPE_LABELS[cardType(c)]
+
+// CardCost em uma faixa
+const COST_LABELS: Record<string, string> = {
+  body: 'Corpo', size: 'Tamanho', class_effects: 'Classe', special_effect: 'Especial', targets: 'Alvos', side: 'Lado',
+  filter: 'Filtro', summoner: 'Invocador', effects: 'Efeitos', creature_discount: 'Desconto',
+}
+const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map(([k, label]) => ({ label, v: (cost.value as any)[k] as number })).filter(t => t.v !== 0) : []))
 </script>
 
 <template>
@@ -133,7 +184,7 @@ const typeOf = (c: CardData) => CARD_TYPE_LABELS[cardType(c)]
       <aside class="mst-list">
         <header class="mst-head">
           <h1>Mestre · Cartas</h1>
-          <button class="cb-btn primary" :disabled="!changedCount" @click="downloadPatch"><FileDown :size="15" /> Patch ({{ changedCount }})</button>
+          <button class="cb-btn primary" :disabled="!pending" @click="downloadPatch"><FileDown :size="15" /> Patch ({{ pending }})</button>
         </header>
         <label class="cbx-search"><Search :size="15" /><input v-model="q" type="search" placeholder="Buscar carta…" /></label>
         <div class="mst-filters">
@@ -147,17 +198,29 @@ const typeOf = (c: CardData) => CARD_TYPE_LABELS[cardType(c)]
         <ul class="mst-items">
           <li v-for="c in list" :key="c.id">
             <button :class="{ on: c.id === selectedId, changed: isChanged(c.id) }" @click="select(c.id)">
-              <b>{{ c.display_name }}</b><small>{{ typeOf(c) }} · Nv {{ c.lvl }}</small>
+              <GameIcon :name="isCreature(c) ? CREATURE_CLASS_LABELS[c.creature_class] : typeOf(c)" :size="16" />
+              <span><b>{{ c.display_name }}</b><small>{{ typeOf(c) }} · Nv {{ c.lvl }}</small></span>
             </button>
           </li>
         </ul>
       </aside>
 
-      <main v-if="draft" class="mst-edit">
+      <!-- todas as cartas, como na Wiki -->
+      <main v-if="!draft" class="mst-grid-wrap">
+        <ul class="mst-grid">
+          <li v-for="c in list.slice(0, shown)" :key="c.id" :class="{ changed: isChanged(c.id) }">
+            <button @click="select(c.id)"><GameCard :id="c.id" :card-data="c" :look-data="isChanged(c.id) ? lookFor(c) : null" /></button>
+          </li>
+        </ul>
+        <div ref="sentinel" class="mst-sentinel"></div>
+      </main>
+
+      <main v-else class="mst-edit">
         <header class="mst-bar">
+          <button class="cb-btn ghost" title="Voltar à grade" @click="closeEditor"><ArrowLeft :size="15" /></button>
           <div>
             <h2>{{ draft.display_name || '(sem nome)' }}</h2>
-            <small><code>{{ draft.id }}</code> · {{ typeOf(draft) }} · {{ draft.$class }}</small>
+            <small><code>{{ draft.id }}</code> · {{ typeOf(draft) }} · Nível {{ cost?.level }}</small>
           </div>
           <span v-if="message" class="ms-notice">{{ message }}</span>
           <button class="cb-btn" :disabled="!isChanged(draft.id)" @click="revert"><Undo2 :size="15" /> Original</button>
@@ -167,26 +230,26 @@ const typeOf = (c: CardData) => CARD_TYPE_LABELS[cardType(c)]
         <div class="mst-cols">
           <div class="mst-form">
             <section class="mst-box">
-              <h3>Carta</h3>
+              <h3><GameIcon :name="creature ? CREATURE_CLASS_LABELS[creature.creature_class] : typeOf(draft)" :size="20" /> Carta</h3>
               <div class="mgrid">
                 <Field v-for="s in fieldsFor(draft)" :key="s.key" :obj="(draft as any)" :spec="s" />
               </div>
             </section>
 
             <section v-if="creature" class="mst-box">
-              <h3>Efeitos de classe <small>{{ EFFECT_ALLOWANCE[draft.rarity]?.note }}</small></h3>
+              <h3><GameIcon :name="CREATURE_CLASS_LABELS[creature.creature_class]" :size="20" /> Efeitos de classe <small>{{ EFFECT_ALLOWANCE[draft.rarity]?.note }}</small></h3>
               <div class="mchips">
-                <button v-for="e in classEffectChoices" :key="e" :class="{ on: creature.class_effects.includes(e) }" @click="toggleClassEffect(e)">{{ CLASS_EFFECT_LABELS[e] }}</button>
+                <button v-for="e in classEffectChoices" :key="e" :class="{ on: creature.class_effects.includes(e) }" @click="toggle(creature.class_effects, e)"><GameIcon :name="CLASS_EFFECT_LABELS[e]" :size="16" /> {{ CLASS_EFFECT_LABELS[e] }}</button>
               </div>
-              <h4>Imune a</h4>
+              <h4><GameIcon name="Imunidade" :size="13" /> Imune a</h4>
               <div class="mchips small">
-                <button v-for="s in OPTIONS.status.slice(1)" :key="s.value" :class="{ on: (creature as any).immune_to.includes(s.value) }" @click="toggleImmune(s.value)">{{ s.label }}</button>
+                <button v-for="s in OPTIONS.status.slice(1)" :key="s.value" :class="{ on: (creature as any).immune_to.includes(s.value) }" @click="toggle((creature as any).immune_to, s.value)"><GameIcon :name="s.label" :size="13" /> {{ s.label }}</button>
               </div>
             </section>
 
             <section class="mst-box">
-              <h3>Efeito especial
-                <button v-if="!draft.special_effect" class="cb-btn" @click="addSpecial">Adicionar</button>
+              <h3><GameIcon :name="draft.special_effect ? 'Buff' : 'Magia'" :size="20" /> Efeito especial
+                <button v-if="!draft.special_effect" class="cb-btn" @click="addSpecial"><Plus :size="14" /> Adicionar</button>
                 <button v-else class="cb-btn ghost" @click="removeSpecial">Remover</button>
               </h3>
               <EffectEditor v-if="draft.special_effect" :def="draft.special_effect" />
@@ -194,39 +257,112 @@ const typeOf = (c: CardData) => CARD_TYPE_LABELS[cardType(c)]
             </section>
 
             <section class="mst-box">
-              <h3>Coleções</h3>
-              <p class="ms-note">Pela regra, a carta já entra em: {{ derivedCollections(draft).join(', ') }}. Marque abaixo as coleções gravadas na carta.</p>
+              <h3><GameIcon name="Baralho" :size="20" /> Coleções</h3>
+              <p class="ms-note">Pela regra, a carta já entra em: {{ derivedCollections(draft).join(', ') }}. Abaixo, as coleções gravadas na carta.</p>
               <div class="mchips small">
-                <button v-for="c in OPTIONS.collection" :key="c.value" :class="{ on: draft.collections.includes(c.value) }" @click="toggleCollection(c.value)">{{ c.label }}</button>
+                <button v-for="c in collectionOptions" :key="c.value" :class="{ on: draft.collections.includes(c.value) }" @click="toggle(draft.collections, c.value)">
+                  <GameIcon :name="collectionLabel(c.value)" :size="13" /> {{ c.label }}
+                </button>
+              </div>
+              <div class="mst-newcol">
+                <input v-model="newCollection" type="text" placeholder="Nova coleção…" @keydown.enter="createCollection" />
+                <button class="cb-btn" :disabled="!newCollection.trim()" @click="createCollection"><Plus :size="14" /> Criar e marcar</button>
               </div>
             </section>
 
-            <section class="mst-box">
-              <h3>Arte, som e animações</h3>
-              <div class="mgrid">
-                <Field v-for="s in MEDIA_FIELDS" :key="s.key" :obj="(draft as any)" :spec="s" />
-              </div>
-              <template v-for="g in ANIMATION_GROUPS" :key="g.prefix">
-                <div v-if="!g.creatureOnly || creature" class="mst-anim">
-                  <h4>{{ g.title }}</h4>
-                  <div class="mgrid">
-                    <Field :obj="(draft as any)" :spec="{ key: g.prefix + '_animation_enabled', label: 'Ativa', kind: 'bool' }" />
-                    <Field :obj="(draft as any)" :spec="{ key: g.prefix + '_animation', label: 'Folha (vazio = padrão)', kind: 'path' }" />
-                    <Field v-if="g.prefix !== 'attack'" :obj="(draft as any)" :spec="{ key: g.prefix + '_animation_color', label: 'Cor (linha da folha)', kind: 'select', options: OPTIONS.effectColor }" />
-                    <Field :obj="(draft as any)" :spec="{ key: g.prefix + '_animation_fps', label: 'Quadros por segundo', kind: 'number', min: 1, max: 60 }" />
-                    <Field :obj="(draft as any)" :spec="{ key: g.prefix + '_screen_animation', label: 'Em tela cheia', kind: 'bool' }" />
-                  </div>
-                  <div class="mchips small">
-                    <span>Folhas da casa:</span>
-                    <button v-for="h in HOUSE_SHEETS" :key="h.path" :class="{ on: (draft as any)[g.prefix + '_animation'] === h.path }" @click="(draft as any)[g.prefix + '_animation'] = h.path">{{ h.label }}</button>
-                  </div>
+            <!-- mídia: como aparece e soa no jogo -->
+            <div class="mst-media">
+              <section class="mst-box">
+                <h3><Image :size="18" /> Sprite</h3>
+                <select class="mst-pick" :value="draft.art ?? ''" @change="setMedia('art', ($event.target as HTMLSelectElement).value)">
+                  <option value="">— nenhum —</option>
+                  <option v-for="o in sprites" :key="o.res" :value="o.res">{{ o.label }}</option>
+                </select>
+                <div class="mst-stage">
+                  <template v-if="sprite?.sprite">
+                    <figure><SpriteAnim :sprite="sprite.sprite" :scale="4" /><figcaption>Mão (4×)</figcaption></figure>
+                    <figure class="mst-cell"><SpriteAnim :sprite="sprite.sprite" :scale="4" /><i class="mst-shadow"></i><figcaption>Token (casa 64)</figcaption></figure>
+                    <figure><SpriteAnim :sprite="sprite.sprite" :scale="7" /><figcaption>Inspetor (7×)</figcaption></figure>
+                  </template>
+                  <p v-else class="ms-note">{{ draft.art ? 'Arte sem animação exportada para a Web.' : 'Sem sprite.' }}</p>
                 </div>
-              </template>
-            </section>
+              </section>
+              <section class="mst-box">
+                <h3><Image :size="18" /> Splash Art</h3>
+                <select class="mst-pick" :value="draft.splash_art ?? ''" @change="setMedia('splash_art', ($event.target as HTMLSelectElement).value)">
+                  <option value="">— nenhuma —</option>
+                  <option v-for="o in splashes" :key="o.res" :value="o.res">{{ o.label }}</option>
+                </select>
+                <div v-if="splash" class="mst-splash">
+                  <img :src="splash.src" alt="" />
+                  <b>{{ draft.display_name }}</b>
+                </div>
+                <p v-else class="ms-note">Sem Splash Art: a carta entra em jogo sem a apresentação em tela cheia.</p>
+              </section>
+              <section class="mst-box">
+                <h3><Mic :size="18" /> Voz</h3>
+                <select class="mst-pick" :value="(draft as any).voice ?? ''" @change="setMedia('voice', ($event.target as HTMLSelectElement).value)">
+                  <option value="">— nenhuma —</option>
+                  <option v-for="o in VOICE_OPTIONS" :key="o.res" :value="o.res">{{ o.label }}</option>
+                </select>
+                <audio v-if="voice" :key="voice.src" :src="voice.src" controls preload="none"></audio>
+                <p class="ms-note">Toca junto com a Splash Art, quando a carta entra em jogo.</p>
+              </section>
+              <section class="mst-box">
+                <h3><Music :size="18" /> Tema</h3>
+                <select class="mst-pick" :value="(draft as any).theme ?? ''" @change="setMedia('theme', ($event.target as HTMLSelectElement).value)">
+                  <option value="">— nenhum —</option>
+                  <option v-for="o in THEME_OPTIONS" :key="o.res" :value="o.res">{{ o.label }}</option>
+                </select>
+                <audio v-if="theme" :key="theme.src" :src="theme.src" controls preload="none"></audio>
+                <p class="ms-note">Toca uma vez por cima da música da partida, quando a carta entra em jogo.</p>
+              </section>
+            </div>
+
+            <!-- uma seção para cada animação -->
+            <template v-for="a in ANIMS" :key="a.prefix">
+              <section v-if="animVisible(a)" class="mst-box mst-anim">
+                <h3><GameIcon :name="a.icon" :size="20" /> {{ a.title }}</h3>
+                <div class="mst-anim-row">
+                  <div class="mst-anim-form">
+                    <Field :obj="(draft as any)" :spec="{ key: a.prefix + '_animation_enabled', label: 'Ativa', kind: 'bool' }" />
+                    <label class="mf">
+                      <span class="mf-label"><Film :size="13" /> Folha</span>
+                      <select :value="(draft as any)[a.prefix + '_animation'] ?? ''" @change="setMedia(a.prefix + '_animation', ($event.target as HTMLSelectElement).value)">
+                        <option value="">{{ DEFAULT_SHEETS[a.prefix] ? 'Padrão do jogo' : '— nenhuma —' }}</option>
+                        <option v-for="s in sheets.list" :key="s.path" :value="s.path">{{ sheetLabel(s) }}</option>
+                      </select>
+                    </label>
+                    <Field v-if="a.prefix !== 'attack'" :obj="(draft as any)" :spec="{ key: a.prefix + '_animation_color', label: 'Cor (linha da folha)', kind: 'select', options: OPTIONS.effectColor }" />
+                    <Field :obj="(draft as any)" :spec="{ key: a.prefix + '_animation_fps', label: 'Quadros por segundo', kind: 'number', min: 1, max: 60 }" />
+                    <Field :obj="(draft as any)" :spec="{ key: a.prefix + '_screen_animation', label: 'Em tela cheia', kind: 'bool' }" />
+                    <p class="ms-note">{{ a.note }}<template v-if="animOf(a.prefix)?.usesDefault"> Usando a padrão{{ a.prefix === 'summon' ? ` na cor de ${ELEMENT_LABELS[(draft as any).element ?? 0]}` : '' }}.</template></p>
+                  </div>
+                  <AnimPreview v-if="animOf(a.prefix)?.sheet && animOf(a.prefix)?.enabled" :src="animOf(a.prefix)!.sheet!.src" :frames="animOf(a.prefix)!.sheet!.frames" :row="animOf(a.prefix)!.row" :fps="animOf(a.prefix)!.fps" />
+                  <p v-else class="ms-note mst-anim-none">{{ animOf(a.prefix)?.enabled ? 'Sem animação.' : 'Desativada.' }}</p>
+                </div>
+              </section>
+            </template>
           </div>
 
           <aside class="mst-side">
-            <GameCard :id="draft.id" size="big" :card-data="draft" :look-data="previewLook" :version="JSON.stringify(draft).length" />
+            <section class="mst-box mst-preview">
+              <h3>Como fica no jogo</h3>
+              <div class="mst-preview-row">
+                <figure><GameCard :id="draft.id" :card-data="draft" :look-data="look" /><figcaption>Na mão</figcaption></figure>
+                <figure v-if="sprite?.sprite" class="mst-cell big">
+                  <SpriteAnim :sprite="sprite.sprite" :scale="4" /><i class="mst-shadow"></i><figcaption>Token</figcaption>
+                </figure>
+              </div>
+              <GameCard :id="draft.id" size="big" :card-data="draft" :look-data="look" />
+            </section>
+            <section v-if="cost" class="mst-box">
+              <h3>CardCost <b class="mst-level">Nível {{ cost.level }}</b></h3>
+              <div class="mst-costs">
+                <span v-for="t in costTerms" :key="t.label" :class="{ neg: t.v < 0 }">{{ t.label }} <b>{{ t.v > 0 ? '+' + t.v : t.v }}</b></span>
+                <span class="tot">= {{ cost.raw }}</span>
+              </div>
+            </section>
             <section class="mst-box">
               <h3>Regras</h3>
               <ul v-if="issues.length" class="mst-issues">
@@ -234,14 +370,8 @@ const typeOf = (c: CardData) => CARD_TYPE_LABELS[cardType(c)]
               </ul>
               <p v-else class="ms-note">Dentro das regras do motor.</p>
             </section>
-            <section v-if="cost" class="mst-box">
-              <h3>Nível pelo CardCost: {{ cost.level }}</h3>
-              <table class="mst-cost"><tbody>
-                <tr v-for="(v, k) in cost" :key="k"><th>{{ k }}</th><td>{{ v }}</td></tr>
-              </tbody></table>
-            </section>
             <section class="mst-box">
-              <h3>Alterações em relação à original ({{ changesVsOriginal.length }})</h3>
+              <h3>Alterações ({{ changesVsOriginal.length }})</h3>
               <ul class="mst-diff">
                 <li v-for="ch in changesVsOriginal" :key="ch.path"><code>{{ ch.path }}</code> {{ JSON.stringify(ch.before) }} → {{ JSON.stringify(ch.after) }}</li>
               </ul>
@@ -249,7 +379,6 @@ const typeOf = (c: CardData) => CARD_TYPE_LABELS[cardType(c)]
           </aside>
         </div>
       </main>
-      <main v-else class="mst-edit mst-empty"><p class="ms-note">Escolha uma carta na lista.</p></main>
     </template>
     <CardTipLayer />
   </div>

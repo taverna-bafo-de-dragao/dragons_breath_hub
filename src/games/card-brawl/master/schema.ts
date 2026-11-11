@@ -53,6 +53,20 @@ export const OPTIONS = {
 }
 
 /** O valor do filtro depende do filtro: um tipo, uma tendência, uma classe... ou um número. */
+/** Ícone do valor do filtro (quando o valor é uma das tabelas de rótulos). */
+export function filterValueIcon(filter: number): ((v: number) => string) | undefined {
+  switch (filter) {
+    case TargetFilter.BY_CREATURE_TYPE: return lab(CREATURE_TYPE_LABELS, 'Tipo: ')
+    case TargetFilter.BY_ALIGNMENT: return lab(ALIGNMENT_LABELS, 'Tendência: ')
+    case TargetFilter.BY_CLASS: return lab(CREATURE_CLASS_LABELS)
+    case TargetFilter.BY_ELEMENT: return lab(ELEMENT_LABELS)
+    case TargetFilter.WITH_STATUS: return (v: number) => STATUS_TABLE[v]?.label ?? ''
+    case TargetFilter.WITH_CLASS_EFFECT: return lab(CLASS_EFFECT_LABELS)
+    case TargetFilter.BY_MAX_SIZE: return lab(SIZE_LABELS)
+    default: return undefined
+  }
+}
+
 export function filterValueOptions(filter: number): Options | null {
   switch (filter) {
     case TargetFilter.BY_CREATURE_TYPE: return OPTIONS.creatureType
@@ -69,45 +83,48 @@ export function filterValueOptions(filter: number): Options | null {
 // --- campos da carta ---------------------------------------------------------------------------
 
 export type FieldKind = 'text' | 'textarea' | 'number' | 'bool' | 'select' | 'path'
-export interface FieldSpec { key: string; label: string; kind: FieldKind; options?: Options; min?: number; max?: number; hint?: string }
+/** icon: ícone do valor atual (nome do GameIcon); labelIcon: ícone fixo do campo. */
+export interface FieldSpec { key: string; label: string; kind: FieldKind; options?: Options; min?: number; max?: number; hint?: string; icon?: (v: any) => string; labelIcon?: string }
+
+const lab = (labels: Record<number, string>, prefix = '') => (v: number) => (labels[v] ? prefix + labels[v] : '')
 
 const COMMON: FieldSpec[] = [
   { key: 'display_name', label: 'Nome', kind: 'text' },
-  { key: 'rarity', label: 'Raridade', kind: 'select', options: OPTIONS.rarity },
+  { key: 'rarity', label: 'Raridade', kind: 'select', options: OPTIONS.rarity, labelIcon: 'Raridade' },
   { key: 'description', label: 'Descrição', kind: 'textarea' },
 ]
 
 export const CLASS_FIELDS: Record<string, FieldSpec[]> = {
   CreatureCard: [
-    { key: 'creature_class', label: 'Classe', kind: 'select', options: OPTIONS.creatureClass },
-    { key: 'element', label: 'Elemento', kind: 'select', options: OPTIONS.element },
-    { key: 'alignment', label: 'Tendência', kind: 'select', options: OPTIONS.alignment },
-    { key: 'creature_type', label: 'Tipo de criatura', kind: 'select', options: OPTIONS.creatureType },
-    { key: 'size', label: 'Tamanho', kind: 'select', options: OPTIONS.size },
-    { key: 'atk', label: 'ATK', kind: 'number', min: 1, max: 12 },
-    { key: 'def', label: 'DEF', kind: 'number', min: 1, max: 12 },
-    { key: 'vel', label: 'VEL', kind: 'number', min: 0, max: 6, hint: 'Pela regra, vem do tamanho.' },
+    { key: 'creature_class', label: 'Classe', kind: 'select', options: OPTIONS.creatureClass, icon: lab(CREATURE_CLASS_LABELS) },
+    { key: 'element', label: 'Elemento', kind: 'select', options: OPTIONS.element, icon: lab(ELEMENT_LABELS) },
+    { key: 'alignment', label: 'Tendência', kind: 'select', options: OPTIONS.alignment, icon: lab(ALIGNMENT_LABELS, 'Tendência: ') },
+    { key: 'creature_type', label: 'Tipo de criatura', kind: 'select', options: OPTIONS.creatureType, icon: lab(CREATURE_TYPE_LABELS, 'Tipo: ') },
+    { key: 'size', label: 'Tamanho', kind: 'select', options: OPTIONS.size, icon: lab(SIZE_LABELS) },
+    { key: 'atk', label: 'ATK', kind: 'number', min: 1, max: 12, labelIcon: 'ATK corpo a corpo' },
+    { key: 'def', label: 'DEF', kind: 'number', min: 1, max: 12, labelIcon: 'DEF' },
+    { key: 'vel', label: 'VEL', kind: 'number', min: 0, max: 6, hint: 'Pela regra, vem do tamanho.', labelIcon: 'VEL' },
   ],
   EquipmentCard: [
-    { key: 'element', label: 'Elemento', kind: 'select', options: OPTIONS.element },
-    { key: 'atk_bonus', label: 'Bônus de ATK', kind: 'number' },
-    { key: 'def_bonus', label: 'Bônus de DEF', kind: 'number' },
-    { key: 'vel_bonus', label: 'Bônus de VEL', kind: 'number' },
-    { key: 'range_bonus', label: 'Bônus de alcance', kind: 'number' },
+    { key: 'element', label: 'Elemento', kind: 'select', options: OPTIONS.element, icon: lab(ELEMENT_LABELS) },
+    { key: 'atk_bonus', label: 'Bônus de ATK', kind: 'number', labelIcon: 'ATK corpo a corpo' },
+    { key: 'def_bonus', label: 'Bônus de DEF', kind: 'number', labelIcon: 'DEF' },
+    { key: 'vel_bonus', label: 'Bônus de VEL', kind: 'number', labelIcon: 'VEL' },
+    { key: 'range_bonus', label: 'Bônus de alcance', kind: 'number', labelIcon: 'ATK à distância' },
     { key: 'restrict_to_class', label: 'Só para uma classe', kind: 'bool' },
-    { key: 'required_class', label: 'Classe exigida', kind: 'select', options: OPTIONS.creatureClass },
+    { key: 'required_class', label: 'Classe exigida', kind: 'select', options: OPTIONS.creatureClass, icon: lab(CREATURE_CLASS_LABELS) },
   ],
   SpellCard: [
-    { key: 'element', label: 'Elemento', kind: 'select', options: OPTIONS.element },
+    { key: 'element', label: 'Elemento', kind: 'select', options: OPTIONS.element, icon: lab(ELEMENT_LABELS) },
     { key: 'elemental_energy_cost', label: 'Custo em Energia Elemental', kind: 'number', min: 0 },
     { key: 'requires_aim', label: 'Precisa de mira', kind: 'bool' },
   ],
   AbilityCard: [
-    { key: 'target_class', label: 'Classe que aprende', kind: 'select', options: OPTIONS.creatureClass },
+    { key: 'target_class', label: 'Classe que aprende', kind: 'select', options: OPTIONS.creatureClass, icon: lab(CREATURE_CLASS_LABELS) },
     { key: 'is_persistent', label: 'Persistente', kind: 'bool' },
   ],
   ScenarioCard: [
-    { key: 'element', label: 'Elemento', kind: 'select', options: OPTIONS.element },
+    { key: 'element', label: 'Elemento', kind: 'select', options: OPTIONS.element, icon: lab(ELEMENT_LABELS) },
     { key: 'duration_turns', label: 'Duração (turnos, -1 = sempre)', kind: 'number', min: -1 },
     { key: 'replaces_previous', label: 'Substitui o cenário anterior', kind: 'bool' },
   ],
@@ -115,7 +132,7 @@ export const CLASS_FIELDS: Record<string, FieldSpec[]> = {
     { key: 'condition', label: 'Condição', kind: 'select', options: OPTIONS.quest },
     { key: 'required_count', label: 'Quantidade exigida', kind: 'number', min: 1 },
     { key: 'restrict_to_element', label: 'Só de um elemento', kind: 'bool' },
-    { key: 'required_element', label: 'Elemento exigido', kind: 'select', options: OPTIONS.element },
+    { key: 'required_element', label: 'Elemento exigido', kind: 'select', options: OPTIONS.element, icon: lab(ELEMENT_LABELS) },
   ],
 }
 
@@ -143,6 +160,18 @@ export const HOUSE_SHEETS: { label: string; path: string }[] = [
 // --- efeitos ----------------------------------------------------------------------------------
 
 /** Campos de cada tipo de efeito, com o enum de cada um quando há. */
+export const EFFECT_FIELD_ICONS: Record<string, (v: number) => string> = {
+  element: lab(ELEMENT_LABELS), status_id: (v: number) => STATUS_TABLE[v]?.label ?? '', class_effect: lab(CLASS_EFFECT_LABELS),
+}
+/** Ícone de cada tipo de efeito (o mesmo das linhas de efeito na carta). */
+export const EFFECT_ICON: Record<string, (e: any) => string> = {
+  DamageEffect: e => ELEMENT_LABELS[e.element] ?? 'Debuff', HealEffect: () => 'Restaurar', ApplyStatusEffect: e => STATUS_TABLE[e.status_id]?.label ?? 'Debuff',
+  StatModifierEffect: e => (e.atk_delta + e.def_delta + e.vel_delta + e.range_delta >= 0 ? 'Buff' : 'Debuff'),
+  ClassEffectGrant: e => CLASS_EFFECT_LABELS[e.class_effect] ?? 'Buff', DestroyEffect: e => (e.banish ? 'Banir' : 'Cemitério'),
+  ResurrectEffect: () => 'Cemitério', PushPullEffect: () => 'Mover', SummonEffect: () => 'Invocar', SwapEffect: () => 'Mover',
+  RevealEffect: () => 'Baralho', ElementalAttackEffect: e => ELEMENT_LABELS[e.element] ?? 'Atacar', ShuffleEffect: () => 'Baralho',
+  DiscardEffect: () => 'Cemitério', DrawEffect: () => 'Baralho',
+}
 export const EFFECT_FIELD_OPTIONS: Record<string, Options> = {
   element: OPTIONS.element, status_id: OPTIONS.status, class_effect: OPTIONS.classEffect, kind: OPTIONS.kind,
 }
