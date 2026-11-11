@@ -20,7 +20,7 @@ const fromLabels = (labels: Record<number, string>): Options => Object.entries(l
 /** Rótulo legível de um nome de enum (BY_MAX_SIZE → "By max size"). */
 const fromEnum = (e: Record<string, number>): Options => Object.entries(e).map(([k, value]) => ({ value, label: k.charAt(0) + k.slice(1).toLowerCase().replace(/_/g, ' ') }))
 
-const FILTER_LABELS: Record<number, string> = {
+export const FILTER_LABELS: Record<number, string> = {
   [TargetFilter.ANY]: 'Qualquer', [TargetFilter.BY_CREATURE_TYPE]: 'Tipo de criatura', [TargetFilter.BY_ALIGNMENT]: 'Tendência',
   [TargetFilter.BY_CLASS]: 'Classe', [TargetFilter.BY_ELEMENT]: 'Elemento', [TargetFilter.WITH_STATUS]: 'Com condição',
   [TargetFilter.WITH_CLASS_EFFECT]: 'Com efeito de classe', [TargetFilter.BY_MAX_SIZE]: 'Tamanho até', [TargetFilter.BY_MAX_VEL]: 'VEL até',

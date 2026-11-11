@@ -120,3 +120,12 @@ describe('textos padrão no patch', () => {
     expect(r.warnings.some(w => w.includes('999'))).toBe(true)
   })
 })
+
+describe('ícones dos termos no patch', () => {
+  it('grava a escolha em data/term_icons.json e null tira a troca', () => {
+    const f = { ...files(), termIcons: { Defensor: { icon: 'Atacar' } } as Record<string, { icon: string; path?: string }> }
+    const r = applyPatch(f, { ...emptyPatch(), icons: { Fogo: { icon: 'mdi:mdiCrown', path: 'M1 1' }, Defensor: null } })
+    expect(r.changed.termIcons).toBe(true)
+    expect(f.termIcons).toEqual({ Fogo: { icon: 'mdi:mdiCrown', path: 'M1 1' } })
+  })
+})

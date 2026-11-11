@@ -35,6 +35,8 @@ export interface PatchData {
   animations?: Record<string, unknown>
   /** Textos padrão (grupo → chave → texto): efeitos de classe, condições, ativadores, formas. */
   texts?: Record<string, Record<string, string>>
+  /** Ícones de termos (nome → escolha; null = volta ao original). */
+  icons?: Record<string, { icon: string; path?: string } | null>
 }
 
 export const emptyPatch = (): PatchData => ({ cards: {}, opponents: {}, newCollections: {}, collections: {}, config: {} })
@@ -86,11 +88,12 @@ export interface GameFiles {
   collectionIcons: Record<string, { icon: string; path?: string }>
   configText: string
   animations?: Record<string, unknown>
+  termIcons?: Record<string, { icon: string; path?: string }>
 }
 
 export interface ApplyResult {
   /** Quais arquivos mudaram. */
-  changed: { cards: boolean; wiki: boolean; ai: boolean; shop: boolean; constants: boolean; collectionIcons: boolean; config: boolean; animations?: boolean }
+  changed: { cards: boolean; wiki: boolean; ai: boolean; shop: boolean; constants: boolean; collectionIcons: boolean; config: boolean; animations?: boolean; termIcons?: boolean }
   report: string[]
   warnings: string[]
 }
@@ -132,6 +135,14 @@ export function applyPatch(files: GameFiles, patch: PatchData): ApplyResult {
   if (patch.texts) for (const [group, entries] of Object.entries(patch.texts)) for (const [key, text] of Object.entries(entries)) {
     if (applyTextToFiles(files, group, key, text)) { r.changed.constants = true; r.changed.wiki = true; r.report.push(`Texto (${group}) ${key}`) }
     else r.warnings.push(`Texto desconhecido ignorado: ${group}/${key}`)
+  }
+  if (patch.icons && Object.keys(patch.icons).length && files.termIcons) {
+    for (const [name, choice] of Object.entries(patch.icons)) {
+      if (choice) files.termIcons[name] = choice
+      else delete files.termIcons[name]
+    }
+    r.changed.termIcons = true
+    r.report.push(`Ícones: ${Object.keys(patch.icons).length} termo(s)`)
   }
   if (patch.animations && Object.keys(patch.animations).length && files.animations) {
     for (const [el, values] of Object.entries(patch.animations)) files.animations[el] = values

@@ -29,6 +29,7 @@ const FILES = {
   collectionIcons: join(GAME, 'data/collection_icons.json'),
   config: join(GAME, 'engine/config.ts'),
   animations: join(GAME, 'data/animations.json'),
+  termIcons: join(GAME, 'data/term_icons.json'),
 }
 
 const args = process.argv.slice(2)
@@ -51,6 +52,7 @@ try {
     cards: readJson(FILES.cards), wiki: readJson(FILES.wiki), ai: readJson(FILES.ai), shop: readJson(FILES.shop),
     constants: readJson(FILES.constants), collectionIcons: readJson(FILES.collectionIcons), configText: readFileSync(FILES.config, 'utf8'),
     animations: readJson(FILES.animations),
+    termIcons: readJson(FILES.termIcons),
   }
   const changed = {}
   for (const file of patches) {
@@ -69,6 +71,7 @@ try {
   if (changed.collectionIcons) writeJson(FILES.collectionIcons, files.collectionIcons, 2)
   if (changed.config) writeFileSync(FILES.config, files.configText)
   if (changed.animations) writeJson(FILES.animations, files.animations, indentOf(FILES.animations))
+  if (changed.termIcons) writeJson(FILES.termIcons, files.termIcons, 2)
   if (changed.constants) {
     writeJson(FILES.constants, files.constants, indentOf(FILES.constants))
     // os rótulos das coleções vão para o enums.ts gerado

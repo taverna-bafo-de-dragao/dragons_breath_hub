@@ -251,3 +251,20 @@ describe('textos padrão (Mestre › Descrição)', () => {
     expect(isTextChanged('classEffects', '1')).toBe(false)
   })
 })
+
+describe('ícones dos termos (Mestre › Ícones)', () => {
+  it('trocar o ícone de um elemento mantém a cor dele; voltar ao original desfaz', async () => {
+    const { saveTermIcon, revertTermIcon, isIconChanged } = await import('../../master/store')
+    const { gameIcon, baseGameIcon } = await import('../../icons')
+    const fire = baseGameIcon('Fogo')!
+    saveTermIcon('Fogo', { icon: 'mdi:mdiCrown', path: 'M1 1' })
+    expect(gameIcon('Fogo')).toEqual({ path: 'M1 1', color: fire.color })
+    expect(isIconChanged('Fogo')).toBe(true)
+    saveTermIcon('Defensor', { icon: 'Atacar' })
+    expect(gameIcon('Defensor')!.path).toBe(baseGameIcon('Atacar')!.path)
+    expect(patchMarkdown()).toContain('# Ícones dos termos')
+    revertTermIcon('Fogo'); revertTermIcon('Defensor')
+    expect(gameIcon('Fogo')).toEqual(fire)
+    expect(isIconChanged('Defensor')).toBe(false)
+  })
+})

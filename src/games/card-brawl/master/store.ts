@@ -11,7 +11,8 @@ import { COLLECTION_LABELS } from '../engine/enums'
 import { PERSONALITIES, PROFILES, type OpponentProfile, type Personality, type RawProfile } from '../engine/ai/personality'
 import { CATALOG, type BoosterPack } from '../engine/economy/shop'
 import { CONFIG, CONFIG_DEFAULTS, CONFIG_SPECS, applyConfig, type ConfigKey, type EngineConfig } from '../engine/config'
-import { gameIcon, setIconOverride } from '../icons'
+import { gameIcon, setIconOverride, setTermIcon, type IconChoice } from '../icons'
+import termIconsJson from '../data/term_icons.json'
 import { patchBlock } from '../patch/applyPatch'
 import { BASE_DEFAULTS, setElementDefaults, type ElementDefaults } from '../play/animDefaults'
 import { TEXT_GROUPS, applyText, originalText, type TextGroupId } from './texts'
@@ -52,6 +53,8 @@ export const master = reactive({
   animations: {} as Record<string, ElementDefaults>,
   /** Textos padrão alterados (grupo → chave → texto). */
   texts: {} as Partial<Record<TextGroupId, Record<string, string>>>,
+  /** Ícones de termos trocados (nome do termo → escolha; null = volta ao ícone original do jogo). */
+  icons: {} as Record<string, IconChoice | null>,
 })
 
 /** Cria uma coleção nova; o id vem depois das que já existem. */
@@ -79,6 +82,7 @@ export const changedCount = (): number =>
   + Object.keys(master.config).length
   + Object.keys(master.animations).length
   + Object.values(master.texts).reduce((n, g) => n + Object.keys(g ?? {}).length, 0)
+  + Object.keys(master.icons).length
 
 // --- coleções ----------------------------------------------------------------------------------
 
@@ -226,6 +230,25 @@ export function saveAnimations(element: number, values: ElementDefaults): void {
 export function revertAnimations(element: number): void {
   delete master.animations[String(element)]
   setElementDefaults(element, BASE_DEFAULTS[String(element)])
+}
+
+// --- ícones dos termos (Mestre › Ícones) ----------------------------------------------------------
+
+/** O que o arquivo de ícones já troca (a base do patch). */
+const BASE_TERM_ICONS: Record<string, IconChoice> = clone(termIconsJson as Record<string, IconChoice>)
+export const termIconChoice = (name: string): IconChoice | null =>
+  (name in master.icons ? master.icons[name] : BASE_TERM_ICONS[name] ?? null)
+export const isIconChanged = (name: string): boolean => name in master.icons
+/** Salva o ícone de um termo (null = o original do jogo) e aplica na hora. */
+export function saveTermIcon(name: string, choice: IconChoice | null): void {
+  const base = BASE_TERM_ICONS[name] ?? null
+  if (JSON.stringify(choice) === JSON.stringify(base)) delete master.icons[name]
+  else master.icons[name] = choice ? clone(choice) : null
+  setTermIcon(name, choice)
+}
+export function revertTermIcon(name: string): void {
+  delete master.icons[name]
+  setTermIcon(name, BASE_TERM_ICONS[name] ?? null)
 }
 
 // --- textos padrão (Mestre › Descrição) -----------------------------------------------------------
@@ -473,6 +496,7 @@ export function patchMarkdown(): string {
   const cols = Object.keys(master.collections).map(Number).sort((a, b) => master.collectionsAt[a] - master.collectionsAt[b])
   const cfg = CONFIG_SPECS.filter(sp => sp.key in master.config)
   const anims = Object.keys(master.animations)
+  const iconNames = Object.keys(master.icons)
   const textRows = TEXT_GROUPS.flatMap(g => Object.entries(master.texts[g.id] ?? {}).map(([key, text]) => ({ g, key, text, name: g.items.find(i => i.key === key)?.name ?? key })))
   const stamp = new Date().toISOString().replace('T', ' ').slice(0, 16)
   const lines: string[] = [
@@ -525,6 +549,12 @@ export function patchMarkdown(): string {
     for (const r of textRows) lines.push(`| ${r.g.title} | ${r.name} | ${originalText(r.g.id, r.key).replace(/\|/g, '/')} | ${r.text.replace(/\|/g, '/')} |`)
     lines.push('')
   }
+  if (iconNames.length) {
+    lines.push('# Ícones dos termos', '', 'Em `src/games/card-brawl/data/term_icons.json` (nome do termo → ícone: outro termo do jogo, ou `mdi:` com o desenho). `null` = volta ao ícone original.', '')
+    lines.push('| Termo | Ícone |', '|---|---|')
+    for (const n of iconNames) { const c = master.icons[n]; lines.push(`| ${n} | ${c ? c.icon : '(original)'} |`) }
+    lines.push('')
+  }
   if (anims.length) {
     lines.push('# Animações padrão', '', 'Por elemento, em `src/games/card-brawl/data/animations.json`: a folha (`animation`), a linha de cor (`color`) e o FPS de invocação, efeito, ataque e morte.', '')
     lines.push('```json', JSON.stringify(Object.fromEntries(anims.map(k => [k, master.animations[k]])), null, 2), '```', '')
@@ -544,6 +574,7 @@ export function patchMarkdown(): string {
     config: Object.fromEntries(cfg.map(sp => [sp.key, master.config[sp.key] as number])),
     animations: Object.fromEntries(anims.map(k => [k, master.animations[k]])),
     texts: JSON.parse(JSON.stringify(master.texts)),
+    icons: JSON.parse(JSON.stringify(master.icons)),
   }), '')
   return lines.join('\n')
 }

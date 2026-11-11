@@ -236,3 +236,22 @@ figcaption { font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--i
 .mt-tools .cb-btn { height: 28px; padding: 0 8px; font-size: 12px; }
 .mt-item textarea { width: 100%; min-height: 48px; resize: vertical; background: #0b0d11; color: var(--ink); border: 1px solid var(--line-2); border-radius: 3px; font: 500 14px/1.4 var(--font-ui); padding: 6px 8px; }
 .mt-orig { display: block; margin-top: 4px; font: 500 12px/1.35 var(--font-ui); color: var(--ink-3); }
+
+/* Mestre · Ícones: termos à esquerda, escolha à direita */
+.mi-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: 14px; padding: 14px 16px; overflow: hidden; }
+.mi-terms { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.mi-terms button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid transparent; border-radius: 3px; color: var(--ink-2); font: 600 14px var(--font-ui); text-align: left; cursor: pointer; }
+.mi-terms button:hover { border-color: var(--cb); }
+.mi-terms button.on { border-color: var(--cb); border-left-color: var(--cb); color: var(--ink); }
+.mi-terms button.changed { border-left-color: #f2c230; }
+.mi-ico { width: 36px; height: 36px; flex: none; display: grid; place-items: center; background: #0b0d11; border-radius: 3px; color: var(--ink); }
+.mi-pick { overflow-y: auto; min-height: 0; }
+.mi-now { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.mi-now > div { flex: 1; min-width: 140px; display: flex; flex-direction: column; }
+.mi-now b { font: 22px/1.05 var(--font-display); font-weight: 400; color: var(--ink); }
+.mi-now small { font: 500 12px var(--font-ui); color: var(--ink-3); }
+.mi-big { width: 64px; height: 64px; flex: none; display: grid; place-items: center; background: #0b0d11; border: 1px solid var(--cb); border-radius: 4px; color: var(--ink); }
+.mi-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.mi-tools .cb-btn { height: 30px; padding: 0 8px; font-size: 12px; }
+.mi-grid { max-height: none; }
+.mi-empty { align-self: center; justify-self: center; }

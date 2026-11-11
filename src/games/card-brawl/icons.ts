@@ -34,6 +34,7 @@ import { faDragon } from '@fortawesome/free-solid-svg-icons'
 import { ELEMENT_COLORS } from './data.js'
 import { COLLECTION_LABELS } from './engine/enums'
 import collectionIcons from './data/collection_icons.json'
+import termIcons from './data/term_icons.json'
 
 /** w/h: caixa do desenho quando não é a de 24×24 do MDI (o dragão é do Font Awesome). */
 export interface GameIconDef { path: string; color?: string; w?: number; h?: number }
@@ -130,6 +131,12 @@ export const GAME_ICON_NAMES: string[] = [...Object.keys(ELEMENTS), ...Object.ke
 export function gameIcon(name: string | null | undefined): GameIconDef | null {
   if (!name) return null
   if (OVERRIDES[name]) return OVERRIDES[name]
+  return baseGameIcon(name)
+}
+
+/** O ícone original do termo, sem as trocas do Mestre. */
+export function baseGameIcon(name: string | null | undefined): GameIconDef | null {
+  if (!name) return null
   if (ELEMENTS[name]) return { path: ELEMENTS[name], color: EL[name] }
   const element = ELEMENT_OF_STATUS[name]
   if (element) return { path: ELEMENTS[element], color: EL[element] }
@@ -174,3 +181,21 @@ for (const [id, v] of Object.entries(collectionIcons as Record<string, { icon: s
   const def = v.path ? { path: v.path } : gameIcon(v.icon)
   if (label && def && label !== v.icon) OVERRIDES[label] = def
 }
+
+/** Escolha de ícone de um termo: o ícone de outro termo do jogo, ou um do Material Design (com o desenho). */
+export interface IconChoice { icon: string; path?: string }
+
+/**
+ * Troca o ícone de um termo (Mestre › Ícones). Um termo com cor própria (elemento, condição de
+ * elemento) mantém a cor com o ícone novo. null volta ao original.
+ */
+export function setTermIcon(name: string, choice: IconChoice | null): void {
+  if (!choice) { delete OVERRIDES[name]; return }
+  const color = baseGameIcon(name)?.color
+  const picked = choice.path ? { path: choice.path } : baseGameIcon(choice.icon)
+  if (!picked) return
+  OVERRIDES[name] = color ? { ...picked, color } : picked
+}
+
+// Ícones de termos gravados por um patch do Mestre (data/term_icons.json, por nome do termo).
+for (const [name, v] of Object.entries(termIcons as Record<string, IconChoice>)) setTermIcon(name, v)

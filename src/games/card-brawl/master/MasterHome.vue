@@ -2,7 +2,7 @@
 // Página do Mestre (#/jogos/card-brawl/mestre): escolhe o que editar. Sem link no jogo nem na Wiki.
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { Layers, Swords, FileDown, ChevronRight, Library, SlidersHorizontal, Film, BookText } from 'lucide-vue-next'
+import { Layers, Swords, FileDown, ChevronRight, Library, SlidersHorizontal, Film, BookText, Shapes } from 'lucide-vue-next'
 import { PROFILES } from '../engine/ai/personality'
 import { allIds, changedCount, collectionIds, downloadPatch, master } from './store'
 import { CONFIG_SPECS } from '../engine/config'
@@ -25,6 +25,7 @@ const ITEMS = computed(() => [
   { to: '/jogos/card-brawl/mestre/colecoes', icon: Library, title: 'Coleções', text: `${collectionIds().length} coleções: nome, ícone, descrição e o pacote da loja (preço, nível, cartas).`, changed: collections.value },
   { to: '/jogos/card-brawl/mestre/animacoes', icon: Film, title: 'Animações', text: 'Invocação, efeito, ataque e morte padrão de cada elemento, com folha, cor e ritmo.', changed: Object.keys(master.animations).length },
   { to: '/jogos/card-brawl/mestre/descricao', icon: BookText, title: 'Descrição', text: 'Os textos padrão do jogo: efeitos de classe, condições, ativadores e formas de alvo.', changed: Object.values(master.texts).reduce((n, g) => n + Object.keys(g ?? {}).length, 0) },
+  { to: '/jogos/card-brawl/mestre/icones', icon: Shapes, title: 'Ícones', text: 'O ícone de cada termo: tipos, atributos, tendência, tamanhos, elementos, ativadores, efeitos, condições, alvos e filtros.', changed: Object.keys(master.icons).length },
   { to: '/jogos/card-brawl/mestre/configuracoes', icon: SlidersHorizontal, title: 'Configurações', text: `${CONFIG_SPECS.length} variáveis do motor: regras, IA, economia, animações e intervalos.`, changed: config.value },
 ])
 </script>

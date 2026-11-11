@@ -9,10 +9,7 @@ import { describeDefinition, describeEffect } from '../engine/effects'
 import { CARDS } from '../play/setup'
 import GameIcon from '../GameIcon.vue'
 import Field from './Field.vue'
-import {
-  CREATURE_OPTIONS, EFFECT_FIELD_ICONS, EFFECT_FIELD_OPTIONS, EFFECT_ICON, EFFECT_LABELS, EFFECT_TEMPLATES, OPTIONS,
-  filterValueIcon, filterValueOptions, type FieldSpec,
-} from './schema'
+import { CREATURE_OPTIONS, EFFECT_FIELD_ICONS, EFFECT_FIELD_OPTIONS, EFFECT_ICON, EFFECT_LABELS, EFFECT_TEMPLATES, OPTIONS, filterValueIcon, filterValueOptions, type FieldSpec, FILTER_LABELS } from './schema'
 
 const props = defineProps<{ def: EffectDefinitionData }>()
 const lookup = (id: string) => CARDS.get(id)
@@ -28,7 +25,7 @@ const PATTERN_FIELDS: FieldSpec[] = [
   { key: 'radius', label: 'Raio / alcance', kind: 'number', min: 0 },
   { key: 'max_targets', label: 'Alvos (-1 = todos)', kind: 'number', min: -1 },
   { key: 'can_target_summoner', label: 'Pode atingir o invocador', kind: 'bool' },
-  { key: 'filter', label: 'Filtro', kind: 'select', options: OPTIONS.filter },
+  { key: 'filter', label: 'Filtro', kind: 'select', options: OPTIONS.filter, icon: (v: number) => `Filtro: ${FILTER_LABELS[v]}` },
 ]
 const filterValueSpec = computed<FieldSpec>(() => {
   const f = props.def.pattern?.filter ?? 0
