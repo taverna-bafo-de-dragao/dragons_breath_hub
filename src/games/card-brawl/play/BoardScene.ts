@@ -6,11 +6,12 @@
 // cursor; ela se afasta para mostrar o tabuleiro inteiro quando uma carta está sendo jogada ou um
 // efeito acontece. No toque, o zoom é manual (pinça e arrasto).
 import { CONFIG } from '../engine/config'
-import { AnimatedSprite, Application, Assets, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
+import { AnimatedSprite, Application, Assets, BlurFilter, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
 import { HEIGHT, WIDTH, cellKey } from '../engine/board'
 import { Ev, type MatchEvent } from '../engine/actions'
 import { MatchManager } from '../engine/manager'
 import type { CreatureInstance } from '../engine/creature'
+import { ClassEffect, StatusId } from '../engine/enums'
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController } from './controller'
 import { CARDS } from './setup'
@@ -61,6 +62,19 @@ const ELEMENT_TINT: Record<number, number> = {
 }
 /** Quanto tempo a câmera fica afastada depois de uma carta jogada ou de um efeito. */
 
+/**
+ * Auras dos efeitos de classe (creature_token.gd, AURA_COLORS): um efeito de classe permanente
+ * vira um pulso lento de cor no sprite. Só uma por vez; vale a primeira da lista.
+ */
+const AURA_COLORS: [number, number][] = [
+  [ClassEffect.FURY, 0xff4d4d],
+  [ClassEffect.AMPLIFIER, 0x6699ff],
+  [ClassEffect.FAITH, 0xfff266],
+  [ClassEffect.DASH, 0x66ff80],
+]
+/** Tom do sprite de uma criatura que já fez tudo neste turno (COLOR_SPENT). */
+const SPENT_TINT = [0.55, 0.55, 0.6]
+
 interface Token {
   lunge: { dx: number; dy: number; t: number } | null
   root: Container
@@ -69,6 +83,14 @@ interface Token {
   extent: number
   target: { x: number; y: number }
   owner: number
+  /** Halo atrás do sprite na cor da aura. */
+  glow: Graphics
+  /** Cor da aura do efeito de classe (null = sem aura). */
+  aura: number | null
+  /** Criatura do oponente escondida (Furtividade ou Invisível): não aparece nem tem ficha. */
+  hidden: boolean
+  /** Sem nada para fazer neste turno: o sprite fica acinzentado. */
+  spent: boolean
 }
 
 /** Onde está a criatura com o mouse em cima, em px da tela (para a ficha de atributos). */
@@ -238,7 +260,7 @@ export class BoardScene {
     const occupant = c ? this.ctl.state.board.getOccupant(c) : 0
     const t = occupant ? this.tokenMap.get(occupant) : null
     let tip: HoverTip | null = null
-    if (t && occupant) {
+    if (t && occupant && !t.hidden) {
       const s = this.board.scale.x
       tip = { id: occupant, x: Math.round(this.board.x + t.root.x * s), y: Math.round(this.board.y + t.root.y * s), size: Math.round(WORLD * t.extent * s) }
     }
@@ -368,9 +390,11 @@ export class BoardScene {
     const root = new Container()
     const shadow = new Graphics()
     const body = new Container()
-    root.addChild(shadow, body)
+    const glow = new Graphics()
+    glow.filters = [new BlurFilter({ strength: 14, quality: 3 })]
+    root.addChild(shadow, glow, body)
     this.tokens.addChild(root)
-    const t: Token = { lunge: null, root, shadow, body, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
+    const t: Token = { lunge: null, root, shadow, body, glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
     void this.framesFor(c.card.id).then(frames => {
       if (!frames || root.destroyed) return
       const sprite = frames.length > 1 ? new AnimatedSprite(frames) : new Sprite(frames[0])
@@ -398,8 +422,25 @@ export class BoardScene {
     // a única marca além do sprite: a sombra na cor do dono, para saber de quem é
     t.shadow.clear()
     t.shadow.ellipse(s / 2, s * 0.86, s * 0.34, s * 0.09).fill({ color, alpha: 0.5 })
-    t.root.alpha = c.summonedThisTurn && c.ownerIndex === this.ctl.state.activePlayer ? 0.7 : 1
+    const mine = c.ownerIndex === this.ctl.human
+    // escondida (Furtividade ativa ou Invisível): a do oponente some de vez; a sua fica bem
+    // transparente, com a sombra do dono inteira (como o anel no Godot)
+    const concealed = c.isConcealed() || c.hasStatus(StatusId.INVISIBLE)
+    t.hidden = concealed && !mine
+    t.root.alpha = t.hidden ? 0 : c.summonedThisTurn && c.ownerIndex === this.ctl.state.activePlayer ? 0.7 : 1
+    t.body.alpha = concealed && mine ? CONFIG.anim_hidden_alpha : 1
+    // acinzentada quando não tem mais o que fazer — só no turno do dono (no Godot ficava cinza
+    // também no turno do outro, quando nenhuma criatura dela pode agir mesmo)
+    t.spent = c.ownerIndex === this.ctl.state.activePlayer && !c.canMove() && !c.canAttack()
+    const effects = c.getClassEffects()
+    const aura = AURA_COLORS.find(([e]) => effects.includes(e))?.[1] ?? null
+    if (aura !== t.aura) {
+      t.aura = aura
+      t.glow.clear()
+      if (aura !== null) t.glow.circle(s / 2, s / 2, s * 0.46).fill({ color: aura, alpha: 1 })
+    }
     this.sizeToken(t)
+    this.paintToken(t)
   }
 
   /** Relê o estado do motor: cria, move e remove tokens; repinta realces. */
@@ -690,9 +731,31 @@ export class BoardScene {
 
   private fadeOut(node: Container): void { this.fading.push(node) }
 
+  /** Pulso da aura (0 → pico → 0, senoide) e o tom do sprite: cinza se gasto, puxado para a cor da aura. */
+  private auraClock = 0
+  private paintToken(t: Token): void {
+    const sprite = t.body.children[0] as Sprite | undefined
+    const period = Math.max(100, CONFIG.anim_aura_period)
+    const k = t.aura === null ? 0 : (0.5 - 0.5 * Math.cos((2 * Math.PI * this.auraClock) / period))
+    const base = t.spent ? SPENT_TINT : [1, 1, 1]
+    if (sprite) {
+      if (t.aura === null && !t.spent) sprite.tint = 0xffffff
+      else {
+        const a = t.aura ?? 0xffffff, strength = k * CONFIG.anim_aura_peak
+        const ch = [(a >> 16) & 255, (a >> 8) & 255, a & 255].map(v => v / 255)
+        const rgb = base.map((b, i) => Math.round(255 * b * (1 + (ch[i] - 1) * strength)))
+        sprite.tint = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2]
+      }
+    }
+    t.glow.visible = t.aura !== null
+    if (t.aura !== null) t.glow.alpha = t.body.alpha * k * CONFIG.anim_aura_glow
+  }
+
   private tick(dt: number): void {
     this.stepCamera(dt)
+    this.auraClock += dt
     for (const t of this.tokenMap.values()) {
+      this.paintToken(t)
       t.root.x += (t.target.x - t.root.x) * Math.min(1, dt / Math.max(1, CONFIG.anim_token_move))
       t.root.y += (t.target.y - t.root.y) * Math.min(1, dt / Math.max(1, CONFIG.anim_token_move))
       if (t.lunge) {
