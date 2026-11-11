@@ -190,8 +190,8 @@ const view = computed(() => {
         </div>
       </template>
       <template v-else>
-        <b v-if="view.specialName" class="gc-special-name">{{ view.specialName }}</b>
         <p v-if="view.description" class="gc-text">{{ view.description }}</p>
+        <b v-if="view.specialName" class="gc-special-name">{{ view.specialName }}</b>
         <Tip v-for="(p, i) in view.parts" :key="i" :tip="p.tip" class="gc-line">
           <GameIcon :name="p.icon" :size="18" /><span><b>{{ p.tip.title }}</b> {{ p.text }}</span>
         </Tip>
