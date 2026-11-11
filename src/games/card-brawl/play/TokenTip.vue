@@ -27,7 +27,7 @@ const info = computed(() => {
       <span title="Nível"><small>NV</small>{{ info.lvl }}</span>
       <span class="atk" title="Ataque"><small>ATK</small>{{ info.atk }}</span>
       <span class="def" :class="{ hurt: info.hurt }" title="Defesa (vida)"><small>DEF</small>{{ info.def }}<i v-if="info.hurt">/{{ info.maxDef }}</i></span>
-      <span class="vel" title="Velocidade (casas por turno)"><small>VEL</small>{{ info.vel }}</span>
+      <span title="Velocidade (casas por turno)"><small>VEL</small>{{ info.vel }}</span>
     </span>
   </div>
 </template>

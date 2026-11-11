@@ -159,6 +159,7 @@ const view = computed(() => {
       <Tip v-if="view.vel" :tip="view.vel.tip" class="gc-stat gc-vel" :class="view.vel.mood">
         <b>{{ view.vel.value }}</b><GameIcon :name="view.vel.icon" :size="big ? 20 : 15" />
       </Tip>
+      <span v-else class="gc-vel"></span>
     </header>
 
     <div class="gc-art" :class="{ 'has-splash': splash }" :style="splash ? { backgroundImage: `url(&quot;${img(look.splash)}&quot;)` } : undefined">
@@ -206,7 +207,7 @@ const view = computed(() => {
     </div>
 
     <footer class="gc-foot">
-      <Tip v-if="view.atk" :tip="view.atk.tip" class="gc-stat gc-atk" :class="view.atk.mood"><GameIcon :name="view.atk.icon" :size="big ? 20 : 15" /><b>{{ view.atk.value }}</b></Tip>
+      <Tip v-if="view.atk" :tip="view.atk.tip" class="gc-stat" :class="view.atk.mood"><GameIcon :name="view.atk.icon" :size="big ? 20 : 15" /><b>{{ view.atk.value }}</b></Tip>
       <span v-else></span>
       <Tip v-if="view.elementTip" :tip="view.elementTip" class="gc-element"><GameIcon :name="view.element" :size="big ? 22 : 16" /></Tip>
       <span v-else></span>

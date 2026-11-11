@@ -56,7 +56,7 @@ const RED_ROW = 7
 /** Tom de cada elemento para os realces de área (GameEnums.ELEMENT_TINTS). */
 const ELEMENT_TINT: Record<number, number> = {
   0: 0xd9d9e0, 1: 0xff7326, 2: 0x4099ff, 3: 0x8cbf4d, 4: 0xccf2ff, 5: 0x99e6ff, 6: 0xffe64d,
-  7: 0xfff7b3, 8: 0x734da6, 9: 0xcc66ff, 10: 0xff66bf, 11: 0xbfd933, 12: 0x7acc4d,
+  7: 0xfff7b3, 8: 0x734da6, 9: 0xcc66ff, 10: 0xff66bf, 11: 0xbfd933, 12: 0x66cc59,
 }
 /** Quanto tempo a câmera fica afastada depois de uma carta jogada ou de um efeito. */
 const WIDE_AFTER_EVENT = 1600

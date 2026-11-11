@@ -30,9 +30,9 @@ export const OTHER_KINDS = [
 export const slug = s => s.toLowerCase().replace(/\s+/g, '-')
 
 export const RARITY_COLORS = { Comum: '#9aa3ad', Incomum: '#5fcf5a', Rara: '#4ea3ff', 'Muito Rara': '#b57bff', 'Lendária': '#ff9d2e' }
+// As cores dos elementos são as do Godot (GameEnums.ELEMENT_TINTS, cada canal × 255).
 export const ELEMENT_COLORS = {
-  Neutro: '#a7a29a', Fogo: '#ff6a3d', 'Água': '#3ea2ff', Terra: '#b7884b', Ar: '#9fe3e0', Gelo: '#9ad8ff', Eletricidade: '#ffd84a',
-  Luz: '#ffeaa0', Trevas: '#8b6bd6', Arcano: '#d36bff', 'Psíquico': '#ff7ec8', 'Ácido': '#a8e04a', Veneno: '#5fc46a'
+  Neutro: '#d9d9e0', Fogo: '#ff7326', 'Água': '#4099ff', Terra: '#8cbf4d', Ar: '#ccf2ff', Gelo: '#99e6ff', Eletricidade: '#ffe64d', Luz: '#fff7b3', Trevas: '#734da6', Arcano: '#cc66ff', 'Psíquico': '#ff66bf', 'Ácido': '#bfd933', Veneno: '#66cc59'
 }
 
 export const wiki = reactive({ loaded: false, error: null, cards: [], byId: {}, glossary: null })
