@@ -83,6 +83,8 @@
 
 /* carta */
 .gc { position: relative; width: 136px; display: flex; flex-direction: column; background: var(--panel); border: 2px solid var(--el); /* contorno na cor do elemento */ border-radius: 6px; overflow: hidden; text-align: left; color: var(--ink-2); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
+/* todas as cartas (fora o inspetor) com o mesmo tamanho, qualquer que seja o nome ou a descrição */
+.gc-hand { width: 136px; min-width: 136px; height: 216px; min-height: 216px; }
 .gc.playable { box-shadow: 0 0 0 2px var(--cb), 0 0 16px rgba(139, 224, 78, .35); }
 .gc.selected { box-shadow: 0 0 0 2px #fff, 0 0 20px rgba(255, 255, 255, .35); }
 .gc-tip { display: inline-flex; align-items: center; cursor: help; }
@@ -124,7 +126,7 @@
 .gc-big .gc-kind { font-size: 11px; }
 .gc-big .gc-stat b { font-size: 24px; }
 .gc-big .gc-art { height: 150px; }
-.gc-big .gc-desc { overflow: visible; gap: 6px; padding: 4px 10px 8px; }
+.gc-big .gc-desc { overflow: visible; gap: 6px; padding: 4px 10px 8px; align-items: initial; }
 .gc-big .gc-traits { gap: 12px; margin-top: 2px; }
 .gc-big .gc-foot { padding: 6px 10px 8px; }
 
