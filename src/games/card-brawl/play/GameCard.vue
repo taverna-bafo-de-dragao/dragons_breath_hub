@@ -16,6 +16,7 @@ import { attackRange, classEffectDescription, classEffectLabel } from '../engine
 import { statusDescription, statusLabel } from '../engine/statuses'
 import { describeDefinition, describeEffect } from '../engine/effects'
 import type { CreatureInstance } from '../engine/creature'
+import type { CardData } from '../engine/types'
 import { RARITY_COLORS, ELEMENT_COLORS, img, wiki } from '../data.js'
 import { entryIconName } from '../icons'
 import SpriteAnim from '../SpriteAnim.vue'
@@ -34,10 +35,14 @@ const props = withDefaults(defineProps<{
   creature?: CreatureInstance | null
   /** Muda a cada ação da partida (a criatura não é reativa). */
   version?: number
-}>(), { playable: false, selected: false, size: 'hand', creature: null, version: 0 })
+  /** Dados da carta no lugar dos do registro (prévia do editor do Mestre). */
+  cardData?: CardData | null
+  /** Aparência (sprite, linhas de efeito) no lugar da da Wiki. */
+  lookData?: Record<string, any> | null
+}>(), { playable: false, selected: false, size: 'hand', creature: null, version: 0, cardData: null, lookData: null })
 
-const card = computed(() => CARDS.get(props.id))
-const look = computed(() => (wiki.byId as Record<string, any>)[props.id] ?? null)
+const card = computed(() => props.cardData ?? CARDS.get(props.id))
+const look = computed(() => props.lookData ?? (wiki.byId as Record<string, any>)[props.id] ?? null)
 const splash = computed(() => settings.cardArt !== 'sprite' && !!look.value?.splash)
 const lookup = (id: string) => CARDS.get(id)
 const big = computed(() => props.size === 'big')

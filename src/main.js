@@ -8,6 +8,8 @@ import SheetHost from './components/SheetHost.vue'
 import BuilderHost from './components/BuilderHost.vue'
 import WikiHost from './games/WikiHost.vue'
 const GameHost = () => import('./games/card-brawl/play/GameHost.vue')
+// Página do Mestre: editor de cartas. Sem link no jogo nem na Wiki; só pelo endereço.
+const MasterEditor = () => import('./games/card-brawl/master/MasterEditor.vue')
 import './styles/main.css'
 import './styles/sheet.css'
 import './styles/wizard.css'
@@ -22,6 +24,7 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'hub', component: HubView },
     { path: '/jogos/card-brawl/jogar/:screen?', name: 'jogar', component: GameHost },
+    { path: '/jogos/card-brawl/mestre', name: 'mestre', component: MasterEditor },
     { path: '/jogos/:g/wiki/:sec?/:id?', name: 'jogo', component: WikiHost },
     { path: '/jogos/:g', redirect: to => `/jogos/${to.params.g}/wiki` },
     { path: '/:u', name: 'home', component: UniverseHome },
@@ -39,7 +42,7 @@ const router = createRouter({
 
 // Ativa o universo da rota. Links antigos, sem universo (#/regras/...), seguem para a Vanguarda.
 router.beforeEach(to => {
-  if (to.name === 'hub' || to.name === 'jogo' || to.name === 'jogar') { active.id = null; return true }
+  if (to.name === 'hub' || to.name === 'jogo' || to.name === 'jogar' || to.name === 'mestre') { active.id = null; return true }
   const u = to.params.u
   if (getUniverse(u)) { active.id = u; return true }
   const legacy = getUniverse('vanguarda')

@@ -1,0 +1,62 @@
+/* ---------- Card Brawl Tactics: página do Mestre (editor de cartas) ---------- */
+.mst { --cb: #8be04e; --cb-ink: #0b1206; --foe: #ff5a4f; display: grid; grid-template-columns: 320px minmax(0, 1fr); height: calc(100vh - var(--topbar)); height: calc(100dvh - var(--topbar)); background: var(--bg); overflow: hidden; }
+.mst-list { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-right: 1px solid var(--line); min-height: 0; }
+.mst-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mst-head h1 { font: 26px/1 var(--font-display); letter-spacing: 1px; margin: 0; color: var(--ink); }
+.mst-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.mst-filters select { height: 28px; background: var(--panel); color: var(--ink); border: 1px solid var(--line-2); border-radius: 3px; font: 500 12px var(--font-ui); min-width: 0; }
+.mst-count { font: 600 12px var(--font-ui); color: var(--ink-3); }
+.mst-items { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; min-height: 0; }
+.mst-items button { width: 100%; display: flex; flex-direction: column; text-align: left; padding: 5px 8px; background: none; border: 0; border-left: 3px solid transparent; color: var(--ink-2); cursor: pointer; font: inherit; }
+.mst-items button:hover { background: var(--panel); }
+.mst-items button.on { background: var(--panel); border-left-color: var(--cb); color: var(--ink); }
+.mst-items button.changed b::after { content: ' •'; color: #f2c230; }
+.mst-items b { font: 600 14px var(--font-ui); }
+.mst-items small { font: 500 11px var(--font-ui); color: var(--ink-3); }
+.mst-edit { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.mst-empty { display: grid; place-items: center; }
+.mst-bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.mst-bar > div { flex: 1; min-width: 0; }
+.mst-bar h2 { font: 30px/1 var(--font-display); letter-spacing: 1px; margin: 0; color: var(--ink); }
+.mst-bar small { font: 500 12px var(--font-ui); color: var(--ink-3); }
+.mst-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; padding: 14px 16px; overflow: hidden; }
+.mst-form, .mst-side { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding-bottom: 30px; }
+.mst-box { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; }
+.mst-box h3 { display: flex; align-items: center; gap: 10px; font: 20px/1 var(--font-display); letter-spacing: .8px; margin: 0 0 10px; color: var(--ink); }
+.mst-box h3 small { font: 500 12px var(--font-ui); color: var(--ink-3); letter-spacing: 0; }
+.mst-box h4 { font: 700 11px var(--font-ui); letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-3); margin: 12px 0 6px; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 12px; }
+.mf { display: flex; flex-direction: column; gap: 3px; font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--ink-3); text-transform: uppercase; }
+.mf-label small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.mf input[type="text"], .mf input[type="number"], .mf select, .mf textarea { height: 30px; background: #0b0d11; color: var(--ink); border: 1px solid var(--line-2); border-radius: 3px; font: 500 13px var(--font-ui); padding: 0 6px; text-transform: none; letter-spacing: 0; min-width: 0; }
+.mf textarea { height: auto; padding: 6px; resize: vertical; }
+.mf-textarea { grid-column: 1 / -1; }
+.mf-bool { flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 8px; }
+.mf input[type="checkbox"] { accent-color: var(--cb); width: 16px; height: 16px; }
+.mchips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.mchips span { font: 600 12px var(--font-ui); color: var(--ink-3); }
+.mchips button { height: 28px; padding: 0 10px; background: #0b0d11; border: 1px solid var(--line-2); border-radius: 3px; color: var(--ink-2); font: 600 13px var(--font-ui); cursor: pointer; }
+.mchips.small button { height: 24px; padding: 0 7px; font-size: 12px; }
+.mchips button.on { border-color: var(--cb); color: var(--cb); background: color-mix(in srgb, var(--cb) 10%, #0b0d11); }
+.me-summary { font: 600 14px var(--font-ui); color: #f2c230; margin: 0 0 8px; }
+.me-fx { border: 1px solid var(--line-2); border-radius: 4px; padding: 8px; margin-bottom: 8px; background: #0f1218; }
+.me-fx header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.me-fx header b { font: 700 14px var(--font-ui); color: var(--ink); }
+.me-fx header small { flex: 1; font: 500 12px var(--font-ui); color: var(--ink-3); }
+.me-tools { display: flex; gap: 4px; }
+.me-tools button { width: 26px; height: 26px; display: grid; place-items: center; background: none; border: 1px solid var(--line-2); border-radius: 3px; color: var(--ink-2); cursor: pointer; }
+.me-tools button:hover { color: var(--cb); border-color: var(--cb); }
+.me-add { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font: 600 12px var(--font-ui); color: var(--ink-3); }
+.me-add button { height: 24px; padding: 0 8px; background: #0b0d11; border: 1px dashed var(--line-2); border-radius: 3px; color: var(--ink-2); font: 600 12px var(--font-ui); cursor: pointer; }
+.me-add button:hover { border-color: var(--cb); color: var(--cb); }
+.mst-anim { margin-top: 10px; }
+.mst-issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font: 500 13px/1.35 var(--font-ui); }
+.mst-issues li { display: flex; gap: 6px; align-items: flex-start; }
+.mst-issues .erro { color: #ff8a7e; }
+.mst-issues .aviso { color: #f2c230; }
+.mst-cost { width: 100%; border-collapse: collapse; font: 500 12px var(--font-ui); }
+.mst-cost th, .mst-cost td { background: transparent !important; color: var(--ink-2); padding: 2px 4px; border: 0; text-transform: none; font: 500 12px var(--font-ui); }
+.mst-cost td { text-align: right; color: var(--ink); }
+.mst-diff { list-style: none; margin: 0; padding: 0; font: 500 12px/1.4 var(--font-ui); color: var(--ink-2); max-height: 240px; overflow-y: auto; word-break: break-word; }
+.mst-diff code { color: #f2c230; }
+.mst-side .gc { margin: 0 auto; }
