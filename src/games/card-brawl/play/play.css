@@ -103,7 +103,7 @@
 .gc-art > img { width: 56px; height: 56px; object-fit: contain; }
 .gc-rarity { align-self: center; margin: -7px 0 0; color: var(--rar); filter: drop-shadow(0 0 3px var(--rar)) drop-shadow(0 0 6px var(--rar)); position: relative; z-index: 1; }
 /* descrição: ícones do efeito especial e dos efeitos de classe; tendência, tipo e tamanho embaixo */
-.gc-desc { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; padding: 2px 6px 4px; overflow: hidden; }
+.gc-desc { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-around; gap: 2px; padding: 2px 6px 4px; overflow: hidden; }
 .gc-icons { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; color: var(--ink-2); }
 .gc-icons.gc-cond { color: #f2c230; }
 .gc-traits { display: flex; justify-content: center; gap: 8px; color: var(--ink-3); }
