@@ -275,7 +275,7 @@ export class BoardScene {
       if (this.pointers.size === 0) {
         if (this.gesture && !this.gesture.moved) {
           const c = this.cellAt(p.x, p.y)
-          if (c) this.ctl.clickCell(c)
+          if (c && !this.running) this.ctl.clickCell(c)
         }
         this.gesture = null
       }
@@ -395,8 +395,12 @@ export class BoardScene {
   /** Relê o estado do motor: cria, move e remove tokens; repinta realces. */
   sync(instant = false): void {
     if (!this.ready) return
+    // os eventos novos entram na fila antes: eles dizem que tokens ainda não podem aparecer
+    // (invocação) e quais não podem sumir (morte) até a animação deles
+    this.enqueue(this.ctl.pendingFx.splice(0))
     const alive = new Set<number>()
     for (const c of this.ctl.state.getCreatures()) {
+      if (this.pendingReveal.has(c.instanceId)) continue
       alive.add(c.instanceId)
       let t = this.tokenMap.get(c.instanceId)
       if (!t || t.extent !== c.getExtent()) {
@@ -411,7 +415,7 @@ export class BoardScene {
       this.drawToken(t, c)
     }
     for (const [id, t] of this.tokenMap) {
-      if (alive.has(id)) continue
+      if (alive.has(id) || this.pendingDeath.has(id)) continue
       // guarda onde estava: o número do golpe que a matou ainda precisa aparecer ali
       this.lastSeen.set(id, { x: t.target.x, y: t.target.y, extent: t.extent })
       this.tokenMap.delete(id)
@@ -419,7 +423,6 @@ export class BoardScene {
     }
     this.drawMarks()
     this.drawHover()
-    this.playFx(this.ctl.pendingFx.splice(0))
   }
 
   // --- efeitos visuais ------------------------------------------------------------------------
@@ -429,29 +432,103 @@ export class BoardScene {
   private flashes: { node: Graphics; life: number; total: number }[] = []
   private lastSeen = new Map<number, { x: number; y: number; extent: number }>()
 
-  private playFx(events: MatchEvent[]): void {
+  // --- fila de animações ---------------------------------------------------------------------
+  // Uma coisa de cada vez, na ordem dos eventos: a invocação espera a Splash Art; o token só
+  // aparece durante a animação de invocação e só some depois da animação de morte; o efeito
+  // seguinte só começa quando o anterior acaba. A partida espera a fila esvaziar (whenIdle).
+
+  private queue: MatchEvent[] = []
+  private running = false
+  private idleWaiters: (() => void)[] = []
+  /** Criaturas já no motor cujo token espera a animação de invocação. */
+  private pendingReveal = new Set<number>()
+  /** Criaturas mortas no motor cujo token espera a animação de morte. */
+  private pendingDeath = new Set<number>()
+
+  get animating(): boolean { return this.running }
+
+  /** Resolve quando não há animação na fila. */
+  whenIdle(): Promise<void> {
+    return this.running ? new Promise(r => this.idleWaiters.push(r)) : Promise.resolve()
+  }
+
+  private enqueue(events: MatchEvent[]): void {
+    if (!events.length) return
     for (const e of events) {
-      const d = e.data
-      switch (e.type) {
-        case Ev.CREATURE_DAMAGED: if (d.amount > 0) this.floatAtCreature(d.creature_id, `−${d.amount}`, 0xff6b5e); break
-        case Ev.CREATURE_HEALED: this.floatAtCreature(d.creature_id, `+${d.amount}`, 0x8be04e); break
-        case Ev.STATUS_APPLIED: if (d.status) this.floatAtCreature(d.creature_id, d.label, 0xf2c230, 22); break
-        case Ev.CARD_PLAYED: this.showWide(); break
-        case Ev.CREATURE_SUMMONED: this.showWide(); this.sheetAtCreature('summon', d.creature_id, this.rowFor(d.card_id)); break
-        case Ev.CREATURE_ATTACKED: {
-          const attacker = this.ctl.state.getCreature(d.attacker_id)
-          this.lungeAt(d.attacker_id, this.where(d.defender_id))
-          const el = attacker ? attacker.getAttackElement() : (CARDS.get(d.attacker_card_id) as any)?.element ?? 0
-          this.sheetAtCreature('attack', d.defender_id, el ? ELEMENT_ROW[el] ?? RED_ROW : RED_ROW)
-          break
-        }
-        case Ev.SUMMONER_DAMAGED: this.hitSummoner(d.player, d.attacker_id); break
-        case Ev.CREATURE_DIED: this.sheetAtCreature('death', d.creature_id, this.rowFor(d.card_id)); break
-        case Ev.EFFECT_RESOLVED:
-          this.showWide()
-          if (Array.isArray(d.cells) && d.cells.length) this.flashCells(d.cells, ELEMENT_TINT[(CARDS.get(d.card_id) as any)?.element ?? 0] ?? 0xffffff)
-          break
+      if (e.type === Ev.CREATURE_SUMMONED) this.pendingReveal.add(e.data.creature_id)
+      if (e.type === Ev.CREATURE_DIED && this.tokenMap.has(e.data.creature_id)) this.pendingDeath.add(e.data.creature_id)
+    }
+    this.queue.push(...events)
+    if (!this.running) void this.runQueue()
+  }
+
+  private async runQueue(): Promise<void> {
+    this.running = true
+    this.ctl.ui.animating = true
+    try {
+      while (this.queue.length && this.ready) await this.play(this.queue.shift()!)
+    } finally {
+      this.running = false
+      this.ctl.ui.animating = false
+      // nada fica preso se a cena acabou no meio
+      this.pendingReveal.clear()
+      if (this.ready) this.sync()
+      for (const w of this.idleWaiters.splice(0)) w()
+    }
+  }
+
+  private wait(ms: number): Promise<void> { return new Promise(r => setTimeout(r, ms)) }
+
+  /** Espera a Splash Art desta carta sair da tela (quando ela tem uma). */
+  private async afterEntrance(cardId: string): Promise<void> {
+    while (this.ready && this.ctl.ui.entrance?.cardId === cardId) await this.wait(60)
+  }
+
+  private async play(e: MatchEvent): Promise<void> {
+    const d = e.data
+    switch (e.type) {
+      case Ev.CREATURE_DAMAGED: if (d.amount > 0) this.floatAtCreature(d.creature_id, `−${d.amount}`, 0xff6b5e); return
+      case Ev.CREATURE_HEALED: this.floatAtCreature(d.creature_id, `+${d.amount}`, 0x8be04e); return
+      case Ev.STATUS_APPLIED: if (d.status) this.floatAtCreature(d.creature_id, d.label, 0xf2c230, 22); return
+      case Ev.CARD_PLAYED:
+        this.showWide()
+        await this.afterEntrance(d.card_id)
+        return
+      case Ev.CREATURE_SUMMONED: {
+        this.showWide()
+        await this.afterEntrance(d.card_id)
+        const cell = Array.isArray(d.cell) ? { x: d.cell[0] * WORLD, y: d.cell[1] * WORLD } : null
+        const at = cell ? { ...cell, extent: Number(d.extent) || 1 } : this.where(d.creature_id)
+        // o token surge no meio da animação de invocação, nunca antes dela
+        const reveal = () => { this.pendingReveal.delete(d.creature_id); this.sync(true) }
+        if (at) await this.playSheet('summon', this.rowFor(d.card_id), at, 1.5, 0.5, reveal)
+        reveal()
+        return
       }
+      case Ev.CREATURE_ATTACKED: {
+        const attacker = this.ctl.state.getCreature(d.attacker_id)
+        this.lungeAt(d.attacker_id, this.where(d.defender_id))
+        const el = attacker ? attacker.getAttackElement() : (CARDS.get(d.attacker_card_id) as any)?.element ?? 0
+        const at = this.where(d.defender_id)
+        await Promise.all([this.wait(280), at ? this.playSheet('attack', el ? ELEMENT_ROW[el] ?? RED_ROW : RED_ROW, at) : Promise.resolve()])
+        return
+      }
+      case Ev.SUMMONER_DAMAGED: await this.hitSummoner(d.player, d.attacker_id); return
+      case Ev.CREATURE_DIED: {
+        // o token fica até a animação de morte acabar, e só então some
+        const at = this.where(d.creature_id)
+        if (at) await this.playSheet('death', this.rowFor(d.card_id), at)
+        this.pendingDeath.delete(d.creature_id)
+        this.sync()
+        return
+      }
+      case Ev.EFFECT_RESOLVED:
+        this.showWide()
+        if (Array.isArray(d.cells) && d.cells.length) {
+          this.flashCells(d.cells, ELEMENT_TINT[(CARDS.get(d.card_id) as any)?.element ?? 0] ?? 0xffffff)
+          await this.wait(450)
+        }
+        return
     }
   }
 
@@ -480,9 +557,9 @@ export class BoardScene {
   }
 
   /** Toca uma folha de efeito centrada numa área do tabuleiro (em unidades de mundo). */
-  private playSheet(name: SheetName, row: number, at: { x: number; y: number; extent: number }, scale = 1.5): void {
+  private playSheet(name: SheetName, row: number, at: { x: number; y: number; extent: number }, scale = 1.5, midAt = -1, onMid?: () => void): Promise<void> {
     const frames = this.sheets.get(name)?.[Math.max(0, Math.min(FX_ROWS - 1, row))]
-    if (!frames?.length) return
+    if (!frames?.length) return Promise.resolve()
     const anim = new AnimatedSprite(frames)
     anim.loop = false
     anim.animationSpeed = 15 / 60
@@ -491,14 +568,26 @@ export class BoardScene {
     anim.scale.set((size * scale) / FX_FRAME)
     anim.x = at.x + size / 2
     anim.y = at.y + size / 2
-    anim.onComplete = () => anim.destroy()
     this.fx.addChild(anim)
-    anim.play()
-  }
-
-  private sheetAtCreature(name: SheetName, id: number, row: number): void {
-    const at = this.where(id)
-    if (at) this.playSheet(name, row, at)
+    return new Promise(resolve => {
+      const mid = midAt >= 0 ? Math.floor(frames.length * midAt) : -1
+      let midDone = false, done = false
+      const fireMid = () => { if (!midDone && onMid) { midDone = true; onMid() } }
+      const finish = () => {
+        if (done) return
+        done = true
+        fireMid()
+        if (!anim.destroyed) anim.destroy()
+        resolve()
+      }
+      if (onMid) anim.onFrameChange = f => { if (f >= mid) fireMid() }
+      anim.onComplete = finish
+      // reserva pelo relógio: sem quadros (aba em segundo plano), a fila não pode travar
+      const ms = (frames.length / 15) * 1000
+      if (onMid) setTimeout(fireMid, ms * Math.max(0, midAt) + 150)
+      setTimeout(finish, ms + 300)
+      anim.play()
+    })
   }
 
   private lungeAt(attackerId: number, target: { x: number; y: number; extent: number } | null): void {
@@ -512,7 +601,7 @@ export class BoardScene {
   }
 
   /** O invocador não tem token: a fileira dele pisca e o golpe aparece na frente do atacante. */
-  private hitSummoner(player: number, attackerId?: number): void {
+  private async hitSummoner(player: number, attackerId?: number): Promise<void> {
     const row = MatchManager.summonerRow(player)
     const s = WORLD
     const g = new Graphics()
@@ -523,8 +612,8 @@ export class BoardScene {
     if (attacker) {
       const c = this.ctl.state.getCreature(attackerId!)
       this.lungeAt(attackerId!, { x: attacker.target.x, y: row * s, extent: 1 })
-      this.playSheet('attack', c ? ELEMENT_ROW[c.getAttackElement()] ?? RED_ROW : RED_ROW, { x: attacker.target.x + ((attacker.extent - 1) * s) / 2, y: row * s, extent: 1 })
-    }
+      await this.playSheet('attack', c ? ELEMENT_ROW[c.getAttackElement()] ?? RED_ROW : RED_ROW, { x: attacker.target.x + ((attacker.extent - 1) * s) / 2, y: row * s, extent: 1 })
+    } else await this.wait(400)
   }
 
   private flashCells(cells: number[][], color: number): void {

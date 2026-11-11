@@ -36,6 +36,8 @@ const spriteFor = (cardId: string): SpriteInfo | null => {
 onMounted(async () => {
   scene = new BoardScene(host.value!, ctl, spriteFor)
   await scene.init()
+  ctl.animationIdle = () => scene?.whenIdle() ?? Promise.resolve()
+  if (import.meta.env.DEV) (window as any).__scene = scene
   window.addEventListener('keydown', onKey)
   document.addEventListener('fullscreenchange', onFullscreen)
   playMusic('match')
@@ -44,6 +46,7 @@ onBeforeUnmount(() => {
   playMusic('menu')
   window.removeEventListener('keydown', onKey)
   document.removeEventListener('fullscreenchange', onFullscreen)
+  ctl.animationIdle = null
   scene?.destroy()
 })
 watch(() => [ctl.version.value, ctl.ui.mode, ctl.ui.creatureId, ctl.ui.handIndex], () => scene?.sync())
@@ -203,7 +206,7 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
     <!-- mão (centro, embaixo) -->
     <div class="hud-actions">
       <div class="cbm-actions">
-        <button class="cb-btn primary" :disabled="!myTurn || mustDraw" @click="ctl.endTurn()"><SkipForward :size="16" /> Passar a vez <kbd>Espaço</kbd></button>
+        <button class="cb-btn primary" :disabled="!myTurn || mustDraw || ctl.ui.animating" @click="ctl.endTurn()"><SkipForward :size="16" /> Passar a vez <kbd>Espaço</kbd></button>
         <template v-if="selected && myTurn">
           <button v-if="playLabel" class="cb-btn" @click="ctl.playSelected()"><Play :size="16" /> {{ playLabel }}</button>
           <button v-if="canRitual" class="cb-btn" title="Paga o Nível com vida em vez de EXP" :class="{ on: ctl.ui.payWithHp }" @click="ctl.ui.payWithHp = !ctl.ui.payWithHp"><Droplet :size="16" /> {{ ctl.ui.payWithHp ? 'Pagando com vida' : 'Pagar com vida (Ritual)' }}</button>

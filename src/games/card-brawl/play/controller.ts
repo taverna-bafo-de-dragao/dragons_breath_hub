@@ -87,6 +87,8 @@ export class MatchController {
     /** Ritual: a próxima invocação paga o Nível com vida. */
     payWithHp: false,
     busy: false,
+    /** O tabuleiro está tocando animações: ações esperam a fila esvaziar. */
+    animating: false,
     /** Carta em destaque na tela (Splash Art), por um instante. */
     entrance: null as { cardId: string; splash: string; key: number } | null,
     /** Criatura sob o cursor, em px da tela (a ficha de atributos aparece ali). */
@@ -113,6 +115,10 @@ export class MatchController {
     this.absorb(r.events)
     this.afterAction()
   }
+
+  /** O tabuleiro avisa quando a fila de animações esvazia (MatchView liga isto à cena). */
+  animationIdle: (() => Promise<void>) | null = null
+  private waitAnimations(): Promise<void> { return this.animationIdle?.() ?? Promise.resolve() }
 
   /** Recompensas já gravadas no progresso (uma vez, quando a partida acaba). */
   rewards: MatchRewards | null = null
@@ -215,6 +221,9 @@ export class MatchController {
     const i = this.opponent
     if (this.state.activePlayer !== i || this.state.isOver() || this.disposed) return
     this.ui.busy = true
+    // nada começa antes de a animação anterior acabar
+    await this.waitAnimations()
+    if (this.disposed) return
     let action = await this.opponentAI.think(this.state)
     if (this.disposed) return
     if (!action) action = this.opponentAI.fallback(this.state)
@@ -232,8 +241,8 @@ export class MatchController {
     this.submit(local ?? Action.endTurn(i))
   }
 
-  draw(): void { if (this.isMyTurn()) this.submit(Action.draw(this.human)) }
-  endTurn(): void { if (this.isMyTurn()) { this.clearSelection(); this.submit(Action.endTurn(this.human)) } }
+  draw(): void { if (this.isMyTurn() && !this.ui.animating) this.submit(Action.draw(this.human)) }
+  endTurn(): void { if (this.isMyTurn() && !this.ui.animating) { this.clearSelection(); this.submit(Action.endTurn(this.human)) } }
 
   toast(text: string): void {
     this.ui.toast = text
