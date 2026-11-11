@@ -209,6 +209,12 @@ export class TriggerBus {
     const facing = opts.aim_direction as number[] | undefined
     if (Array.isArray(facing) && facing.length === 2) ctx.aimDirection = { x: Number(facing[0]), y: Number(facing[1]) }
     ctx.originExtent = source ? source.getExtent() : 1
+    // um golpe sobe um nível: se o efeito aplica uma condição do elemento, o dano dele não sobe outro
+    for (const fx of def.effects) {
+      if (fx?.$class !== 'ApplyStatusEffect' || fx.remove_instead) continue
+      const el = this.manager.comboElementOf(Number(fx.status_id))
+      if (el !== null) ctx.comboElements.add(el)
+    }
     if (source) {
       // a mira de uma criatura não passa do alcance do efeito (casas a partir do corpo dela)
       ctx.aimCell = clampAim(def.pattern, ctx.originCell, ctx.aimCell, ctx.originExtent)

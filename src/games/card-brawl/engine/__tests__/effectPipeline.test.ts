@@ -185,7 +185,8 @@ describe('pipeline de efeitos', () => {
   describe('mira', () => {
     const crier = (shape: number, radius = 3): CreatureCardData => copyCard(legacyCard('goblin_fighter'), {
       id: 'test_crier',
-      special_effect: definition(pattern(shape, { radius, side: TargetSide.ENEMY, max_targets: -1 }), [fx('DamageEffect', { amount: 1 })], TriggerType.BATTLECRY),
+      // dano sem elemento: o teste é sobre a mira, não sobre o combo elemental (que empurra/puxa)
+      special_effect: definition(pattern(shape, { radius, side: TargetSide.ENEMY, max_targets: -1 }), [fx('DamageEffect', { amount: 1, element: 0 })], TriggerType.BATTLECRY),
     })
     const reactor = (trigger: number): CreatureCardData => {
       const c = crier(TargetShape.LINE, 3)

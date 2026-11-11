@@ -14,6 +14,7 @@ export const CONFIG_DEFAULTS = {
   discard_exp_reward: 1,
   deck_size: 20,
   max_class_effects: 3,
+  combo_damage_duration: 1,
   // IA: baralho
   ai_max_copies: 3,
   ai_min_creature_share: 0.5,
@@ -108,6 +109,7 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
       s('discard_exp_reward', 'EXP por descarte', 'ganho ao descartar uma carta', 0, 10),
       s('deck_size', 'Tamanho do baralho', 'cartas por baralho (jogador e IA)', 5, 60),
       s('max_class_effects', 'Efeitos de classe', 'máximo por criatura', 0, 6),
+      s('combo_damage_duration', 'Combo por dano', 'turnos que dura o nível do combo elemental vindo de dano sem condição', 1, 10),
     ],
   },
   {

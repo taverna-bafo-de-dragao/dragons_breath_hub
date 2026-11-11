@@ -48,7 +48,7 @@ export const EFFECTS: Record<string, EffectImpl> = {
       const sourceId = ctx.sourceCard?.id ?? ''
       for (const t of ctx.targets) {
         const total = fx.amount + bonus + Status.incomingMagicBonus(t.statuses)
-        events.push(...ctx.manager.dealMagicDamage(t, total, fx.element, ctx.sourcePlayer, sourceId, ctx.originCell))
+        events.push(...ctx.manager.dealMagicDamage(t, total, fx.element, ctx.sourcePlayer, sourceId, ctx.originCell, !ctx.comboElements.has(fx.element), ctx.sourceCreature?.instanceId ?? 0))
       }
       for (const p of ctx.targetPlayers) events.push(...ctx.manager.damageSummoner(p, fx.amount + bonus))
       return events
@@ -80,10 +80,17 @@ export const EFFECTS: Record<string, EffectImpl> = {
           if (t.removeStatus(fx.status_id)) {
             events.push(event(Ev.STATUS_REMOVED, { creature_id: t.instanceId, status: fx.status_id, label: statusLabel(fx.status_id) }))
             events.push(...ctx.manager.onStatusRemoved(t, fx.status_id))
+            ctx.manager.settleCombo(t, fx.status_id)
           }
           continue
         }
         if (t.isImmuneTo(fx.status_id)) continue
+        // condição de elemento: sobe o combo um nível (com a duração deste efeito), até o teto de 3
+        const comboElement = ctx.manager.comboElementOf(fx.status_id, t)
+        if (comboElement !== null) {
+          events.push(...ctx.manager.advanceElementCombo(t, comboElement, fx.duration, ctx.sourceCreature?.instanceId ?? 0, ctx.sourcePlayer, ctx.originCell))
+          continue
+        }
         const s = new StatusEffect(fx.status_id, fx.duration, fx.stacks, fx.element)
         s.sourceCreatureId = ctx.sourceCreature?.instanceId ?? 0
         s.sourcePlayer = ctx.sourcePlayer

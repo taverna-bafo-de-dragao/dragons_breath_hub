@@ -24,6 +24,8 @@ export class EffectContext {
   targetCells: Cell[] = []
   targetPlayers: number[] = []
   depth = 0
+  /** Elementos cujo combo este efeito já sobe aplicando uma condição (o dano dele não sobe de novo). */
+  comboElements = new Set<number>()
 
   constructor(public manager: MatchManager, public state: MatchState) {}
   opponentIndex(): number { return 1 - this.sourcePlayer }

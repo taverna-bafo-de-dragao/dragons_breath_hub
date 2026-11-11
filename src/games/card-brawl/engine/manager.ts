@@ -203,6 +203,7 @@ export class MatchManager {
       for (const expired of c.tickStatuses()) {
         events.push(event(Ev.STATUS_REMOVED, { creature_id: c.instanceId, status: expired, label: statusLabel(expired), reason: 'expired' }))
         events.push(...this.onStatusRemoved(c, expired))
+        this.settleCombo(c, expired)
       }
       // "Ataques causam dano de X" agora tem duração (RULE_CHANGES #3).
       if (c.attackElement !== NO_OVERRIDE && c.attackElementTurns > 0) {
@@ -782,18 +783,77 @@ export class MatchManager {
     const events: MatchEvent[] = []
     const lent = attacker.attackElement !== NO_OVERRIDE
     if (!attacker.hasClassEffect(ClassEffect.ELEMENTAL_AFFINITY) && !lent) return events
-    const ladder = ELEMENT_STATUS_LADDER[attacker.getAttackElement()] ?? []
-    for (const id of ladder) {
-      if (defender.hasStatus(id) || defender.isImmuneTo(id)) continue
-      const s = new StatusEffect(id)
-      s.sourceCreatureId = attacker.instanceId
-      s.sourcePlayer = attacker.ownerIndex
-      defender.addStatus(s)
-      events.push(event(Ev.STATUS_APPLIED, { creature_id: defender.instanceId, status: id, label: statusLabel(id), duration: s.duration, stacks: s.stacks, source: 'elemental_affinity' }))
-      events.push(...this.applyStatusSideEffects(defender, id, attacker.anchor))
-      break
-    }
+    if (!defender.isAlive()) return events
+    events.push(...this.advanceElementCombo(defender, attacker.getAttackElement(), CONFIG.combo_damage_duration, attacker.instanceId, attacker.ownerIndex, attacker.anchor, 'elemental_affinity'))
     return events
+  }
+
+  // --- combo elemental (RULE_CHANGES #17) ------------------------------------------------------
+  // Cada elemento tem uma escada de 3 condições (Fogo: Incendiar → Queimadura → Combustão). Todo
+  // dano ou condição do elemento sobe um nível, com a duração da sua origem; no teto (3), só renova
+  // o último. Quando um nível acaba antes dos de cima, os de cima descem um degrau.
+
+  /** O elemento cujo combo a condição sobe (a escada onde ela está), ou null. Condição que está em
+   *  duas escadas (Afogar/Maremoto: Água e Arcano) vai para a que a criatura já tem. */
+  comboElementOf(statusId: number, target?: CreatureInstance): number | null {
+    const ladders = Object.entries(ELEMENT_STATUS_LADDER).filter(([, l]) => l.includes(statusId)).map(([e]) => Number(e))
+    if (!ladders.length) return null
+    if (target) for (const e of ladders) if (this.comboLevel(target, e) > 0) return e
+    return ladders[0]
+  }
+
+  /** Quantos níveis do combo do elemento a criatura tem (0 a 3). */
+  comboLevel(c: CreatureInstance, element: number): number {
+    const ladder = ELEMENT_STATUS_LADDER[element] ?? []
+    let level = 0
+    while (level < ladder.length && c.hasStatus(ladder[level])) level++
+    return level
+  }
+
+  /** Sobe o combo do elemento um nível (com `duration` turnos), até o teto da escada. */
+  advanceElementCombo(target: CreatureInstance, element: number, duration: number, sourceCreatureId: number, sourcePlayer: number, origin: Cell, source = 'combo'): MatchEvent[] {
+    const ladder = ELEMENT_STATUS_LADDER[element]
+    if (!ladder || !target.isAlive()) return []
+    const level = this.comboLevel(target, element)
+    if (level >= ladder.length) {
+      // no teto: o último nível só renova a duração (nunca passa de 3)
+      const top = target.getStatus(ladder[ladder.length - 1])
+      if (top && !top.isPermanent()) top.duration = duration < 0 ? -1 : Math.max(top.duration, duration)
+      return []
+    }
+    const id = ladder[level]
+    if (target.isImmuneTo(id)) return []
+    const s = new StatusEffect(id, duration)
+    s.sourceCreatureId = sourceCreatureId
+    s.sourcePlayer = sourcePlayer
+    target.addStatus(s)
+    return [
+      event(Ev.STATUS_APPLIED, { creature_id: target.instanceId, status: id, label: statusLabel(id), duration, stacks: 1, combo_level: level + 1, element, source }),
+      ...this.applyStatusSideEffects(target, id, origin),
+    ]
+  }
+
+  /**
+   * Um nível do combo saiu (acabou ou foi removido): os de cima descem um degrau, cada um levando o
+   * tempo que tinha. Ex.: Incendiar acaba com Queimadura ainda ativa → fica só Incendiar, com o
+   * tempo da Queimadura.
+   */
+  settleCombo(c: CreatureInstance, removedId: number): void {
+    for (const [e, ladder] of Object.entries(ELEMENT_STATUS_LADDER)) {
+      const at = ladder.indexOf(removedId)
+      if (at < 0) continue
+      const above = ladder.slice(at + 1).map(id => c.getStatus(id)).filter((s): s is StatusEffect => !!s)
+      if (!above.length) continue
+      const below = this.comboLevel(c, Number(e))
+      if (below !== at) continue
+      for (const s of above) c.removeStatus(s.id)
+      above.forEach((s, i) => {
+        const moved = new StatusEffect(ladder[at + i], s.duration, 1)
+        moved.sourceCreatureId = s.sourceCreatureId
+        moved.sourcePlayer = s.sourcePlayer
+        c.addStatus(moved)
+      })
+    }
   }
 
   private attackSummoner(attacker: CreatureInstance, target: number): ActionResult {
@@ -811,7 +871,7 @@ export class MatchManager {
 
   // --- dano, cura e morte ---------------------------------------------------------------
 
-  dealMagicDamage(target: CreatureInstance, amount: number, element: number, sourcePlayer: number, sourceCardId = '', sourceCell: Cell = UNAIMED): MatchEvent[] {
+  dealMagicDamage(target: CreatureInstance, amount: number, element: number, sourcePlayer: number, sourceCardId = '', sourceCell: Cell = UNAIMED, combo = true, sourceCreatureId = 0): MatchEvent[] {
     const events: MatchEvent[] = []
     if (target.resistsElement(element)) {
       events.push(event(Ev.CREATURE_DAMAGED, { creature_id: target.instanceId, amount: 0, current_def: target.currentDef, source: 'resisted', element, source_card_id: sourceCardId }))
@@ -821,6 +881,8 @@ export class MatchManager {
     if (dealt <= 0) return events
     this.state.getPlayer(sourcePlayer).damageDealt += dealt
     events.push(event(Ev.CREATURE_DAMAGED, { creature_id: target.instanceId, amount: dealt, current_def: target.currentDef, source: 'magic', element, source_card_id: sourceCardId }))
+    // dano de elemento sobe o combo dele um nível (RULE_CHANGES #17)
+    if (combo && element && target.isAlive()) events.push(...this.advanceElementCombo(target, element, CONFIG.combo_damage_duration, sourceCreatureId, sourcePlayer, isUnaimed(sourceCell) ? target.anchor : sourceCell))
     events.push(...this.triggers.fire(TriggerType.DETERMINATION, MatchManager.reactionAim(target.instanceId, isUnaimed(sourceCell) ? target.anchor : sourceCell)))
     if (!target.isAlive()) events.push(...this.destroyCreature(target, null))
     return events

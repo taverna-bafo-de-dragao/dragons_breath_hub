@@ -6,6 +6,7 @@ import { ClassEffect, Element, StatusId, TargetShape, TargetSide, TriggerType } 
 import { NO_OVERRIDE } from '../creature'
 import { QuestCondition } from '../types'
 import { StatusEffect } from '../statuses'
+import { CONFIG } from '../config'
 import type { MatchManager } from '../manager'
 import type { AbilityCardData, CreatureCardData, QuestCardData, SpellCardData } from '../types'
 import {
@@ -52,6 +53,8 @@ describe('#2 Banir expulsa de verdade', () => {
     const hp = m.state.getPlayer(1).hp
     const ctx = context(m, 0)
     ctx.targets = [target]
+    // Banir é o 3º nível do combo de Luz (#17): o alvo já tem os dois primeiros
+    target.statuses.push(new StatusEffect(StatusId.DAZZLED, 2), new StatusEffect(StatusId.PUNISHED, 2))
     const events = applyEffect(fx('ApplyStatusEffect', { status_id: StatusId.BANISHED, duration: 1 }), ctx)
     expect(m.state.getCreature(target.instanceId)).toBeNull()
     expect(m.state.getPlayer(1).hp).toBe(hp)
@@ -160,6 +163,8 @@ describe('#6 Controle Mental troca o controlador', () => {
     const ctx = context(m, 0)
     ctx.sourceCreature = mine
     ctx.targets = [victim]
+    // Controle Mental é o 3º nível do combo Psíquico (#17): o alvo já tem os dois primeiros
+    victim.statuses.push(new StatusEffect(StatusId.SILENCED, 2), new StatusEffect(StatusId.FEARED, 2))
     applyEffect(fx('ApplyStatusEffect', { status_id: StatusId.MIND_CONTROLLED, duration: 1 }), ctx)
     expect(victim.ownerIndex).toBe(0)
     expect(m.state.getPlayer(0).creatures).toContain(victim.instanceId)
@@ -282,5 +287,46 @@ describe('#15 área sempre pergunta a direção e aparece', () => {
     })
     m.summonCreature(0, crier, at(5, 9))
     expect(m.triggers.isAwaitingChoice()).toBe(false)
+  })
+})
+
+describe('#17 combo elemental', () => {
+  const fire: number[] = [StatusId.IGNITED, StatusId.BURN, StatusId.COMBUSTION]
+  const levels = (c: { hasStatus(id: number): boolean }) => fire.filter(id => c.hasStatus(id)).length
+  const hit = (target: ReturnType<typeof place>, effects: ReturnType<typeof fx>[]) => {
+    const ctx = context(m, 0)
+    ctx.targets = [target]
+    for (const e of effects) for (const ev of applyEffect(e, ctx)) void ev
+  }
+  it('dois níveis de Fogo + dano de Fogo = Combustão', () => {
+    const t = place(m, 'lizardfolk_gladiator', 1, at(6, 3))
+    t.statuses.push(new StatusEffect(StatusId.IGNITED, 2), new StatusEffect(StatusId.BURN, 2))
+    hit(t, [fx('DamageEffect', { amount: 1, element: Element.FIRE })])
+    expect(t.hasStatus(StatusId.COMBUSTION)).toBe(true)
+    expect(t.getStatus(StatusId.COMBUSTION)!.duration).toBe(CONFIG.combo_damage_duration)
+  })
+  it('condição de elemento sobe um nível com a duração do efeito, até o teto de 3', () => {
+    const t = place(m, 'lizardfolk_gladiator', 1, at(6, 3))
+    for (let i = 0; i < 5; i++) hit(t, [fx('ApplyStatusEffect', { status_id: StatusId.BURN, duration: 3 })])
+    expect(levels(t)).toBe(3)
+    expect(t.statuses.filter(s => fire.includes(s.id)).every(s => s.stacks === 1 && s.duration === 3)).toBe(true)
+  })
+  it('dano + condição do mesmo elemento no mesmo efeito sobem um nível só', () => {
+    const t = place(m, 'lizardfolk_gladiator', 1, at(6, 3))
+    const ctx = context(m, 0)
+    ctx.targets = [t]
+    ctx.comboElements.add(Element.FIRE)
+    applyEffect(fx('DamageEffect', { amount: 1, element: Element.FIRE }), ctx)
+    applyEffect(fx('ApplyStatusEffect', { status_id: StatusId.IGNITED, duration: 2 }), ctx)
+    expect(levels(t)).toBe(1)
+  })
+  it('um nível de baixo acaba: os de cima descem um degrau, com o tempo que tinham', () => {
+    const t = place(m, 'lizardfolk_gladiator', 1, at(6, 3))
+    t.statuses.push(new StatusEffect(StatusId.IGNITED, 1), new StatusEffect(StatusId.BURN, 3))
+    m.state.activePlayer = 1
+    m.submit(Action.endTurn(1))
+    expect(t.hasStatus(StatusId.IGNITED)).toBe(true)
+    expect(t.hasStatus(StatusId.BURN)).toBe(false)
+    expect(t.getStatus(StatusId.IGNITED)!.duration).toBe(2)
   })
 })
