@@ -27,7 +27,8 @@ const info = computed(() => {
     lvl: { value: lvl, icon: CREATURE_CLASS_LABELS[card.creature_class], mood: mood(lvl, card.lvl), style: { left: `${cx}px`, top: `${y - gap}px` } },
     atk: { value: atk, icon: range > 1 ? 'ATK à distância' : 'ATK corpo a corpo', mood: mood(atk, card.atk), style: { left: `${x - gap}px`, top: `${cy}px` } },
     def: { value: def, max: maxDef, hurt: def < maxDef, icon: 'DEF', mood: mood(maxDef, card.def), style: { left: `${x + size + gap}px`, top: `${cy}px` } },
-    vel: { value: vel, icon: 'VEL', mood: mood(vel, card.vel), style: { left: `${cx}px`, top: `${y + size + gap}px` } },
+    // VEL fica abaixo da barra de condições (15 unidades do tabuleiro, na escala atual)
+    vel: { value: vel, icon: 'VEL', mood: mood(vel, card.vel), style: { left: `${cx}px`, top: `${y + size + gap + (c.statuses.length ? Math.round(15 * size / (64 * c.getExtent())) : 0)}px` } },
   }
 })
 </script>

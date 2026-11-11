@@ -113,6 +113,9 @@ const WIDE: Record<string, { path: string; w: number; h: number }> = {
   'Tipo: Dragão': { path: faDragon.icon[4] as string, w: faDragon.icon[0], h: faDragon.icon[1] },
 }
 
+/** O elemento de uma condição elemental pelo nome ("Queimadura" → "Fogo"), ou null. */
+export const statusElement = (label: string): string | null => ELEMENT_OF_STATUS[label] ?? null
+
 /** Ícones trocados na página do Mestre (coleção renomeada ou com ícone novo), por nome exibido. */
 const OVERRIDES: Record<string, GameIconDef> = reactive({})
 export function setIconOverride(name: string, def: GameIconDef | null): void {

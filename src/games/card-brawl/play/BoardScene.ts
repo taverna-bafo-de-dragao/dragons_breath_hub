@@ -6,14 +6,15 @@
 // cursor; ela se afasta para mostrar o tabuleiro inteiro quando uma carta está sendo jogada ou um
 // efeito acontece. No toque, o zoom é manual (pinça e arrasto).
 import { CONFIG } from '../engine/config'
-import { AnimatedSprite, Application, Assets, BlurFilter, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
+import { AnimatedSprite, Application, Assets, BlurFilter, Container, Graphics, GraphicsContext, Rectangle, Sprite, Text, Texture } from 'pixi.js'
 import { HEIGHT, WIDTH, cellKey } from '../engine/board'
 import { Ev, type MatchEvent } from '../engine/actions'
 import { MatchManager } from '../engine/manager'
 import type { CreatureInstance } from '../engine/creature'
-import { CLASS_EFFECT_LABELS, CardType, ClassEffect, StatusId } from '../engine/enums'
+import { CLASS_EFFECT_LABELS, CardType, ClassEffect, ELEMENT_LABELS, ELEMENT_STATUS_LADDER, StatusId } from '../engine/enums'
+import { statusLabel } from '../engine/statuses'
 import { cardType } from '../engine/cards'
-import { gameIcon } from '../icons'
+import { gameIcon, statusElement } from '../icons'
 import { animChain, type AnimKind } from './animChain'
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController } from './controller'
@@ -59,6 +60,27 @@ type SheetName = 'summon' | 'attack' | 'death'
 /** Linha da folha para cada elemento (GameEnums.ELEMENT_EFFECT_COLORS). */
 const ELEMENT_ROW: Record<number, number> = { 0: 5, 1: 0, 2: 2, 3: 3, 4: 5, 5: 2, 6: 2, 7: 4, 8: 8, 9: 7, 10: 1, 11: 6, 12: 3 }
 const RED_ROW = 7
+/** Barra de condições: o que conta como melhoria (verde); o resto é penalidade (vermelho). */
+const GOOD_STATUSES = new Set<number>([StatusId.ELEMENTAL_RESISTANCE, StatusId.FLYING, StatusId.INVISIBLE, StatusId.IMMORTAL])
+const STATUS_UP = '#8be04e'
+const STATUS_DOWN = '#ff6b5e'
+/** Desenho de cada ícone da barra (14 px), feito uma vez por ícone e cor. */
+const STATUS_ICONS = new Map<string, GraphicsContext>()
+function statusIcon(name: string, color: string): GraphicsContext {
+  const key = name + color
+  let ctx = STATUS_ICONS.get(key)
+  if (!ctx) {
+    const def = gameIcon(name) ?? gameIcon('Debuff')!
+    const fill = color || def.color || '#ffffff'
+    const w = def.w ?? 24, h = def.h ?? 24
+    // contorno escuro por trás (lê sobre qualquer casa) e o ícone por cima
+    ctx = new GraphicsContext()
+      .svg(`<svg viewBox="0 0 ${w} ${h}"><path fill="#000" stroke="#000" stroke-width="${w / 8}" stroke-linejoin="round" d="${def.path}"/><path fill="${fill}" d="${def.path}"/></svg>`)
+    STATUS_ICONS.set(key, ctx)
+  }
+  return ctx
+}
+
 /** Cor do valor nas marcas: bônus, penalidade e neutro (condição). */
 const BADGE_UP = 0x8be04e
 const BADGE_DOWN = 0xff6b5e
@@ -94,6 +116,9 @@ interface Token {
   extent: number
   target: { x: number; y: number }
   owner: number
+  /** Barra de condições logo abaixo do token, e a assinatura do que ela mostra (para só refazer quando muda). */
+  statusBar: Container
+  statusKey: string
   /** Halo atrás do sprite na cor da aura. */
   glow: Graphics
   /** Cor da aura do efeito de classe (null = sem aura). */
@@ -431,9 +456,10 @@ export class BoardScene {
     const body = new Container()
     const glow = new Graphics()
     glow.filters = [new BlurFilter({ strength: 14, quality: 3 })]
-    root.addChild(glow, body)
+    const statusBar = new Container()
+    root.addChild(glow, body, statusBar)
     this.tokens.addChild(root)
-    const t: Token = { lunge: null, root, body, sprite: null, fade: 1, glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
+    const t: Token = { lunge: null, root, body, sprite: null, fade: 1, statusBar, statusKey: '', glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
     void this.framesFor(c.card.id).then(frames => {
       if (!frames || root.destroyed) return
       const sprite = frames.length > 1 ? new AnimatedSprite(frames) : new Sprite(frames[0])
@@ -478,6 +504,52 @@ export class BoardScene {
     }
     this.sizeToken(t)
     this.paintToken(t)
+    this.drawStatusBar(t, c)
+  }
+
+  /**
+   * Condições em campo, logo abaixo do token: ícones pequenos, sem fundo, do canto inferior
+   * esquerdo para a direita. Melhoria em verde, penalidade em vermelho, condição de elemento na cor
+   * dele. As condições de elemento se somam em combo (Incendiar → Queimadura → Combustão): um ícone
+   * do elemento para cada nível alcançado.
+   */
+  private drawStatusBar(t: Token, c: CreatureInstance): void {
+    const entries: { icon: string; color: string }[] = []
+    const elements = new Map<string, number>()
+    for (const st of c.statuses) {
+      const label = statusLabel(st.id)
+      const el = statusElement(label)
+      if (el) {
+        // nível do combo: a posição na escada do elemento (+1), ou ao menos 1
+        const id = Number(Object.entries(ELEMENT_LABELS).find(([, v]) => v === el)?.[0] ?? -1)
+        const level = (ELEMENT_STATUS_LADDER[id] ?? []).indexOf(st.id) + 1
+        elements.set(el, Math.max(elements.get(el) ?? 0, level || 1))
+      } else entries.push({ icon: label, color: GOOD_STATUSES.has(st.id) ? STATUS_UP : STATUS_DOWN })
+    }
+    for (const [el, level] of elements) for (let i = 0; i < level; i++) entries.unshift({ icon: el, color: '' })
+    const key = entries.map(e => e.icon + e.color).join('|') + ':' + t.extent
+    if (key === t.statusKey) return
+    t.statusKey = key
+    t.statusBar.removeChildren().forEach(n => n.destroy())
+    if (!entries.length) return
+    const s = WORLD * t.extent
+    const size = 14, gap = 2
+    const fit = Math.max(1, Math.floor((s + gap) / (size + gap)))
+    const shown = entries.length > fit ? entries.slice(0, fit - 1) : entries
+    shown.forEach((e, i) => {
+      const g = new Graphics(statusIcon(e.icon, e.color))
+      g.x = i * (size + gap)
+      t.statusBar.addChild(g)
+    })
+    if (shown.length < entries.length) {
+      const more = new Text({ text: `+${entries.length - shown.length}`, style: { fontFamily: FONT, fontWeight: '800', fontSize: 13, fill: 0xffffff, stroke: { color: 0x000000, width: 4 } } })
+      more.resolution = 2
+      more.x = shown.length * (size + gap)
+      more.y = (size - more.height) / 2
+      t.statusBar.addChild(more)
+    }
+    t.statusBar.x = 1
+    t.statusBar.y = s + 1
   }
 
   /** Relê o estado do motor: cria, move e remove tokens; repinta realces. */
