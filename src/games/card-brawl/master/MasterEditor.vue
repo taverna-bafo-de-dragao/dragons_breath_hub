@@ -4,6 +4,7 @@
 // "Patch" baixa um .md com todas as alterações, que é como a base do jogo é atualizada.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Search, Save, FileDown, Undo2, AlertTriangle, CircleX, Mic, Music, Image, Film, Plus, ArrowLeft } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
 import { loadWiki } from '../data.js'
 import { breakdown } from '../engine/cost'
 import { CARD_TYPE_LABELS, CLASS_EFFECT_LABELS, CREATURE_CLASS_LABELS, ELEMENT_LABELS } from '../engine/enums'
@@ -22,11 +23,12 @@ import { EFFECT_ALLOWANCE, OPTIONS, derivedCollections, fieldsFor, newDefinition
 import {
   DEFAULT_SHEETS, THEME_OPTIONS, VOICE_OPTIONS, audioFor, loadSheets, lookFor, sheetFor, sheets, splashFor, splashOptions, spriteFor, spriteOptions,
 } from './media'
-import { addCollection, allIds, changedCount, clone, collectionLabel, currentOf, diff, draftOf, isChanged, master, originalOf, patchMarkdown, revertCard, saveCard } from './store'
+import { addCollection, allIds, changedCount, clone, collectionLabel, currentOf, diff, downloadPatch, draftOf, isChanged, master, originalOf, revertCard, saveCard } from './store'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
 
+const router = useRouter()
 const ready = ref(false)
 onMounted(async () => {
   document.title = 'Card Brawl Tactics · Mestre'
@@ -157,15 +159,10 @@ function revert(): void {
   draft.value = draftOf(draft.value.id)
   message.value = 'Carta restaurada.'
 }
-const pending = computed(() => { void Object.keys(master.saved).length; void Object.keys(master.newCollections).length; return changedCount() })
-function downloadPatch(): void {
+const pending = computed(() => { void Object.keys(master.saved).length; void Object.keys(master.newCollections).length; void Object.keys(master.opponents).length; return changedCount() })
+function patch(): void {
   if (!pending.value) { message.value = 'Nada salvo para o patch.'; return }
-  const blob = new Blob([patchMarkdown()], { type: 'text/markdown;charset=utf-8' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = `patch-cartas-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.md`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+  downloadPatch()
   message.value = 'Patch gerado.'
 }
 
@@ -183,8 +180,9 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
     <template v-else>
       <aside class="mst-list">
         <header class="mst-head">
-          <h1>Mestre · Cartas</h1>
-          <button class="cb-btn primary" :disabled="!pending" @click="downloadPatch"><FileDown :size="15" /> Patch ({{ pending }})</button>
+          <button class="cb-btn ghost" title="Mestre" @click="router.push('/jogos/card-brawl/mestre')"><ArrowLeft :size="15" /></button>
+          <h1>Cartas</h1>
+          <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Patch ({{ pending }})</button>
         </header>
         <label class="cbx-search"><Search :size="15" /><input v-model="q" type="search" placeholder="Buscar carta…" /></label>
         <div class="mst-filters">

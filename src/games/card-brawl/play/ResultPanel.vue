@@ -53,7 +53,7 @@ const mastery = computed(() => {
       </div>
       <div class="cbm-end-actions">
         <button class="cb-btn primary" @click="emit('again')">Revanche</button>
-        <button class="cb-btn" @click="emit('choose')">Outro oponente</button>
+        <button class="cb-btn" @click="emit('choose')">Nova partida</button>
         <button class="cb-btn ghost" @click="emit('exit')">Menu</button>
       </div>
     </div>

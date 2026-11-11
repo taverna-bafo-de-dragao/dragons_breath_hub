@@ -5,7 +5,12 @@ import { breakdown } from '../cost'
 import type { CreatureCardData } from '../types'
 import { CARDS } from '../../play/setup'
 import { EFFECT_TEMPLATES, newDefinition, validate } from '../../master/schema'
-import { addCollection, diff, draftOf, isChanged, master, patchMarkdown, revertCard, saveCard } from '../../master/store'
+import {
+  addCollection, diff, draftOf, isChanged, isOpponentChanged, master, opponentDraft, patchMarkdown, rawProfile, revertCard, revertOpponent, saveCard,
+  saveOpponent, setArchetype, validateOpponent,
+} from '../../master/store'
+import { PERSONALITIES, PROFILES, profileFromRaw } from '../ai/personality'
+import { newSetup } from '../../play/setup'
 
 const creature = (): CreatureCardData => draftOf('goblin_archer') as CreatureCardData
 afterEach(() => {
@@ -76,5 +81,62 @@ describe('salvar e patch', () => {
     const md = patchMarkdown()
     expect(md).toContain('## Coleções novas')
     expect(md).toContain(`| ${id} | Heróis |`)
+  })
+})
+
+describe('oponentes', () => {
+  afterEach(() => { for (const id of Object.keys(master.opponents)) revertOpponent(id) })
+
+  it('salvar troca o perfil no sorteio do jogo e reverter volta ao original', () => {
+    const p = opponentDraft('ignar_the_forge')!
+    p.display_name = 'Ignar Teste'
+    p.personality.weight_enemy_hp = 7.5
+    saveOpponent(p)
+    expect(isOpponentChanged('ignar_the_forge')).toBe(true)
+    const live = PROFILES.find(x => x.id === 'ignar_the_forge')!
+    expect(live.display_name).toBe('Ignar Teste')
+    expect(live.personality.weight_enemy_hp).toBe(7.5)
+    // a personalidade do arquétipo, compartilhada com outros oponentes, não muda
+    expect(PERSONALITIES.aggro.weight_enemy_hp).toBe(5)
+    const setup = newSetup('ignar_the_forge')
+    expect(setup.names[1]).toBe('Ignar Teste')
+    expect(setup.personality?.weight_enemy_hp).toBe(7.5)
+    revertOpponent('ignar_the_forge')
+    expect(PROFILES.find(x => x.id === 'ignar_the_forge')!.display_name).toBe('Ignar, a Fornalha')
+  })
+  it('salvar igual ao original não conta como alteração', () => {
+    saveOpponent(opponentDraft('zaruk_the_thunder')!)
+    expect(isOpponentChanged('zaruk_the_thunder')).toBe(false)
+  })
+  it('trocar o arquétipo traz os parâmetros dele', () => {
+    const p = opponentDraft('ignar_the_forge')!
+    setArchetype(p, 'bulwark')
+    expect(p.personality.id).toBe('bulwark')
+    expect(p.personality.weight_own_hp).toBe(PERSONALITIES.bulwark.weight_own_hp)
+  })
+  it('regras: nome vazio e parâmetro fora da faixa são erro; sem coleção é aviso', () => {
+    const p = opponentDraft('ignar_the_forge')!
+    p.display_name = ' '
+    p.personality.weight_board = 11
+    p.collections = []
+    const issues = validateOpponent(p)
+    expect(issues.filter(i => i.level === 'erro')).toHaveLength(2)
+    expect(issues.some(i => i.level === 'aviso')).toBe(true)
+  })
+  it('o patch traz o perfil no formato do ai.json, só com os parâmetros que mudaram', () => {
+    const p = opponentDraft('ignar_the_forge')!
+    p.personality.race_threshold = 1.25
+    p.collections = [...p.collections, 9]
+    saveOpponent(p)
+    const raw = rawProfile(master.opponents.ignar_the_forge)
+    expect(raw).toMatchObject({ personality: 'aggro', collections_current: true, overrides: { race_threshold: 1.25 } })
+    expect(Object.keys(raw.overrides!)).toHaveLength(1)
+    // o formato volta igual pelo carregador do jogo
+    expect(profileFromRaw('ignar_the_forge', raw)).toEqual(master.opponents.ignar_the_forge)
+    const md = patchMarkdown()
+    expect(md).toContain('# Oponentes')
+    expect(md).toContain('## Ignar, a Fornalha (`ignar_the_forge`)')
+    expect(md).toContain('| `race_threshold` | `3` | `1.25` |')
+    expect(md).toContain('"collections_current": true')
   })
 })

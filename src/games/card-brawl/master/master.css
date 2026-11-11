@@ -125,3 +125,42 @@ figcaption { font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--i
 .mst-costs .neg b { color: #ff8a7e; }
 .mst-costs .tot { border-color: var(--cb); color: var(--ink); font-weight: 700; }
 .mst-list .cbx-search { flex: none; }
+
+/* ---------- Mestre: página inicial ---------- */
+.mh { --cb: #8be04e; --foe: #ff5a4f; min-height: calc(100vh - var(--topbar)); padding: 28px var(--gutter, 24px) 40px; background: var(--bg); }
+.mh-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 960px; }
+.mh-head h1 { font: 52px/1 var(--font-display); letter-spacing: 1px; margin: 2px 0 0; color: var(--ink); }
+.mh-sub { max-width: 960px; font: 500 14px/1.45 var(--font-ui); color: var(--ink-3); margin: 10px 0 18px; }
+.mh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; max-width: 960px; }
+.mh-item { display: flex; align-items: center; gap: 16px; padding: 18px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--cb); border-radius: 4px; color: inherit; font: inherit; cursor: pointer; }
+.mh-item:hover { border-color: var(--cb); box-shadow: 0 0 18px rgba(139, 224, 78, .14); }
+.mh-icon { color: var(--cb); flex: none; }
+.mh-body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.mh-body b { font: 30px/1 var(--font-display); letter-spacing: .8px; font-weight: 400; color: var(--ink); }
+.mh-body small { font: 500 13px/1.35 var(--font-ui); color: var(--ink-2); }
+.mh-body em { font: 700 12px var(--font-ui); font-style: normal; color: #f2c230; }
+.mh-go { color: var(--ink-3); }
+.mh-item:hover .mh-go { color: var(--cb); }
+
+/* ---------- Mestre: oponentes ---------- */
+.mst-head .cb-btn.ghost { padding: 0 8px; }
+.mst-head h1 { flex: 1; }
+.op-card.mo-changed { border-left-color: #f2c230; }
+.op-card.mo-changed .op-name::after { content: ' •'; color: #f2c230; }
+.mo-blurb { margin: 8px 0 0; }
+.mo-reset { margin-left: auto; height: 26px; padding: 0 8px; font-size: 12px; }
+.mo-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px 16px; }
+.mo-param { display: grid; grid-template-columns: minmax(0, 1fr) 110px 64px 30px; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 3px; border-left: 2px solid transparent; }
+.mo-param.diff { border-left-color: #f2c230; background: rgba(242, 194, 48, .05); }
+.mo-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font: 600 13px var(--font-ui); color: var(--ink); }
+.mo-name small { flex-basis: 100%; font: 500 11px var(--font-ui); color: var(--ink-3); }
+.mo-param input[type="range"] { width: 100%; accent-color: var(--cb); }
+.mo-param input[type="number"] { height: 28px; width: 100%; background: #0b0d11; color: var(--ink); border: 1px solid var(--line-2); border-radius: 3px; font: 500 13px var(--font-ui); padding: 0 4px; }
+.mo-base { font: 500 11px var(--font-ui); color: var(--ink-3); text-align: right; }
+.mo-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.mo-preview .op-cols { justify-content: center; }
+.mo-face { width: 120px; height: 120px; }
+.mo-deck { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font: 500 13px var(--font-ui); color: var(--ink-2); }
+.mo-deck li { display: flex; align-items: center; gap: 6px; }
+.mo-deck span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mo-deck small { color: var(--ink-3); font-size: 11px; }

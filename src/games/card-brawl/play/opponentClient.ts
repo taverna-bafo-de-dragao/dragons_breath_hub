@@ -14,7 +14,7 @@ export class OpponentClient {
   private local: OpponentAI
 
   constructor(private setup: MatchSetup) {
-    this.local = new OpponentAI(CARDS, 1 - setup.human, profileById(setup.profileId)?.personality ?? BALANCED, setup.tieSeed)
+    this.local = new OpponentAI(CARDS, 1 - setup.human, setup.personality ?? profileById(setup.profileId)?.personality ?? BALANCED, setup.tieSeed)
     try {
       this.worker = new Worker(new URL('./aiWorker.ts', import.meta.url), { type: 'module' })
       this.worker.onmessage = (e: MessageEvent<FromWorker>) => {

@@ -5,7 +5,7 @@ import metaJson from '../data/meta.json'
 import { CardRegistry } from '../engine/cards'
 import { Rng } from '../engine/rng'
 import { buildDeck } from '../engine/ai/deckBuilder'
-import { PROFILES, type OpponentProfile } from '../engine/ai/personality'
+import { PROFILES, type OpponentProfile, type Personality } from '../engine/ai/personality'
 import type { CardData } from '../engine/types'
 import type { SummonerSkill } from '../engine/manager'
 
@@ -21,6 +21,8 @@ export interface MatchSetup {
   names: [string, string]
   /** Perfil do oponente (null = baralho inicial com a personalidade neutra). */
   profileId: string | null
+  /** Personalidade do oponente (cópia: o Worker não vê edições feitas na página do Mestre). */
+  personality?: Personality
   /** Semente do desempate da IA. */
   tieSeed: number
   /** Habilidade de invocador de cada lugar (o oponente não tem). */
@@ -42,6 +44,6 @@ export function newSetup(profileId: string | null, player: PlayerLoadout = { dec
   const deck = buildDeck(profile, CARDS, new Rng(seed ^ 0x5bd1e995), STARTER_DECK)
   return {
     seed, human: 0, decks: [[...player.deck], deck], names: [player.name, profile.display_name],
-    profileId: profile.id, tieSeed: randomSeed(), skills: [player.skill, null], deckName: player.deckName,
+    profileId: profile.id, personality: { ...profile.personality }, tieSeed: randomSeed(), skills: [player.skill, null], deckName: player.deckName,
   }
 }

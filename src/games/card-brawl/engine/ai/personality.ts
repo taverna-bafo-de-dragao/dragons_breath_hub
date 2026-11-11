@@ -45,7 +45,20 @@ export const BALANCED: Personality = {
 
 const RAW = aiJson as unknown as {
   personalities: Record<string, Omit<Personality, 'id'>>
-  profiles: Record<string, { display_name: string; personality: string; collections: number[] }>
+  profiles: Record<string, RawProfile>
+}
+
+/**
+ * Um perfil como fica em data/ai.json. `overrides` troca parâmetros da personalidade só para este
+ * oponente; `collections_current` diz que as coleções já estão na numeração atual (os perfis
+ * antigos usam a numeração de antes das raças, ver legacyCollection).
+ */
+export interface RawProfile {
+  display_name: string
+  personality: string
+  collections: number[]
+  collections_current?: boolean
+  overrides?: Partial<Omit<Personality, 'id' | 'display_name'>>
 }
 
 export const PERSONALITIES: Record<string, Personality> = Object.fromEntries(
@@ -61,8 +74,19 @@ export const PERSONALITIES: Record<string, Personality> = Object.fromEntries(
 export const LEGACY_ELEMENT_OFFSET = 12
 export const legacyCollection = (c: number): number => (c >= 23 && c <= 34 ? c - LEGACY_ELEMENT_OFFSET : c)
 
+/** O perfil pronto para o jogo a partir do formato de data/ai.json. */
+export function profileFromRaw(id: string, p: RawProfile): OpponentProfile {
+  const base = PERSONALITIES[p.personality] ?? BALANCED
+  return {
+    id, display_name: p.display_name,
+    collections: p.collections_current ? [...p.collections] : p.collections.map(legacyCollection),
+    personality: p.overrides && Object.keys(p.overrides).length ? { ...base, ...p.overrides } : base,
+  }
+}
+
+/** Os 29 oponentes. A página do Mestre troca entradas aqui ao salvar (o sorteio usa esta lista). */
 export const PROFILES: OpponentProfile[] = Object.entries(RAW.profiles)
-  .map(([id, p]) => ({ id, display_name: p.display_name, collections: p.collections.map(legacyCollection), personality: PERSONALITIES[p.personality] ?? BALANCED }))
+  .map(([id, p]) => profileFromRaw(id, p))
   .sort((a, b) => a.id.localeCompare(b.id))
 
 export function priorityFor(p: Personality, type: number): number {

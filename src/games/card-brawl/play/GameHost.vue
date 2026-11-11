@@ -12,7 +12,7 @@ import { playMusic } from './audio'
 import MatchView from './MatchView.vue'
 import CardTipLayer from './CardTipLayer.vue'
 import MenuScreen from './MenuScreen.vue'
-import OpponentPicker from './OpponentPicker.vue'
+import DeckPicker from './DeckPicker.vue'
 import DeckBuilder from './DeckBuilder.vue'
 import CollectionScreen from './CollectionScreen.vue'
 import ShopScreen from './ShopScreen.vue'
@@ -44,6 +44,7 @@ watch(screen, s => {
 
 const go = (s: string) => router.push(s ? `/jogos/card-brawl/jogar/${s}` : '/jogos/card-brawl/jogar')
 
+/** O oponente é sorteado (profileId null); a revanche repete o mesmo. */
 function start(profileId: string | null): void {
   ctl.value?.dispose()
   const progress = useProgress()
@@ -72,7 +73,7 @@ onBeforeUnmount(() => {
     <p v-if="wiki.error" class="cb-loading">Não foi possível carregar o jogo ({{ wiki.error }}).</p>
     <p v-else-if="!ready" class="cb-loading">Carregando…</p>
     <template v-else-if="screen === 'jogar'">
-      <OpponentPicker v-if="!ctl" @pick="start" @exit="go('')" @decks="go('baralhos')" />
+      <DeckPicker v-if="!ctl" @start="start(null)" @exit="go('')" @decks="go('baralhos')" />
       <MatchView v-else :key="key" :ctl="ctl" @restart="rematch" @choose="endMatch" @exit="go('')" />
     </template>
     <component :is="SCREENS[screen]" v-else-if="SCREENS[screen]" @back="go('')" />
