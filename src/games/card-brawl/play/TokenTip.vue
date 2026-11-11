@@ -1,33 +1,45 @@
 <script setup lang="ts">
-// Ficha da criatura sob o cursor: Nível, ATK/DEF e VEL. O token no tabuleiro mostra só o sprite.
+// Atributos da criatura sob o cursor, em volta do token: Nível em cima (com o nome acima dele),
+// ATK à esquerda, DEF à direita e VEL embaixo, cada um com o seu ícone. Sem fundo; o nome em branco
+// brilha na cor do invocador. Valores acima do impresso em verde, abaixo em vermelho.
 import { computed } from 'vue'
+import { CREATURE_CLASS_LABELS } from '../engine/enums'
+import GameIcon from '../GameIcon.vue'
 import type { MatchController } from './controller'
 
 const props = defineProps<{ ctl: MatchController }>()
+const mood = (now: number, base: number) => (now > base ? 'up' : now < base ? 'down' : '')
+
 const info = computed(() => {
   void props.ctl.version.value
   const tip = props.ctl.ui.hoverTip
   const c = tip ? props.ctl.state.getCreature(tip.id) : null
   if (!tip || !c) return null
-  const mine = c.ownerIndex === props.ctl.human
-  // em cima do token; embaixo, se não couber
-  const above = tip.y > 70
+  const card = c.card
+  const range = c.getAttackRange()
+  const lvl = c.getLvl(), atk = c.getAtk(), vel = c.getMoveBudget(), def = Math.max(0, c.currentDef), maxDef = c.getMaxDef()
+  const { x, y, size } = tip
+  const cx = x + size / 2, cy = y + size / 2
+  const gap = 4
   return {
-    name: c.card.display_name, mine, lvl: c.getLvl(), atk: c.getAtk(), def: Math.max(0, c.currentDef), maxDef: c.getMaxDef(), vel: c.getMoveBudget(),
-    hurt: c.currentDef < c.getMaxDef(),
-    style: { left: `${tip.x + tip.size / 2}px`, top: above ? `${tip.y - 6}px` : `${tip.y + tip.size + 6}px`, transform: above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)' },
+    name: card.display_name,
+    mine: c.ownerIndex === props.ctl.human,
+    lvl: { value: lvl, icon: CREATURE_CLASS_LABELS[card.creature_class], mood: mood(lvl, card.lvl), style: { left: `${cx}px`, top: `${y - gap}px` } },
+    atk: { value: atk, icon: range > 1 ? 'ATK à distância' : 'ATK corpo a corpo', mood: mood(atk, card.atk), style: { left: `${x - gap}px`, top: `${cy}px` } },
+    def: { value: def, max: maxDef, hurt: def < maxDef, icon: 'DEF', mood: mood(maxDef, card.def), style: { left: `${x + size + gap}px`, top: `${cy}px` } },
+    vel: { value: vel, icon: 'VEL', mood: mood(vel, card.vel), style: { left: `${cx}px`, top: `${y + size + gap}px` } },
   }
 })
 </script>
 
 <template>
-  <div v-if="info" class="tip" :class="info.mine ? 'mine' : 'theirs'" :style="info.style">
-    <b class="tip-name">{{ info.name }}</b>
-    <span class="tip-stats">
-      <span title="Nível"><small>NV</small>{{ info.lvl }}</span>
-      <span class="atk" title="Ataque"><small>ATK</small>{{ info.atk }}</span>
-      <span class="def" :class="{ hurt: info.hurt }" title="Defesa (vida)"><small>DEF</small>{{ info.def }}<i v-if="info.hurt">/{{ info.maxDef }}</i></span>
-      <span title="Velocidade (casas por turno)"><small>VEL</small>{{ info.vel }}</span>
-    </span>
+  <div v-if="info" class="tt" :class="info.mine ? 'mine' : 'theirs'">
+    <div class="tt-top" :style="info.lvl.style">
+      <b class="tt-name">{{ info.name }}</b>
+      <span class="tt-stat" :class="info.lvl.mood" title="Nível"><GameIcon :name="info.lvl.icon" :size="18" />{{ info.lvl.value }}</span>
+    </div>
+    <span class="tt-stat tt-left" :class="info.atk.mood" :style="info.atk.style" title="Ataque">{{ info.atk.value }}<GameIcon :name="info.atk.icon" :size="18" /></span>
+    <span class="tt-stat tt-right" :class="[info.def.mood, { hurt: info.def.hurt }]" :style="info.def.style" title="Defesa (vida)"><GameIcon :name="info.def.icon" :size="18" />{{ info.def.value }}<i v-if="info.def.hurt">/{{ info.def.max }}</i></span>
+    <span class="tt-stat tt-bottom" :class="info.vel.mood" :style="info.vel.style" title="Velocidade (casas por turno)"><GameIcon :name="info.vel.icon" :size="18" />{{ info.vel.value }}</span>
   </div>
 </template>
