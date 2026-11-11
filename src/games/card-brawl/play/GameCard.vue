@@ -1,81 +1,207 @@
 <script setup lang="ts">
-// Carta do jogo, no visual da Wiki: custo no canto, arte em pixel art sobre o brilho do
-// elemento, linha de tipo, efeitos e atributos; a borda de cima tem a cor da raridade.
+// Carta do jogo.
+//   topo: ícone da classe (ou do tipo de carta) com o Nível por cima · nome e tipo de carta · VEL
+//   meio: o sprite · o losango da raridade, brilhando na cor dela
+//   descrição: ícones do efeito especial e dos efeitos de classe; embaixo, tendência, tipo de
+//              criatura e tamanho (na versão "big", do inspetor, com o texto de cada um)
+//   rodapé: ATK (espada ou arco) · elemento · DEF
+// Cada parte mostra, com o mouse em cima, um popup com ícone, título e descrição.
+// Com `creature`, mostra os valores atuais (bônus em verde, penalidades em vermelho).
 import { computed } from 'vue'
-import { CARD_TYPE_LABELS, CREATURE_CLASS_LABELS, CREATURE_TYPE_LABELS, ELEMENT_LABELS, RARITY_LABELS } from '../engine/enums'
-import { cardElement, elementAffinity, headerCost, isCreature, isEquipment, isSpell, cardType, printedClassEffects } from '../engine/cards'
-import { classEffectLabel } from '../engine/classEffects'
+import {
+  ALIGNMENT_LABELS, CARD_TYPE_LABELS, CREATURE_CLASS_LABELS, CREATURE_TYPE_LABELS, ELEMENT_LABELS, RARITY_LABELS, SIZE_LABELS,
+} from '../engine/enums'
+import { cardElement, cardType, elementAffinity, headerCost, isAbility, isCreature, isEquipment, isSpell, printedClassEffects, sizeExtent } from '../engine/cards'
+import { attackRange, classEffectDescription, classEffectLabel } from '../engine/classEffects'
+import { statusDescription, statusLabel } from '../engine/statuses'
 import { describeDefinition, describeEffect } from '../engine/effects'
+import type { CreatureInstance } from '../engine/creature'
 import { RARITY_COLORS, ELEMENT_COLORS, img, wiki } from '../data.js'
+import { entryIconName } from '../icons'
 import SpriteAnim from '../SpriteAnim.vue'
 import GameIcon from '../GameIcon.vue'
+import Tip from './Tip.vue'
+import type { TipContent } from './tip'
 import { CARDS } from './setup'
 import { settings } from './store'
 
-const props = withDefaults(defineProps<{ id: string; playable?: boolean; selected?: boolean; size?: 'hand' | 'big' }>(), {
-  playable: false, selected: false, size: 'hand',
-})
+const props = withDefaults(defineProps<{
+  id: string
+  playable?: boolean
+  selected?: boolean
+  size?: 'hand' | 'big'
+  /** Criatura em campo: valores atuais em vez dos impressos. */
+  creature?: CreatureInstance | null
+  /** Muda a cada ação da partida (a criatura não é reativa). */
+  version?: number
+}>(), { playable: false, selected: false, size: 'hand', creature: null, version: 0 })
 
 const card = computed(() => CARDS.get(props.id))
 const look = computed(() => (wiki.byId as Record<string, any>)[props.id] ?? null)
-/** Splash Art de fundo, se a opção pede e a carta tem uma. */
 const splash = computed(() => settings.cardArt !== 'sprite' && !!look.value?.splash)
-const rarity = computed(() => (card.value ? RARITY_LABELS[card.value.rarity] : ''))
-// elemento da carta (criatura, magia, cenário ou equipamento elemental); sem elemento = Neutro
-const element = computed(() => (card.value ? ELEMENT_LABELS[elementAffinity(card.value) ?? cardElement(card.value)] : ''))
-const isSpellCard = computed(() => isSpell(card.value))
-const typeLine = computed(() => {
-  const c = card.value
-  if (!c) return ''
-  if (isCreature(c)) return `${CREATURE_CLASS_LABELS[c.creature_class]} · ${CREATURE_TYPE_LABELS[c.creature_type]}`
-  return CARD_TYPE_LABELS[cardType(c)]
-})
-/** Ícone da linha de tipo: a classe, para criaturas; o tipo, para as outras cartas. */
-const kindName = computed(() => { const c = card.value; return !c ? '' : isCreature(c) ? CREATURE_CLASS_LABELS[c.creature_class] : CARD_TYPE_LABELS[cardType(c)] })
 const lookup = (id: string) => CARDS.get(id)
-const text = computed(() => {
+const big = computed(() => props.size === 'big')
+
+/** Um atributo: valor atual e se está acima (verde) ou abaixo (vermelho) do impresso. */
+interface Stat { value: string; mood: '' | 'up' | 'down'; tip: TipContent; icon: string }
+const mood = (now: number, base: number): Stat['mood'] => (now > base ? 'up' : now < base ? 'down' : '')
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
+
+interface Part { icon: string; color?: string; tip: TipContent; text?: string }
+
+const view = computed(() => {
+  void props.version
   const c = card.value
-  if (!c) return ''
-  const parts: string[] = []
-  if (isCreature(c)) for (const e of printedClassEffects(c)) parts.push(classEffectLabel(e))
-  if (c.special_effect) {
+  if (!c) return null
+  const live = props.creature
+  const type = CARD_TYPE_LABELS[cardType(c)]
+  const elementId = live ? live.getElement() : elementAffinity(c) ?? (isCreature(c) || isSpell(c) ? cardElement(c) : null)
+  const element = elementId === null || elementId === undefined ? '' : ELEMENT_LABELS[elementId]
+  const rarity = RARITY_LABELS[c.rarity]
+
+  // canto superior esquerdo: classe (criatura) ou tipo de carta, com o custo por cima
+  const corner = isCreature(c) ? CREATURE_CLASS_LABELS[c.creature_class] : type
+  const level = live ? live.getLvl() : headerCost(c)
+  const levelTip: TipContent = isCreature(c)
+    ? { icon: corner, title: `${corner} · Nível ${level}`, text: `Classe ${corner}: decide os efeitos de classe, os equipamentos e as habilidades que a criatura pode usar.\nNível ${level}: custo em EXP para invocar e a vida que o invocador perde se ela morrer.` }
+    : isSpell(c)
+      ? { icon: corner, title: `${corner} · Custo ${level}`, text: `Custa ${level} de Energia Elemental de ${element || 'qualquer elemento'}: criaturas desse elemento em campo.` }
+      : { icon: corner, title: `${corner} · Nível ${level}`, text: `Custa ${level} de EXP para jogar.` }
+
+  // atributos
+  let vel: Stat | null = null, atk: Stat | null = null, def: Stat | null = null
+  if (isCreature(c)) {
+    const range = live ? live.getAttackRange() : attackRange(printedClassEffects(c))
+    const ranged = range > 1
+    const atkIcon = ranged ? 'ATK à distância' : 'ATK corpo a corpo'
+    const v = live ? live.getMoveBudget() : c.vel
+    const a = live ? live.getAtk() : c.atk
+    const d = live ? Math.max(0, live.currentDef) : c.def
+    vel = { icon: 'VEL', value: String(v), mood: mood(v, c.vel), tip: { icon: 'VEL', title: `Velocidade ${v}`, text: `Casas que a criatura anda por turno (impresso: ${c.vel}).` } }
+    atk = { icon: atkIcon, value: String(a), mood: mood(a, c.atk), tip: { icon: atkIcon, title: `Ataque ${a}`, text: `${ranged ? `Ataque à distância, alcance ${range}` : 'Ataque corpo a corpo, alcance 1'}. Dano de cada golpe (impresso: ${c.atk}).` } }
+    def = { icon: 'DEF', value: String(d), mood: mood(d, c.def), tip: { icon: 'DEF', title: `Defesa ${d}${live ? ` de ${live.getMaxDef()}` : ''}`, text: `A vida da criatura: chega a 0, ela morre (impresso: ${c.def}).` } }
+  } else if (isEquipment(c)) {
+    // equipamento: os bônus que dá, nos mesmos cantos
+    if (c.vel_bonus) vel = { icon: 'VEL', value: signed(c.vel_bonus), mood: c.vel_bonus > 0 ? 'up' : 'down', tip: { icon: 'VEL', title: `VEL ${signed(c.vel_bonus)}`, text: 'Velocidade da criatura equipada.' } }
+    const atkIcon = c.range_bonus ? 'ATK à distância' : 'ATK corpo a corpo'
+    if (c.atk_bonus || c.range_bonus) atk = { icon: atkIcon, value: signed(c.atk_bonus), mood: c.atk_bonus >= 0 ? 'up' : 'down', tip: { icon: atkIcon, title: `ATK ${signed(c.atk_bonus)}${c.range_bonus ? ` · Alcance ${signed(c.range_bonus)}` : ''}`, text: 'Ataque da criatura equipada.' } }
+    if (c.def_bonus) def = { icon: 'DEF', value: signed(c.def_bonus), mood: c.def_bonus > 0 ? 'up' : 'down', tip: { icon: 'DEF', title: `DEF ${signed(c.def_bonus)}`, text: 'Defesa da criatura equipada.' } }
+  }
+
+  // descrição: efeito especial e efeitos de classe
+  const classNames = new Set<string>((live ? live.getClassEffects() : isCreature(c) ? printedClassEffects(c) : []).map(classEffectLabel))
+  const classParts: Part[] = (live ? live.getClassEffects() : isCreature(c) ? printedClassEffects(c) : []).map(e => {
+    const name = classEffectLabel(e)
+    return { icon: name, tip: { icon: name, title: name, text: classEffectDescription(e) }, text: classEffectDescription(e) }
+  })
+  let specialParts: Part[] = ((look.value?.entries ?? []) as { name: string; description: string }[])
+    .filter(e => !classNames.has(e.name))
+    .map(e => {
+      const icon = entryIconName(e)
+      return { icon, tip: { icon, title: e.name || icon, text: e.description }, text: e.description }
+    })
+  if (!specialParts.length && c.special_effect) {
     const name = describeDefinition(c.special_effect, lookup)
-    const detail = c.special_effect.effects.filter(Boolean).map(e => describeEffect(e!, lookup)).join(', ')
-    parts.push(name && name !== detail ? `${name}: ${detail}` : detail)
+    const text = c.special_effect.effects.filter(Boolean).map(e => describeEffect(e!, lookup)).join(', ')
+    specialParts = [{ icon: 'Buff', tip: { icon: 'Buff', title: name || 'Efeito especial', text }, text }]
   }
-  if (isEquipment(c)) {
-    const b = [['ATK', c.atk_bonus], ['DEF', c.def_bonus], ['VEL', c.vel_bonus], ['Alc.', c.range_bonus]].filter(([, v]) => v) as [string, number][]
-    if (b.length) parts.unshift(b.map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(' '))
+  const statusParts: Part[] = (live?.statuses ?? []).map(s => {
+    const name = statusLabel(s.id)
+    const left = s.duration >= 0 ? ` · ${s.duration} turno(s)` : ''
+    return { icon: name, tip: { icon: name, title: `${name}${s.stacks > 1 ? ` ×${s.stacks}` : ''}${left}`, text: statusDescription(s.id) }, text: statusDescription(s.id) }
+  })
+  const gear: Part[] = live ? [...live.equipment, ...live.abilities].map(x => ({ icon: CARD_TYPE_LABELS[cardType(x)], tip: { icon: CARD_TYPE_LABELS[cardType(x)], title: x.display_name, text: CARD_TYPE_LABELS[cardType(x)] } })) : []
+
+  // linha pequena: tendência, tipo de criatura, tamanho (ou a classe que equipamento/habilidade pede)
+  const traits: Part[] = []
+  if (isCreature(c)) {
+    const al = ALIGNMENT_LABELS[c.alignment], ty = CREATURE_TYPE_LABELS[c.creature_type], sz = SIZE_LABELS[c.size]
+    const ext = sizeExtent(c.size)
+    traits.push(
+      { icon: `Tendência: ${al}`, tip: { icon: `Tendência: ${al}`, title: `Tendência: ${al}`, text: 'Alguns efeitos só atingem criaturas de uma tendência.' } },
+      { icon: `Tipo: ${ty}`, tip: { icon: `Tipo: ${ty}`, title: `Tipo: ${ty}`, text: 'Alguns efeitos só atingem um tipo de criatura.' } },
+      { icon: sz, tip: { icon: sz, title: `Tamanho: ${sz}`, text: `Ocupa ${ext}×${ext} casa(s) do tabuleiro.` } },
+    )
+  } else if (isEquipment(c) && c.restrict_to_class) {
+    const cl = CREATURE_CLASS_LABELS[c.required_class]
+    traits.push({ icon: cl, tip: { icon: cl, title: `Só ${cl}`, text: `Só pode ser equipado por criaturas da classe ${cl}.` } })
+  } else if (isAbility(c)) {
+    const cl = CREATURE_CLASS_LABELS[c.target_class]
+    traits.push({ icon: cl, tip: { icon: cl, title: `Só ${cl}`, text: `Só pode ser aprendida por criaturas da classe ${cl}.` } })
   }
-  return parts.join(' · ')
+
+  const elementTip: TipContent | null = element
+    ? { icon: element, color: (ELEMENT_COLORS as any)[element], title: element, text: `Criaturas de ${element} em campo dão Energia Elemental para as magias de ${element}.` }
+    : null
+
+  return {
+    name: c.display_name, type, rarity, element, corner, level, levelTip, vel, atk, def, elementTip,
+    rarityTip: { icon: 'Raridade', color: (RARITY_COLORS as any)[rarity], title: `Raridade: ${rarity}`, text: 'Quanto mais rara, menos sai nos pacotes e mais vale na venda.' } as TipContent,
+    parts: [...specialParts, ...classParts], statusParts, gear, traits,
+    description: (look.value?.description as string) || '',
+  }
 })
 </script>
 
 <template>
-  <div v-if="card" class="gc" :class="['gc-' + size, { playable, selected }]"
-    :style="{ '--rar': (RARITY_COLORS as any)[rarity], '--el': (ELEMENT_COLORS as any)[element] || '#888' }">
+  <div v-if="view" class="gc" :class="['gc-' + size, { playable, selected }]"
+    :style="{ '--rar': (RARITY_COLORS as any)[view.rarity], '--el': (ELEMENT_COLORS as any)[view.element] || '#888' }">
     <header class="gc-head">
-      <span class="gc-cost" :class="{ energy: isSpellCard }" :title="isSpellCard ? 'Energia Elemental' : 'Nível (EXP)'">{{ headerCost(card) }}</span>
-      <b class="gc-name">{{ card.display_name }}</b>
-      <GameIcon class="gc-el" :name="element" :size="16" :title="element" />
+      <Tip :tip="view.levelTip" class="gc-lvl">
+        <GameIcon :name="view.corner" :size="big ? 40 : 28" />
+        <b>{{ view.level }}</b>
+      </Tip>
+      <div class="gc-title">
+        <b class="gc-name">{{ view.name }}</b>
+        <small class="gc-kind">{{ view.type }}</small>
+      </div>
+      <Tip v-if="view.vel" :tip="view.vel.tip" class="gc-stat gc-vel" :class="view.vel.mood">
+        <GameIcon :name="view.vel.icon" :size="big ? 20 : 15" /><b>{{ view.vel.value }}</b>
+      </Tip>
     </header>
+
     <div class="gc-art" :class="{ 'has-splash': splash }" :style="splash ? { backgroundImage: `url(&quot;${img(look.splash)}&quot;)` } : undefined">
       <template v-if="settings.cardArt !== 'splash' || !splash">
-        <SpriteAnim v-if="look?.sprite" :sprite="look.sprite" :scale="size === 'big' ? 7 : 4" />
+        <SpriteAnim v-if="look?.sprite" :sprite="look.sprite" :scale="big ? 7 : 4" />
         <img v-else-if="look?.art" :src="img(look.art)" alt="" />
       </template>
     </div>
-    <div class="gc-type">
-      <GameIcon :name="kindName" :size="12" />{{ typeLine }}
-    </div>
-    <p class="gc-text">{{ text }}</p>
-    <footer class="gc-foot">
-      <template v-if="card.$class === 'CreatureCard'">
-        <span title="Ataque">ATK <b>{{ (card as any).atk }}</b></span>
-        <span title="Defesa">DEF <b>{{ (card as any).def }}</b></span>
-        <span title="Velocidade">VEL <b>{{ (card as any).vel }}</b></span>
+
+    <Tip :tip="view.rarityTip" class="gc-rarity"><GameIcon name="Raridade" :size="big ? 18 : 13" /></Tip>
+
+    <div class="gc-desc">
+      <template v-if="!big">
+        <div class="gc-icons">
+          <Tip v-for="(p, i) in view.parts" :key="i" :tip="p.tip"><GameIcon :name="p.icon" :size="16" /></Tip>
+        </div>
       </template>
-      <span class="gc-rar">{{ rarity }}</span>
+      <template v-else>
+        <p v-if="view.description" class="gc-text">{{ view.description }}</p>
+        <Tip v-for="(p, i) in view.parts" :key="i" :tip="p.tip" class="gc-line">
+          <GameIcon :name="p.icon" :size="18" /><span><b>{{ p.tip.title }}</b> {{ p.text }}</span>
+        </Tip>
+        <Tip v-for="(p, i) in view.statusParts" :key="'s' + i" :tip="p.tip" class="gc-line gc-cond">
+          <GameIcon :name="p.icon" :size="18" /><span><b>{{ p.tip.title }}</b> {{ p.text }}</span>
+        </Tip>
+        <Tip v-for="(p, i) in view.gear" :key="'g' + i" :tip="p.tip" class="gc-line">
+          <GameIcon :name="p.icon" :size="18" /><span><b>{{ p.tip.title }}</b></span>
+        </Tip>
+      </template>
+      <div v-if="!big && view.statusParts.length" class="gc-icons gc-cond">
+        <Tip v-for="(p, i) in view.statusParts" :key="i" :tip="p.tip"><GameIcon :name="p.icon" :size="14" /></Tip>
+      </div>
+      <div v-if="view.traits.length" class="gc-traits">
+        <Tip v-for="(p, i) in view.traits" :key="i" :tip="p.tip"><GameIcon :name="p.icon" :size="big ? 16 : 12" /></Tip>
+      </div>
+    </div>
+
+    <footer class="gc-foot">
+      <Tip v-if="view.atk" :tip="view.atk.tip" class="gc-stat" :class="view.atk.mood"><GameIcon :name="view.atk.icon" :size="big ? 20 : 15" /><b>{{ view.atk.value }}</b></Tip>
+      <span v-else></span>
+      <Tip v-if="view.elementTip" :tip="view.elementTip" class="gc-element"><GameIcon :name="view.element" :size="big ? 22 : 16" /></Tip>
+      <span v-else></span>
+      <Tip v-if="view.def" :tip="view.def.tip" class="gc-stat gc-def" :class="view.def.mood"><b>{{ view.def.value }}</b><GameIcon :name="view.def.icon" :size="big ? 20 : 15" /></Tip>
+      <span v-else></span>
     </footer>
   </div>
 </template>

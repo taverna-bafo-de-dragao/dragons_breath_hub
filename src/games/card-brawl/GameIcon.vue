@@ -8,7 +8,7 @@ const def = computed(() => gameIcon(props.name))
 </script>
 
 <template>
-  <svg v-if="def" class="gi" viewBox="0 0 24 24" :width="size" :height="size" :style="{ width: size + 'px', height: size + 'px', color: color || def.color || null }" role="img" :aria-label="name"><path fill="currentColor" :d="def.path" /></svg>
+  <svg v-if="def" class="gi" :viewBox="`0 0 ${def.w ?? 24} ${def.h ?? 24}`" :width="size" :height="size" :style="{ width: size + 'px', height: size + 'px', color: color || def.color || null }" role="img" :aria-label="name"><path fill="currentColor" :d="def.path" /></svg>
 </template>
 
 <style>

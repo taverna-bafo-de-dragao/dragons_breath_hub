@@ -24,10 +24,16 @@ import {
   mdiShieldOffOutline, mdiSwapVertical, mdiShieldSun, mdiFeather, mdiFlare, mdiGhostOutline, mdiShieldCross, mdiWall,
   // tamanhos e efeitos
   mdiSizeS, mdiSizeM, mdiSizeL, mdiSizeXl, mdiSizeXxl, mdiArrowUpBoldHexagonOutline, mdiArrowDownBoldHexagonOutline,
+  // atributos, raridade, tendência e tipo de criatura (carta)
+  mdiShoeSneaker, mdiRhombus, mdiScaleBalance, mdiShuffleVariant, mdiCircleHalfFull,
+  mdiAlien, mdiStarShooting, mdiRobot, mdiBiohazard, mdiShimmer, mdiButterfly, mdiHumanMaleHeight, mdiHuman,
+  mdiEmoticonDevil, mdiCoffin, mdiLiquidSpot, mdiSprout,
 } from '@mdi/js'
+import { faDragon } from '@fortawesome/free-solid-svg-icons'
 import { ELEMENT_COLORS } from './data.js'
 
-export interface GameIconDef { path: string; color?: string }
+/** w/h: caixa do desenho quando não é a de 24×24 do MDI (o dragão é do Font Awesome). */
+export interface GameIconDef { path: string; color?: string; w?: number; h?: number }
 
 const EL = ELEMENT_COLORS as Record<string, string>
 
@@ -87,6 +93,19 @@ const OTHERS: Record<string, string> = {
   Pequeno: mdiSizeS, 'Médio': mdiSizeM, Grande: mdiSizeL, Enorme: mdiSizeXl, Gigantesco: mdiSizeXxl,
   // efeitos de atributo
   Buff: mdiArrowUpBoldHexagonOutline, Debuff: mdiArrowDownBoldHexagonOutline,
+  // atributos e raridade na carta
+  VEL: mdiShoeSneaker, 'ATK corpo a corpo': mdiSword, 'ATK à distância': mdiBowArrow, DEF: mdiShield, Raridade: mdiRhombus,
+  // tendência (com prefixo: "Neutro" sozinho é o elemento)
+  'Tendência: Leal': mdiScaleBalance, 'Tendência: Neutro': mdiCircleHalfFull, 'Tendência: Caótico': mdiShuffleVariant,
+  // tipos de criatura
+  'Tipo: Aberração': mdiAlien, 'Tipo: Besta': mdiPaw, 'Tipo: Celestial': mdiStarShooting, 'Tipo: Constructo': mdiRobot,
+  'Tipo: Corruptor': mdiBiohazard, 'Tipo: Elemental': mdiShimmer, 'Tipo: Fada': mdiButterfly, 'Tipo: Gigante': mdiHumanMaleHeight,
+  'Tipo: Humanoide': mdiHuman, 'Tipo: Monstro': mdiEmoticonDevil, 'Tipo: Morto-Vivo': mdiCoffin, 'Tipo: Lodo': mdiLiquidSpot,
+  'Tipo: Planta': mdiSprout,
+}
+/** Desenhos de fora do MDI, com a própria caixa. */
+const WIDE: Record<string, { path: string; w: number; h: number }> = {
+  'Tipo: Dragão': { path: faDragon.icon[4] as string, w: faDragon.icon[0], h: faDragon.icon[1] },
 }
 
 /** Ícone pelo nome exibido (elemento, tipo, classe, efeito, ativador, forma, condição, tamanho ou ação). */
@@ -95,6 +114,7 @@ export function gameIcon(name: string | null | undefined): GameIconDef | null {
   if (ELEMENTS[name]) return { path: ELEMENTS[name], color: EL[name] }
   const element = ELEMENT_OF_STATUS[name]
   if (element) return { path: ELEMENTS[element], color: EL[element] }
+  if (WIDE[name]) return { ...WIDE[name] }
   return OTHERS[name] ? { path: OTHERS[name] } : null
 }
 

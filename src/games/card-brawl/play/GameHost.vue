@@ -10,6 +10,7 @@ import { settings, useProgress } from './store'
 import { STARTER_DECK_NAME } from '../engine/economy/progress'
 import { playMusic } from './audio'
 import MatchView from './MatchView.vue'
+import CardTipLayer from './CardTipLayer.vue'
 import MenuScreen from './MenuScreen.vue'
 import OpponentPicker from './OpponentPicker.vue'
 import DeckBuilder from './DeckBuilder.vue'
@@ -76,5 +77,6 @@ onBeforeUnmount(() => {
     </template>
     <component :is="SCREENS[screen]" v-else-if="SCREENS[screen]" @back="go('')" />
     <MenuScreen v-else @go="go" @wiki="router.push('/jogos/card-brawl/wiki')" @hub="router.push('/')" />
+    <CardTipLayer />
   </div>
 </template>
