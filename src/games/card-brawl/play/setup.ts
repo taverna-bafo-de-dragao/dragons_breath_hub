@@ -8,6 +8,7 @@ import { buildDeck } from '../engine/ai/deckBuilder'
 import { PROFILES, type OpponentProfile, type Personality } from '../engine/ai/personality'
 import type { CardData } from '../engine/types'
 import { configSnapshot, type EngineConfig } from '../engine/config'
+import { opponentAvatar } from './avatar'
 import type { SummonerSkill } from '../engine/manager'
 
 /** Os dados crus das cartas (o Worker da IA recebe estes, em vez de importar outra cópia). */
@@ -30,11 +31,13 @@ export interface MatchSetup {
   tieSeed: number
   /** Habilidade de invocador de cada lugar (o oponente não tem). */
   skills: [SummonerSkill | null, SummonerSkill | null]
+  /** Carta do avatar de cada lugar (o sprite dela aparece no painel do invocador). */
+  avatars?: [string | null, string | null]
   /** Nome do baralho do jogador, para a revanche. */
   deckName: string
 }
 
-export interface PlayerLoadout { deck: string[]; deckName: string; name: string; skill: SummonerSkill | null }
+export interface PlayerLoadout { deck: string[]; deckName: string; name: string; skill: SummonerSkill | null; avatar?: string | null }
 
 export const profileById = (id: string | null): OpponentProfile | null => PROFILES.find(p => p.id === id) ?? null
 
@@ -48,5 +51,6 @@ export function newSetup(profileId: string | null, player: PlayerLoadout = { dec
   return {
     seed, human: 0, decks: [[...player.deck], deck], names: [player.name, profile.display_name],
     profileId: profile.id, personality: { ...profile.personality }, config: configSnapshot(), tieSeed: randomSeed(), skills: [player.skill, null], deckName: player.deckName,
+    avatars: [player.avatar ?? null, opponentAvatar(profile)],
   }
 }

@@ -215,3 +215,17 @@
 
 /* inspetor: o nome do efeito especial, logo abaixo do texto da carta, na cor da raridade */
 .gc-big .gc-special-name { display: block; text-align: center; font: 14px/1.05 var(--font-display); letter-spacing: 0; font-weight: 400; color: var(--rar); text-shadow: 0 0 8px color-mix(in srgb, var(--rar) 45%, transparent); }
+
+/* avatar do invocador no painel: sprite, folha de efeito por cima e a marca do golpe ou cura */
+.sa { position: relative; flex: none; display: grid; place-items: center; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--cb) 16%, transparent), transparent 70%), #0b0d11; border: 1px solid var(--line-2); border-radius: 4px; overflow: visible; }
+.sp:not(.mine) .sa { background: radial-gradient(circle at 50% 60%, rgba(255, 90, 79, .18), transparent 70%), #0b0d11; }
+.sa > .cbw-sprite { transition: filter .12s; }
+.sa.dim > .cbw-sprite { filter: brightness(calc(1 - var(--dim, .6))); }
+.sa-fx { position: absolute; inset: -50%; width: 200%; height: 200%; pointer-events: none; image-rendering: pixelated; z-index: 2; }
+.sa-badge { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 2px; pointer-events: none; animation: sa-badge var(--badge-ms, 1100ms) ease-out forwards; }
+.sa-badge b { font: 800 20px/1 var(--font-display); text-shadow: 0 0 2px #000, 2px 2px 0 #000; }
+.sa-badge.up { color: #8be04e; }
+.sa-badge.down { color: #ff6b5e; }
+@keyframes sa-badge { 0% { opacity: 0; transform: scale(.7); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+.sp-head { gap: 10px; }
+.sp-head .sp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

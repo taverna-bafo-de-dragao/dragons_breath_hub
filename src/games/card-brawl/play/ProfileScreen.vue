@@ -11,6 +11,9 @@ import { img, wiki } from '../data.js'
 import { useProgress } from './store'
 import ScreenHead from './ScreenHead.vue'
 import GameIcon from '../GameIcon.vue'
+import SpriteAnim from '../SpriteAnim.vue'
+import { CARDS } from './setup'
+import { avatarChoices, avatarSprite, fitAvatar, playerAvatar } from './avatar'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
 const progress = useProgress()
@@ -30,6 +33,17 @@ const skills = computed(() => {
 const needsElement = computed(() => skills.value.some(x => x.equipped && x.s.needs_element))
 const elements = Object.entries(ELEMENT_LABELS).map(([v, label]) => ({ v: Number(v), label })).filter(e => e.v !== Element.NONE)
 const saveName = () => { progress.rename(name.value); name.value = progress.displayName }
+// avatar: o sprite de uma carta da coleção
+const avatarQuery = ref('')
+const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const avatar = computed(() => { void progress.revision; return playerAvatar(progress) })
+const avatarList = computed(() => {
+  void progress.revision
+  const q = norm(avatarQuery.value.trim())
+  return avatarChoices(progress).map(id => ({ id, name: CARDS.get(id)?.display_name ?? id, sprite: avatarSprite(id)! }))
+    .filter(a => !q || norm(a.name).includes(q))
+})
+const avatarName = computed(() => (avatar.value ? CARDS.get(avatar.value)?.display_name ?? '' : ''))
 const toggle = (id: string) => progress.equipSkill(progress.equippedSkill === id ? '' : id)
 </script>
 
@@ -47,6 +61,26 @@ const toggle = (id: string) => progress.equipSkill(progress.equippedSkill === id
         <small v-else>Nível máximo</small>
       </div>
       <p class="ms-note">Cada partida rende EXP de conta igual ao placar. O nível libera pacotes na loja e habilidades de invocador.</p>
+    </section>
+
+    <h2 class="pf-h">Avatar</h2>
+    <p class="ms-note">O sprite de qualquer carta da sua coleção. Ele aparece ao lado do seu nome na partida, e os golpes e curas no invocador acontecem nele.</p>
+    <section class="pf-avatar">
+      <figure class="pf-avatar-now">
+        <SpriteAnim v-if="avatar && avatarSprite(avatar)" :sprite="avatarSprite(avatar)!" :scale="fitAvatar(avatarSprite(avatar)!, 96)" />
+        <figcaption>{{ avatarName || 'Nenhum' }}</figcaption>
+      </figure>
+      <div class="pf-avatar-pick">
+        <label class="cbx-search"><input v-model="avatarQuery" type="search" placeholder="Buscar carta…" /></label>
+        <ul class="pf-avatars">
+          <li v-for="a in avatarList" :key="a.id">
+            <button :class="{ on: a.id === avatar }" :title="a.name" @click="progress.setAvatar(a.id)">
+              <SpriteAnim :sprite="a.sprite" :scale="fitAvatar(a.sprite, 48)" />
+            </button>
+          </li>
+        </ul>
+        <p v-if="!avatarList.length" class="ms-note">Nenhuma carta com sprite encontrada.</p>
+      </div>
     </section>
 
     <h2 class="pf-h">Habilidade de invocador</h2>

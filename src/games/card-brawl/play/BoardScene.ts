@@ -11,7 +11,9 @@ import { HEIGHT, WIDTH, cellKey } from '../engine/board'
 import { Ev, type MatchEvent } from '../engine/actions'
 import { MatchManager } from '../engine/manager'
 import type { CreatureInstance } from '../engine/creature'
-import { ClassEffect, StatusId } from '../engine/enums'
+import { CLASS_EFFECT_LABELS, CardType, ClassEffect, StatusId } from '../engine/enums'
+import { cardType } from '../engine/cards'
+import { gameIcon } from '../icons'
 import { animChain, type AnimKind } from './animChain'
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController } from './controller'
@@ -56,6 +58,10 @@ type SheetName = 'summon' | 'attack' | 'death'
 /** Linha da folha para cada elemento (GameEnums.ELEMENT_EFFECT_COLORS). */
 const ELEMENT_ROW: Record<number, number> = { 0: 5, 1: 0, 2: 2, 3: 3, 4: 5, 5: 2, 6: 2, 7: 4, 8: 8, 9: 7, 10: 1, 11: 6, 12: 3 }
 const RED_ROW = 7
+/** Cor do valor nas marcas: bônus, penalidade e neutro (condição). */
+const BADGE_UP = 0x8be04e
+const BADGE_DOWN = 0xff6b5e
+const BADGE_NEUTRAL = 0xf2c230
 /** Tom de cada elemento para os realces de área (GameEnums.ELEMENT_TINTS). */
 const ELEMENT_TINT: Record<number, number> = {
   0: 0xd9d9e0, 1: 0xff7326, 2: 0x1fd1d1, 3: 0x8cbf4d, 4: 0xccf2ff, 5: 0x99e6ff, 6: 0x3b6cff,
@@ -279,9 +285,24 @@ export class BoardScene {
     const on = (type: string, fn: (e: any) => void, opts?: AddEventListenerOptions) => { canvas.addEventListener(type, fn, opts); this.listeners.push([type, fn]) }
     const spread = () => { const [a, b] = [...this.pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
     const touches = () => [...this.pointers.values()].filter(p => p.type !== 'mouse')
+    // toque longo num token abre o menu de ações (no celular não há botão direito)
+    let press: ReturnType<typeof setTimeout> | null = null
+    const cancelPress = () => { if (press) clearTimeout(press); press = null }
     on('pointerdown', (e: PointerEvent) => {
       const p = local(e)
+      // botão direito: o menu vem pelo contextmenu, não é clique na casa
+      if (e.pointerType === 'mouse' && e.button !== 0) return
       this.pointers.set(e.pointerId, { ...p, type: e.pointerType })
+      cancelPress()
+      if (e.pointerType !== 'mouse' && this.pointers.size === 1) {
+        press = setTimeout(() => {
+          press = null
+          const c = this.cellAt(p.x, p.y)
+          if (!c || this.running || !this.gesture || this.gesture.moved) return
+          this.gesture.moved = true
+          this.ctl.openTokenMenu(c, e.clientX, e.clientY)
+        }, 500)
+      }
       if (this.pointers.size === 1) this.gesture = { moved: false, startDist: 0, startZoom: this.zoom, last: p }
       else if (touches().length === 2 && this.gesture) { this.gesture.moved = true; this.gesture.startDist = spread(); this.gesture.startZoom = this.zoom }
     })
@@ -298,6 +319,7 @@ export class BoardScene {
       }
       const dx = p.x - this.gesture.last.x, dy = p.y - this.gesture.last.y
       if (!this.gesture.moved && Math.hypot(dx, dy) < 8) return
+      cancelPress()
       if (this.zoom > 1) {
         this.gesture.moved = true
         this.pan.x += dx; this.pan.y += dy
@@ -305,6 +327,7 @@ export class BoardScene {
       }
     })
     on('pointerup', (e: PointerEvent) => {
+      cancelPress()
       if (!this.pointers.has(e.pointerId)) return
       const p = local(e)
       this.pointers.delete(e.pointerId)
@@ -316,7 +339,14 @@ export class BoardScene {
         this.gesture = null
       }
     })
-    on('pointercancel', (e: PointerEvent) => { this.pointers.delete(e.pointerId); if (!this.pointers.size) this.gesture = null })
+    on('pointercancel', (e: PointerEvent) => { cancelPress(); this.pointers.delete(e.pointerId); if (!this.pointers.size) this.gesture = null })
+    on('contextmenu', (e: MouseEvent) => {
+      e.preventDefault()
+      if (this.running) return
+      const r = canvas.getBoundingClientRect()
+      const c = this.cellAt(e.clientX - r.left, e.clientY - r.top)
+      if (c) this.ctl.openTokenMenu(c, e.clientX, e.clientY)
+    })
     on('pointerleave', (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
       this.mouse = null
@@ -539,10 +569,21 @@ export class BoardScene {
   private async play(e: MatchEvent): Promise<void> {
     const d = e.data
     switch (e.type) {
-      case Ev.CREATURE_DAMAGED: if (d.amount > 0) this.floatAtCreature(d.creature_id, `−${d.amount}`, 0xff6b5e); return
-      case Ev.CREATURE_HEALED: this.floatAtCreature(d.creature_id, `+${d.amount}`, 0x8be04e); return
-      case Ev.STATUS_APPLIED: if (d.status) this.floatAtCreature(d.creature_id, d.label, 0xf2c230, 22); return
+      case Ev.CREATURE_DAMAGED:
+        if (d.amount > 0) await this.badge(d.creature_id, [{ icon: 'Dano', text: `−${d.amount}`, color: BADGE_DOWN }])
+        else if (d.source === 'resisted') await this.badge(d.creature_id, [{ icon: 'Resistência Elemental', text: '0', color: BADGE_NEUTRAL }])
+        return
+      case Ev.CREATURE_HEALED: if (d.amount > 0) await this.badge(d.creature_id, [{ icon: 'Cura', text: `+${d.amount}`, color: BADGE_UP }]); return
+      case Ev.STATUS_APPLIED:
+        if (d.status) await this.badge(d.creature_id, [{ icon: d.label, text: d.stacks > 1 ? `×${d.stacks}` : '', color: BADGE_NEUTRAL }])
+        return
+      case Ev.SUMMONER_HEALED: await this.summonerBadge(d.player, { icon: 'Cura', text: `+${d.amount}`, tone: 'up' }); return
       case Ev.CARD_PLAYED:
+        // equipamento ou habilidade presos a uma criatura: a marca do tipo sobre ela
+        if (d.creature_id) {
+          const t = cardType(CARDS.get(d.card_id) ?? ({} as any))
+          void this.badge(d.creature_id, [{ icon: t === CardType.ABILITY ? 'Habilidade' : 'Equipamento', text: '', color: BADGE_UP }])
+        }
         this.showWide()
         await this.afterEntrance(d.card_id)
         return
@@ -575,7 +616,7 @@ export class BoardScene {
         await Promise.all([this.wait(CONFIG.anim_attack_wait), sheet])
         return
       }
-      case Ev.SUMMONER_DAMAGED: await this.hitSummoner(d.player, d.attacker_id); return
+      case Ev.SUMMONER_DAMAGED: await this.hitSummoner(d.player, d.amount, d.attacker_id); return
       case Ev.CREATURE_DIED: {
         // o token fica até a animação de morte acabar, e só então some
         const at = this.where(d.creature_id)
@@ -585,6 +626,17 @@ export class BoardScene {
         return
       }
       case Ev.EFFECT_RESOLVED:
+        if (d.effect === 'stat_modifier' && d.creature_id) {
+          const stats: [string, number][] = [['ATK corpo a corpo', d.atk], ['DEF', d.def], ['VEL', d.vel], ['Alcance', d.range]]
+          const items = stats.filter(([, v]) => v).map(([icon, v]) => ({ icon, text: v > 0 ? `+${v}` : `−${-v}`, color: v > 0 ? BADGE_UP : BADGE_DOWN }))
+          if (items.length) await this.badge(d.creature_id, items)
+          return
+        }
+        if ((d.effect === 'class_effect_granted' || d.effect === 'class_effect_revoked') && d.creature_id) {
+          const granted = d.effect === 'class_effect_granted'
+          await this.badge(d.creature_id, [{ icon: CLASS_EFFECT_LABELS[d.class_effect] ?? 'Buff', text: granted ? '+' : '−', color: granted ? BADGE_UP : BADGE_DOWN }])
+          return
+        }
         this.showWide()
         if (Array.isArray(d.cells) && d.cells.length) {
           const card = CARDS.get(d.card_id) as any
@@ -711,19 +763,71 @@ export class BoardScene {
   }
 
   /** O invocador não tem token: a fileira dele pisca e o golpe aparece na frente do atacante. */
-  private async hitSummoner(player: number, attackerId?: number): Promise<void> {
-    const row = MatchManager.summonerRow(player)
+  /**
+   * Golpe no invocador: ele fica fora do tabuleiro, então a animação toca no avatar dele (no painel)
+   * e o atacante investe para além da borda.
+   */
+  private async hitSummoner(player: number, amount: number, attackerId?: number): Promise<void> {
     const s = WORLD
-    const g = new Graphics()
-    g.rect(0, row * s, WIDTH * s, s).fill({ color: 0xff5a4f, alpha: 0.35 })
-    this.fx.addChild(g)
-    this.flashes.push({ node: g, life: CONFIG.anim_cell_flash, total: CONFIG.anim_cell_flash })
+    const beyond = player === 0 ? HEIGHT : -1
     const attacker = attackerId ? this.tokenMap.get(attackerId) : null
-    if (attacker) {
-      const c = this.ctl.state.getCreature(attackerId!)
-      this.lungeAt(attackerId!, { x: attacker.target.x, y: row * s, extent: 1 })
-      await this.playSheet('attack', c ? ELEMENT_ROW[c.getAttackElement()] ?? RED_ROW : RED_ROW, { x: attacker.target.x + ((attacker.extent - 1) * s) / 2, y: row * s, extent: 1 })
-    } else await this.wait(CONFIG.anim_summoner_hit)
+    const c = attackerId ? this.ctl.state.getCreature(attackerId) : null
+    const row = c ? ELEMENT_ROW[c.getAttackElement()] ?? RED_ROW : RED_ROW
+    if (attacker) this.lungeAt(attackerId!, { x: attacker.target.x, y: beyond * s, extent: 1 })
+    const frames = this.sheets.get('attack')?.[row]?.length ?? 0
+    const fps = Math.max(1, CONFIG.anim_fps)
+    this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, src: FX_BASE + 'attack.webp', row, fps, badge: { icon: 'Dano', text: `−${amount}`, tone: 'down' } }
+    await this.wait(Math.max(CONFIG.anim_summoner_hit, frames ? (frames / fps) * 1000 : 0))
+  }
+
+  private async summonerBadge(player: number, badge: { icon: string; text: string; tone: 'up' | 'down' }): Promise<void> {
+    this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, badge }
+    await this.wait(CONFIG.anim_badge_gap)
+  }
+  private fxKey = 0
+
+  /**
+   * Marca sobre o token: o ícone (e o valor, quando há) aparece por cima enquanto o token escurece,
+   * e some em seguida. Uma marca nova no mesmo token troca a anterior. A fila espera um intervalo
+   * curto antes do próximo evento, para as marcas não se atropelarem.
+   */
+  private badges = new Map<number, { node: Container; life: number; total: number }>()
+  private async badge(id: number, items: { icon: string; text: string; color: number }[]): Promise<void> {
+    const at = this.where(id)
+    if (!at) return
+    const t = this.tokenMap.get(id)
+    if (t?.hidden) return
+    const s = WORLD * at.extent
+    const node = new Container()
+    const dim = new Graphics().roundRect(2, 2, s - 4, s - 4, 6).fill({ color: 0x05060a, alpha: CONFIG.anim_badge_dim })
+    node.addChild(dim)
+    const iconSize = Math.min(30, s * 0.42)
+    const rowH = items.length > 1 ? Math.min(iconSize + 4, (s - 8) / items.length) : s
+    const size = items.length > 1 ? rowH - 4 : iconSize
+    items.forEach((it, i) => {
+      const line = new Container()
+      const def = gameIcon(it.icon) ?? gameIcon('Buff')!
+      const color = def.color ?? `#${it.color.toString(16).padStart(6, '0')}`
+      const icon = new Graphics().svg(`<svg viewBox="0 0 ${def.w ?? 24} ${def.h ?? 24}"><path fill="${color}" d="${def.path}"/></svg>`)
+      icon.scale.set(size / (def.w ?? 24))
+      line.addChild(icon)
+      if (it.text) {
+        const label = new Text({ text: it.text, style: { fontFamily: FONT, fontWeight: '800', fontSize: size * 0.95, fill: it.color, stroke: { color: 0x000000, width: 5 } } })
+        label.resolution = 2
+        label.x = size + 3
+        label.y = (size - label.height) / 2
+        line.addChild(label)
+      }
+      line.x = (s - line.width) / 2
+      line.y = items.length > 1 ? 4 + i * rowH + (rowH - size) / 2 : (s - size) / 2
+      node.addChild(line)
+    })
+    node.x = at.x
+    node.y = at.y
+    this.badges.get(id)?.node.destroy({ children: true })
+    this.fx.addChild(node)
+    this.badges.set(id, { node, life: CONFIG.anim_badge, total: CONFIG.anim_badge })
+    await this.wait(CONFIG.anim_badge_gap)
   }
 
   private flashCells(cells: number[][], color: number): void {
@@ -733,17 +837,7 @@ export class BoardScene {
     this.flashes.push({ node: g, life: CONFIG.anim_summoner_flash, total: CONFIG.anim_summoner_flash })
   }
 
-  private floatAtCreature(id: number, text: string, color: number, size = 30): void {
-    const at = this.where(id)
-    if (!at) return
-    const node = new Text({ text, style: { fontFamily: FONT, fontWeight: '800', fontSize: size, fill: color, stroke: { color: 0x000000, width: 6 } } })
-    node.resolution = 2
-    const s = WORLD * at.extent
-    node.x = at.x + s / 2 - node.width / 2
-    node.y = at.y + s / 4
-    this.fx.addChild(node)
-    this.floats.push({ node, life: CONFIG.anim_float_text })
-  }
+
 
   private fadeOut(node: Container): void { this.fading.push(node) }
 
@@ -789,6 +883,14 @@ export class BoardScene {
       f.life -= dt
       f.node.alpha = Math.max(0, f.life / f.total)
       if (f.life <= 0) { f.node.destroy(); this.flashes.splice(i, 1) }
+    }
+    for (const [id, b] of this.badges) {
+      b.life -= dt
+      const age = b.total - b.life
+      b.node.alpha = Math.max(0, Math.min(1, age / 120, b.life / 320))
+      const t = this.tokenMap.get(id)
+      if (t) { b.node.x = t.root.x; b.node.y = t.root.y }
+      if (b.life <= 0) { b.node.destroy({ children: true }); this.badges.delete(id) }
     }
     for (let i = this.floats.length - 1; i >= 0; i--) {
       const f = this.floats[i]

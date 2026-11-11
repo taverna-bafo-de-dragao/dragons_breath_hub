@@ -5,6 +5,7 @@ import { Heart, Sparkles, Layers, Hand, Skull } from 'lucide-vue-next'
 import { ELEMENT_LABELS, Element } from '../engine/enums'
 import { img, wiki } from '../data.js'
 import GameIcon from '../GameIcon.vue'
+import SummonerAvatar from './SummonerAvatar.vue'
 import type { MatchController } from './controller'
 
 const props = defineProps<{ ctl: MatchController; seat: number }>()
@@ -24,6 +25,7 @@ const view = computed(() => {
   }
 })
 const mine = computed(() => props.seat === props.ctl.human)
+const avatarId = computed(() => props.ctl.setup.avatars?.[props.seat] ?? null)
 const cardName = (id: string) => props.ctl.card(id)?.display_name ?? id
 const required = (id: string) => (props.ctl.card(id) as any)?.required_count ?? 0
 </script>
@@ -31,6 +33,7 @@ const required = (id: string) => (props.ctl.card(id) as any)?.required_count ?? 
 <template>
   <section class="sp" :class="{ mine, active: view.active }">
     <header class="sp-head">
+      <SummonerAvatar :card-id="avatarId" :fx="ctl.ui.summonerFx[seat]" />
       <span class="sp-name">{{ view.name }}</span>
       <span v-if="view.active" class="sp-turn">{{ mine ? 'Sua vez' : 'Jogando…' }}</span>
     </header>

@@ -6,10 +6,8 @@
 // Atalhos: D compra, Espaço passa a vez, Esc cancela.
 import { CONFIG } from '../engine/config'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { SkipForward, Trash2, Play, Droplet, Home, Maximize, Minimize, ScrollText, PanelLeftClose, PanelLeftOpen, ChevronRight } from 'lucide-vue-next'
+import { SkipForward, Home, Maximize, Minimize, ScrollText, PanelLeftClose, PanelLeftOpen, ChevronRight } from 'lucide-vue-next'
 import { playMusic } from './audio'
-import { CardType, ClassEffect } from '../engine/enums'
-import { cardType, isCreature, printedClassEffects } from '../engine/cards'
 import { BoardScene, type SpriteInfo } from './BoardScene'
 import { img, wiki } from '../data.js'
 import GameCard from './GameCard.vue'
@@ -17,6 +15,7 @@ import SummonerPanel from './SummonerPanel.vue'
 import Inspector from './Inspector.vue'
 import ResultPanel from './ResultPanel.vue'
 import TokenTip from './TokenTip.vue'
+import ContextMenu from './ContextMenu.vue'
 import GameIcon from '../GameIcon.vue'
 import { hudScaleFor, settings } from './store'
 import type { MatchController } from './controller'
@@ -107,7 +106,6 @@ const myTurn = computed(() => { void ctl.version.value; return ctl.isMyTurn() })
 const mustDraw = computed(() => { void ctl.version.value; return myTurn.value && !ctl.me().hasDrawnThisTurn && ctl.me().deck.length > 0 })
 const mustDiscard = computed(() => { void ctl.version.value; return myTurn.value && ctl.me().excessCards() > 0 })
 const selected = computed(() => { void ctl.version.value; return ctl.selectedHandCard() })
-const canRitual = computed(() => isCreature(selected.value) && printedClassEffects(selected.value).includes(ClassEffect.RITUAL))
 const over = computed(() => { void ctl.version.value; return ctl.state.isOver() })
 const hint = computed(() => {
   void ctl.version.value
@@ -118,9 +116,11 @@ const hint = computed(() => {
     case 'summon': return 'Escolha uma casa verde para invocar.'
     case 'spell': return 'Escolha onde lançar a magia.'
     case 'attach': return 'Escolha uma criatura sua.'
-    case 'play': return 'Clique em Jogar para pôr a carta em jogo.'
-    case 'creature': return 'Azul: mover · Vermelho: atacar.'
+    case 'creature': return 'Botão direito na criatura: mover, atacar ou ataque direto.'
+    case 'move': return 'Escolha uma casa azul para mover.'
+    case 'attack': return 'Escolha um inimigo em vermelho.'
   }
+  if (selected.value) return 'Botão direito na carta: jogar, Ritual ou descartar.'
   if (mustDraw.value) return 'Compre uma carta para começar o turno (D ou clique no baralho).'
   if (mustDiscard.value) return 'Mão cheia: escolha uma carta e descarte.'
   return 'Jogue cartas, mova e ataque. Espaço passa a vez.'
@@ -130,14 +130,31 @@ const hintIcons = computed(() => {
   void ctl.version.value
   if (over.value || !myTurn.value) return []
   if (ctl.ui.mode === 'summon') return ['Invocar']
-  if (ctl.ui.mode === 'creature') return ['Mover', 'Atacar']
+  if (ctl.ui.mode === 'move') return ['Mover']
+  if (ctl.ui.mode === 'attack') return ['Atacar']
   return []
 })
-const playLabel = computed(() => {
-  const c = selected.value
-  if (!c) return ''
-  return cardType(c) === CardType.SCENARIO ? 'Pôr cenário' : cardType(c) === CardType.QUEST ? 'Aceitar missão' : ''
+// menu do botão direito: título e itens
+const menuItems = computed(() => { void ctl.version.value; void ctl.ui.menu; return ctl.menuItems() })
+const menuTitle = computed(() => {
+  const m = ctl.ui.menu
+  if (!m) return ''
+  if (m.kind === 'hand') return selected.value?.display_name ?? ''
+  return ctl.state.getCreature(m.id)?.card.display_name ?? ''
 })
+// toque longo numa carta da mão abre o menu (no celular não há botão direito)
+let press: ReturnType<typeof setTimeout> | null = null
+let pressed = false
+function pressStart(e: PointerEvent, index: number): void {
+  if (e.pointerType === 'mouse') return
+  pressed = false
+  press = setTimeout(() => { pressed = true; ctl.openHandMenu(index, e.clientX, e.clientY) }, 500)
+}
+function pressEnd(): void { if (press) clearTimeout(press); press = null }
+function clickHand(index: number): void {
+  if (pressed) { pressed = false; return }
+  ctl.pickHand(index)
+}
 
 // no celular os painéis cobrem o tabuleiro: abrem só quando o jogador toca na aba
 const narrowQuery = window.matchMedia('(max-width: 760px)')
@@ -172,7 +189,7 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
 </script>
 
 <template>
-  <div class="cbm" :style="{ '--hud': hud }">
+  <div class="cbm" @contextmenu.prevent :style="{ '--hud': hud }">
     <div ref="host" class="cbm-board"></div>
 
     <!-- topo: navegação e dica -->
@@ -216,12 +233,6 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
     <div class="hud-actions">
       <div class="cbm-actions">
         <button class="cb-btn primary" :disabled="!myTurn || mustDraw || ctl.ui.animating" @click="ctl.endTurn()"><SkipForward :size="16" /> Passar a vez <kbd>Espaço</kbd></button>
-        <template v-if="selected && myTurn">
-          <button v-if="playLabel" class="cb-btn" @click="ctl.playSelected()"><Play :size="16" /> {{ playLabel }}</button>
-          <button v-if="canRitual" class="cb-btn" title="Paga o Nível com vida em vez de EXP" :class="{ on: ctl.ui.payWithHp }" @click="ctl.ui.payWithHp = !ctl.ui.payWithHp"><Droplet :size="16" /> {{ ctl.ui.payWithHp ? 'Pagando com vida' : 'Pagar com vida (Ritual)' }}</button>
-          <button class="cb-btn" @click="ctl.discardSelected()"><Trash2 :size="16" /> Descartar</button>
-          <button class="cb-btn" @click="ctl.clearSelection()"><GameIcon name="Cancelar" :size="16" /> Cancelar <kbd>Esc</kbd></button>
-        </template>
       </div>
     </div>
     <!-- baralho e cemitério: lado a lado, à direita da mão, abaixo do registro -->
@@ -242,7 +253,9 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
     <div ref="trayEl" class="hud-bottom">
       <div class="hud-tray">
         <div class="cbm-hand" :style="{ '--overlap': overlap + 'px' }">
-          <button v-for="c in hand" :key="c.i + c.id" class="cbm-hand-card" :class="{ up: ctl.ui.handIndex === c.i }" @click="ctl.pickHand(c.i)">
+          <button v-for="c in hand" :key="c.i + c.id" class="cbm-hand-card" :class="{ up: ctl.ui.handIndex === c.i }"
+            @click="clickHand(c.i)" @contextmenu.prevent="ctl.openHandMenu(c.i, $event.clientX, $event.clientY)"
+            @pointerdown="pressStart($event, c.i)" @pointerup="pressEnd" @pointerleave="pressEnd" @pointercancel="pressEnd">
             <GameCard :id="c.id" :playable="c.playable" :selected="ctl.ui.handIndex === c.i" />
           </button>
         </div>
@@ -250,6 +263,8 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
     </div>
 
     <TokenTip :ctl="ctl" />
+    <ContextMenu v-if="ctl.ui.menu && menuItems.length" :key="ctl.ui.menu.kind + (ctl.ui.menu.kind === 'hand' ? ctl.ui.menu.index : ctl.ui.menu.id)"
+      :x="ctl.ui.menu.x" :y="ctl.ui.menu.y" :title="menuTitle" :items="menuItems" @pick="(id: string) => ctl.chooseMenu(id)" @close="ctl.closeMenu()" />
     <transition name="cbm-fade"><div v-if="ctl.ui.toast" class="cbm-toast">{{ ctl.ui.toast }}</div></transition>
     <transition name="cbm-splash">
       <div v-if="ctl.ui.entrance" :key="ctl.ui.entrance.key" class="cbm-entrance">

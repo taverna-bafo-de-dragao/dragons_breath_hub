@@ -36,6 +36,8 @@ export class MemoryStore implements KeyValueStore {
 export class PlayerProgress {
   accountExp = 0
   displayName = DEFAULT_NAME
+  /** Carta cujo sprite é o avatar do jogador ('' = a primeira criatura da coleção que tiver sprite). */
+  avatar = ''
   skillMastery: Record<string, number> = {}
   equippedSkill = ''
   focusElement: number = Element.FIRE
@@ -149,6 +151,12 @@ export class PlayerProgress {
     return { id, modifier: this.skillProgress(id).modifier, element: this.focusElement }
   }
 
+  setAvatar(cardId: string): void {
+    this.avatar = cardId && this.countOf(cardId) > 0 ? cardId : ''
+    this.touch()
+    this.save()
+  }
+
   rename(name: string): void {
     const clean = name.trim()
     this.displayName = (clean || DEFAULT_NAME).slice(0, MAX_NAME_LENGTH)
@@ -207,6 +215,7 @@ export class PlayerProgress {
     this.packsSinceLegendary = 0
     this.accountExp = 0
     this.displayName = DEFAULT_NAME
+    this.avatar = ''
     this.skillMastery = {}
     this.equippedSkill = ''
     this.focusElement = Element.FIRE
@@ -222,7 +231,7 @@ export class PlayerProgress {
   toDict() {
     return {
       version: SAVE_VERSION, coins: this.coins, collection: { ...this.collection }, packs_since_legendary: this.packsSinceLegendary,
-      account_exp: this.accountExp, display_name: this.displayName, skill_mastery: { ...this.skillMastery },
+      account_exp: this.accountExp, display_name: this.displayName, avatar: this.avatar, skill_mastery: { ...this.skillMastery },
       equipped_skill: this.equippedSkill, focus_element: this.focusElement,
     }
   }
@@ -234,6 +243,7 @@ export class PlayerProgress {
     this.accountExp = num(d.account_exp, 0)
     this.displayName = typeof d.display_name === 'string' ? d.display_name : DEFAULT_NAME
     this.equippedSkill = typeof d.equipped_skill === 'string' ? d.equipped_skill : ''
+    this.avatar = typeof d.avatar === 'string' && this.cards.get(d.avatar) ? d.avatar : ''
     this.focusElement = num(d.focus_element, Element.FIRE)
     this.collection = {}
     // Cartas que não existem mais (removidas num rebalanceamento) somem da coleção.

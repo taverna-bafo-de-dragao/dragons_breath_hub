@@ -3,7 +3,7 @@
 .cbm > :not(.cbm-board) { position: absolute; z-index: 2; }
 /* tamanho da HUD (Opções > Tamanho da interface): tudo por cima do tabuleiro, menos o que segue o
    tabuleiro (ficha do token) ou cobre a tela (entrada da carta, resultado) */
-.cbm > :not(.cbm-board):not(.tip):not(.cbm-entrance):not(.cbm-end) { zoom: var(--hud, 1); }
+.cbm > :not(.cbm-board):not(.tip):not(.cbm-entrance):not(.cbm-end):not(.ctx) { zoom: var(--hud, 1); }
 
 /* canto: menu e tela cheia; dica no topo */
 .hud-corner { top: var(--edge); left: var(--edge); display: flex; gap: 6px; }
@@ -119,3 +119,14 @@
 }
 .hud-hint .gi { margin-right: 6px; vertical-align: -3px; }
 .pile-icon { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 50px; color: var(--cb); opacity: .85; }
+
+/* menu do botão direito (carta da mão ou token) */
+.ctx { position: fixed !important; z-index: 20 !important; min-width: 190px; padding: 6px; display: flex; flex-direction: column; gap: 2px; background: rgba(11, 13, 17, .96); border: 1px solid var(--line-2); border-top: 2px solid var(--cb); border-radius: 4px; box-shadow: 4px 4px 0 #000; }
+.ctx-title { padding: 2px 8px 6px; font: 18px/1.05 var(--font-display); letter-spacing: .5px; font-weight: 400; color: var(--ink); border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+.ctx-item { display: flex; align-items: center; gap: 10px; padding: 7px 8px; background: none; border: 0; border-radius: 3px; color: var(--ink-2); font: 600 14px var(--font-ui); text-align: left; cursor: pointer; }
+.ctx-item:hover:not(:disabled) { background: color-mix(in srgb, var(--cb) 14%, transparent); color: var(--ink); }
+.ctx-item.danger:not(:disabled) { color: #ffb4a8; }
+.ctx-item.danger:hover:not(:disabled) { background: rgba(255, 90, 79, .16); }
+.ctx-item:disabled { opacity: .45; cursor: default; }
+.ctx-item span { display: flex; flex-direction: column; }
+.ctx-item small { font: 500 11px var(--font-ui); color: var(--ink-3); }

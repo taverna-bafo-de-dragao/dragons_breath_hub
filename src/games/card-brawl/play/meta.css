@@ -162,3 +162,13 @@
 }
 .mm { position: relative; }
 .mm-hub { position: absolute; top: 14px; left: var(--gutter); }
+
+/* perfil: avatar (o sprite de uma carta da coleção) */
+.pf-avatar { display: flex; gap: 16px; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 12px; }
+.pf-avatar-now { margin: 0; width: 132px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; background: radial-gradient(circle at 50% 55%, rgba(139, 224, 78, .16), transparent 70%), #0b0d11; border: 1px solid var(--cb); border-radius: 4px; }
+.pf-avatar-now figcaption { font: 600 13px var(--font-ui); color: var(--ink-2); text-align: center; padding: 0 6px; }
+.pf-avatar-pick { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pf-avatars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; }
+.pf-avatars button { width: 100%; height: 60px; display: grid; place-items: center; background: #0b0d11; border: 1px solid var(--line-2); border-radius: 3px; cursor: pointer; }
+.pf-avatars button:hover { border-color: var(--cb); }
+.pf-avatars button.on { border-color: var(--cb); background: color-mix(in srgb, var(--cb) 14%, #0b0d11); box-shadow: 0 0 0 1px var(--cb); }

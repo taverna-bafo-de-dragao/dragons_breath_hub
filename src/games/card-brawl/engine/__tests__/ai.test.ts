@@ -145,9 +145,10 @@ describe('geração de jogadas', () => {
   it('oferece o ataque direto quando a borda está ao alcance', () => {
     const m = opponentTurn()
     const row = MatchManager.summonerRow(0)
-    const c = place(m, 'goblin_fighter', 1, at(5, row - 1))
+    // o invocador fica além da última fileira: corpo a corpo só o alcança parado nela
+    const c = place(m, 'goblin_fighter', 1, at(5, row))
     expect(Generator.attacks(m, 1).filter(a => a.targetPlayerIndex >= 0).length).toBe(1)
-    moveTo(m, c, at(5, row - 3))
+    moveTo(m, c, at(5, row - 1))
     for (const a of Generator.attacks(m, 1)) expect(a.targetPlayerIndex).toBeLessThan(0)
   })
 
@@ -307,8 +308,8 @@ describe('decisões', () => {
   it('o berserker vai no invocador antes da criatura', () => {
     const m = opponentTurn()
     const row = MatchManager.summonerRow(0)
-    plain(m, 1, at(5, row - 1))
-    plain(m, 0, at(6, row - 1))
+    plain(m, 1, at(5, row))
+    plain(m, 0, at(6, row))
     expect(ai(aggro).chooseAction(m.state)?.targetPlayerIndex).toBe(0)
   })
 

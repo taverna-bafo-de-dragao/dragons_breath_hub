@@ -40,7 +40,6 @@ const hasManual = computed(() => {
       <div v-if="who" class="ins-who" :class="creature?.ownerIndex === ctl.human ? 'mine' : 'theirs'">{{ who }}</div>
       <GameCard :id="cardId" size="big" :creature="creature" :version="ctl.version.value" />
       <div v-if="selectedMine" class="ins-actions">
-        <button v-if="ctl.canReachSummoner()" class="cb-btn danger" @click="ctl.attackSummoner()"><GameIcon name="Atacar" :size="16" /> Atacar o invocador</button>
         <button v-if="hasManual" class="cb-btn" @click="ctl.activateSelected()">Ativar efeito</button>
       </div>
     </template>

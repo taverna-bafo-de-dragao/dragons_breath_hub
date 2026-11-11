@@ -4,8 +4,8 @@
 import { reactive, shallowRef } from 'vue'
 import { CONFIG } from '../engine/config'
 import { Action, Ev, type ActionResult, type MatchAction, type MatchEvent } from '../engine/actions'
-import { cardType, isCreature, isSpell } from '../engine/cards'
-import { CardType, MatchPhase, TargetShape } from '../engine/enums'
+import { cardType, isCreature, isSpell, printedClassEffects } from '../engine/cards'
+import { CardType, ClassEffect, MatchPhase, TargetShape } from '../engine/enums'
 import { MatchManager } from '../engine/manager'
 import { cellKey, footprint, footprintReach, isInside } from '../engine/board'
 import { needsAim } from '../engine/targeting'
@@ -31,10 +31,19 @@ export type Mode =
   | 'spell'     // magia: escolher a casa-alvo
   | 'attach'    // equipamento/habilidade: escolher criatura aliada
   | 'play'      // cenário/missão: confirmar
-  | 'creature'  // criatura em campo escolhida: mover ou atacar
+  | 'creature'  // criatura em campo escolhida (o menu do botão direito diz o que fazer)
+  | 'move'      // Mover (menu): escolher a casa
+  | 'attack'    // Atacar (menu): escolher o inimigo
   | 'choose'    // o motor pediu uma mira
 
 export type Highlight = 'deploy' | 'move' | 'attack' | 'aim' | 'choose' | 'ally' | 'threat'
+
+/** Animação no avatar do invocador: uma folha de efeito (opcional) e a marca com ícone e valor. */
+export interface SummonerFx { key: number; src?: string; row?: number; fps?: number; badge?: { icon: string; text: string; tone: 'up' | 'down' } }
+
+/** Um item do menu do botão direito (carta da mão ou token). */
+export interface MenuItem { id: string; label: string; icon: string; disabled?: boolean; danger?: boolean; hint?: string }
+export type MenuTarget = { kind: 'hand'; index: number; x: number; y: number } | { kind: 'token'; id: number; x: number; y: number }
 
 export interface LogEntry { id: number; text: string; kind: 'turn' | 'mine' | 'theirs' | 'combat' | 'effect' | 'end' }
 
@@ -94,6 +103,10 @@ export class MatchController {
     entrance: null as { cardId: string; splash: string; key: number } | null,
     /** Criatura sob o cursor, em px da tela (a ficha de atributos aparece ali). */
     hoverTip: null as HoverTip | null,
+    /** Menu do botão direito aberto (carta da mão ou token). */
+    menu: null as MenuTarget | null,
+    /** O que toca no avatar de cada invocador agora (golpe, cura): a folha e a marca. */
+    summonerFx: { 0: null, 1: null } as Record<number, SummonerFx | null>,
   })
   log = reactive<LogEntry[]>([])
   /** Eventos novos para o tabuleiro animar (dano, morte...). */
@@ -255,10 +268,11 @@ export class MatchController {
 
   /** A câmera mostra o tabuleiro inteiro enquanto uma carta é jogada ou um efeito pede alvo. */
   wantsWideView(): boolean {
-    return ['summon', 'spell', 'attach', 'play', 'choose'].includes(this.ui.mode)
+    return ['summon', 'spell', 'attach', 'play', 'choose', 'move', 'attack'].includes(this.ui.mode)
   }
 
   clearSelection(): void {
+    this.ui.menu = null
     this.ui.inspect = null
     this.ui.handIndex = -1
     this.ui.creatureId = 0
@@ -281,24 +295,127 @@ export class MatchController {
     return this.isMyTurn() && this.me().hasDrawnThisTurn && this.manager.canPlay(this.human, card)
   }
 
-  /** Clique numa carta da mão: escolhe (ou joga, se não precisa de alvo). */
+  /** Clique numa carta da mão: escolhe e mostra no inspetor. As ações ficam no botão direito. */
   pickHand(index: number): void {
     if (this.ui.mode === 'choose') return
     playSfx('select')
     const id = this.me().hand[index]
     const card = id ? this.card(id) : null
     if (!card) return
-    if (this.ui.handIndex === index) { this.clearSelection(); return }
+    if (this.ui.handIndex === index && !this.ui.menu) { this.clearSelection(); return }
     this.clearSelection()
     this.ui.inspect = { kind: 'card', id: card.id }
-    if (!this.isMyTurn()) return
     this.ui.handIndex = index
+  }
+
+  // --- menu do botão direito -----------------------------------------------------------
+
+  /** Botão direito numa carta da mão: escolhe a carta e abre o menu dela. */
+  openHandMenu(index: number, x: number, y: number): void {
+    if (this.ui.mode === 'choose') return
+    const id = this.me().hand[index]
+    if (!id) return
+    this.clearSelection()
+    this.ui.inspect = { kind: 'card', id }
+    this.ui.handIndex = index
+    if (this.isMyTurn()) this.ui.menu = { kind: 'hand', index, x, y }
+  }
+
+  /** Botão direito num token: o seu, na sua vez, abre o menu; o resto só é inspecionado. */
+  openTokenMenu(cell: Cell, x: number, y: number): void {
+    if (this.ui.mode === 'choose') return
+    const c = this.state.getCreatureAt(cell)
+    if (!c) { this.clearSelection(); return }
+    this.clearSelection()
+    this.ui.inspect = { kind: 'creature', id: c.instanceId }
+    if (c.ownerIndex !== this.human || !this.isMyTurn()) return
+    this.ui.mode = 'creature'
+    this.ui.creatureId = c.instanceId
+    this.ui.menu = { kind: 'token', id: c.instanceId, x, y }
+  }
+
+  closeMenu(): void { this.ui.menu = null }
+
+  /** O que jogar uma carta da mão faz, pelo tipo. */
+  playLabelFor(card: CardData): { label: string; icon: string } {
     switch (cardType(card)) {
-      case CardType.CREATURE: this.ui.mode = 'summon'; break
-      case CardType.SPELL: this.ui.mode = 'spell'; break
-      case CardType.EQUIPMENT: case CardType.ABILITY: this.ui.mode = 'attach'; break
-      default: this.ui.mode = 'play'
+      case CardType.CREATURE: return { label: 'Invocar', icon: 'Invocar' }
+      case CardType.SPELL: return { label: 'Lançar', icon: 'Magia' }
+      case CardType.EQUIPMENT: return { label: 'Equipar', icon: 'Equipamento' }
+      case CardType.ABILITY: return { label: 'Ensinar', icon: 'Habilidade' }
+      case CardType.SCENARIO: return { label: 'Pôr cenário', icon: 'Cenário' }
+      default: return { label: 'Aceitar missão', icon: 'Missão' }
     }
+  }
+
+  menuItems(): MenuItem[] {
+    void this.version.value
+    const m = this.ui.menu
+    if (!m) return []
+    if (m.kind === 'hand') {
+      const card = this.selectedHandCard()
+      if (!card) return []
+      const play = this.playLabelFor(card)
+      const blocked = !this.canPlay(card)
+      const items: MenuItem[] = [{ id: 'play', ...play, disabled: blocked, hint: blocked ? this.whyNot() : '' }]
+      if (isCreature(card) && printedClassEffects(card).includes(ClassEffect.RITUAL)) {
+        items.push({ id: 'ritual', label: 'Ritual', icon: 'Ritual', hint: 'Paga o Nível com vida em vez de EXP' })
+      }
+      items.push({ id: 'discard', label: 'Descartar', icon: 'Cemitério' }, { id: 'cancel', label: 'Cancelar', icon: 'Cancelar' })
+      return items
+    }
+    const c = this.state.getCreature(m.id)
+    if (!c) return []
+    const moves = c.canMove() && this.manager.getLegalMoves(c.instanceId).length > 0
+    // por que não dá: acabou de chegar, condição que prende, ou já usou a ação do turno
+    const fresh = c.summonedThisTurn && !c.hasClassEffect(ClassEffect.INITIATIVE)
+    const why = (used: string) => (fresh ? 'Acabou de ser invocada' : used)
+    return [
+      { id: 'move', label: 'Mover', icon: 'Mover', disabled: !moves, hint: moves ? '' : why('Sem movimento neste turno') },
+      { id: 'attack', label: 'Atacar', icon: 'Atacar', disabled: !this.attackTargets(c).length, hint: this.attackTargets(c).length ? '' : (c.canAttack() ? 'Nenhum inimigo ao alcance' : why('Já agiu neste turno')) },
+      { id: 'direct', label: 'Ataque Direto', icon: 'Atacar', danger: true, disabled: !this.canReachSummoner(), hint: this.canReachSummoner() ? '' : c.canAttack() ? 'O invocador está fora do alcance' : why('Já agiu neste turno') },
+      { id: 'cancel', label: 'Cancelar', icon: 'Cancelar' },
+    ]
+  }
+
+  /** Por que a carta não pode ser jogada agora (o menu mostra o item apagado com o motivo). */
+  private whyNot(): string {
+    if (!this.isMyTurn()) return REASONS.not_your_turn
+    if (!this.me().hasDrawnThisTurn) return REASONS.must_draw_first
+    return 'Sem EXP ou energia suficiente'
+  }
+
+  chooseMenu(id: string): void {
+    const m = this.ui.menu
+    this.ui.menu = null
+    if (!m) return
+    if (id === 'cancel') { this.clearSelection(); return }
+    if (m.kind === 'hand') {
+      const card = this.selectedHandCard()
+      if (!card) return
+      if (id === 'discard') { this.discardSelected(); return }
+      if (id === 'ritual') { this.ui.payWithHp = true; this.ui.mode = 'summon'; return }
+      switch (cardType(card)) {
+        case CardType.CREATURE: this.ui.mode = 'summon'; break
+        case CardType.SPELL: this.ui.mode = 'spell'; break
+        case CardType.EQUIPMENT: case CardType.ABILITY: this.ui.mode = 'attach'; break
+        default: this.playSelected()
+      }
+      return
+    }
+    if (id === 'move') this.ui.mode = 'move'
+    else if (id === 'attack') this.ui.mode = 'attack'
+    else if (id === 'direct') this.attackSummoner()
+  }
+
+  /** Inimigos que a criatura pode atacar agora. */
+  attackTargets(me: CreatureInstance): CreatureInstance[] {
+    if (!me.canAttack()) return []
+    return this.state.getCreatures(this.opponent).filter(enemy => {
+      if (!enemy.canBeAttacked()) return false
+      const d = footprintReach(me.getFootprint(), enemy.getFootprint())
+      return d >= 0 && d <= me.getAttackRange()
+    })
   }
 
   /** Cenários e missões: sem alvo. */
@@ -364,32 +481,44 @@ export class MatchController {
       } else this.toast('Escolha uma criatura sua.')
       return
     }
-    if (mode === 'creature') {
-      const me = this.selectedCreature()
-      if (me && occupant && occupant.ownerIndex !== this.human) {
+    const me = this.selectedCreature()
+    if (mode === 'attack' && me) {
+      if (occupant && occupant.ownerIndex !== this.human) {
         const r = this.submit(Action.attack(this.human, me.instanceId, occupant.instanceId))
-        if (r.ok && !me.canAttack()) this.clearSelection()
+        if (r.ok) this.selectOnly(me)
         return
       }
-      if (me && !occupant && this.isMyTurn()) {
-        this.submit(Action.move(this.human, me.instanceId, cell))
-        return
-      }
+      this.selectOnly(me)
+      return
     }
-    // escolher uma criatura (ou só inspecionar)
-    if (occupant) {
-      if (occupant.ownerIndex === this.human && this.isMyTurn()) {
-        this.ui.inspect = { kind: 'creature', id: occupant.instanceId }
-        this.ui.handIndex = -1
-        this.ui.mode = 'creature'
-        this.ui.creatureId = occupant.instanceId
+    if (mode === 'move' && me) {
+      if (!occupant && this.isMyTurn()) {
+        const r = this.submit(Action.move(this.human, me.instanceId, cell))
+        if (r.ok) this.selectOnly(me)
         return
       }
+      this.selectOnly(me)
+      return
+    }
+    // clique esquerdo: escolher uma criatura e mostrar (as ações ficam no botão direito)
+    if (occupant) {
       this.clearSelection()
       this.ui.inspect = { kind: 'creature', id: occupant.instanceId }
+      if (occupant.ownerIndex === this.human && this.isMyTurn()) {
+        this.ui.mode = 'creature'
+        this.ui.creatureId = occupant.instanceId
+      }
       return
     }
     this.clearSelection()
+  }
+
+  /** Depois de mover ou atacar, a criatura continua escolhida (para a próxima ação no menu). */
+  private selectOnly(c: CreatureInstance): void {
+    this.ui.menu = null
+    this.ui.mode = c.isAlive() ? 'creature' : 'idle'
+    this.ui.creatureId = c.isAlive() ? c.instanceId : 0
+    this.ui.inspect = c.isAlive() ? { kind: 'creature', id: c.instanceId } : null
   }
 
   // --- realces ------------------------------------------------------------------------
@@ -415,19 +544,15 @@ export class MatchController {
       }
     } else if (mode === 'attach') {
       for (const c of this.state.getCreatures(this.human)) for (const f of c.getFootprint()) set(f, 'ally')
-    } else if (mode === 'creature') {
+    } else if (mode === 'move') {
       const me = this.selectedCreature()
       if (me) {
         for (const t of this.manager.state.getThreatCellsFor(this.human)) set({ x: t % 1000, y: Math.floor(t / 1000) }, 'threat')
         for (const a of this.manager.getLegalMoves(me.instanceId)) for (const f of footprint(a, me.getExtent())) set(f, 'move')
-        if (me.canAttack()) {
-          for (const enemy of this.state.getCreatures(this.opponent)) {
-            if (!enemy.canBeAttacked()) continue
-            const d = footprintReach(me.getFootprint(), enemy.getFootprint())
-            if (d >= 0 && d <= me.getAttackRange()) for (const f of enemy.getFootprint()) set(f, 'attack')
-          }
-        }
       }
+    } else if (mode === 'attack') {
+      const me = this.selectedCreature()
+      if (me) for (const enemy of this.attackTargets(me)) for (const f of enemy.getFootprint()) set(f, 'attack')
     }
     return out
   }

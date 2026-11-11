@@ -553,10 +553,15 @@ export class MatchManager {
     return Array.from({ length: WIDTH }, (_, x) => ({ x, y: row }))
   }
 
+  /**
+   * O invocador fica fora do tabuleiro, uma casa além da última fileira (a primeira do lado dele).
+   * Corpo a corpo (alcance 1) só o atinge parado nessa fileira; à distância, quando o alcance
+   * passa dela. RULE_CHANGES #14.
+   */
   canReachSummoner(attacker: CreatureInstance | null, target: number): boolean {
     if (!attacker || target === attacker.ownerIndex) return false
     const d = footprintReach(attacker.getFootprint(), MatchManager.summonerEdge(target))
-    return d >= 0 && d <= attacker.getAttackRange()
+    return d >= 0 && d + 1 <= attacker.getAttackRange()
   }
 
   /** Jogador 0 invoca nas 4 linhas de baixo; jogador 1 nas 4 de cima. */

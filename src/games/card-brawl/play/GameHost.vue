@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { loadWiki, wiki } from '../data.js'
 import { MatchController } from './controller'
 import { newSetup } from './setup'
+import { playerAvatar } from './avatar'
 import { enterFullscreen, leaveFullscreen, settings, useProgress } from './store'
 import { STARTER_DECK_NAME } from '../engine/economy/progress'
 import { playMusic } from './audio'
@@ -50,7 +51,7 @@ function start(profileId: string | null): void {
   ctl.value?.dispose()
   const progress = useProgress()
   const name = progress.deckNames().includes(settings.lastDeck) ? settings.lastDeck : STARTER_DECK_NAME
-  ctl.value = new MatchController(newSetup(profileId, { deck: progress.getDeck(name), deckName: name, name: progress.displayName, skill: progress.loadout() }))
+  ctl.value = new MatchController(newSetup(profileId, { deck: progress.getDeck(name), deckName: name, name: progress.displayName, skill: progress.loadout(), avatar: playerAvatar(progress) }))
   if (import.meta.env.DEV) (window as any).__cb = ctl.value
   key.value++
 }

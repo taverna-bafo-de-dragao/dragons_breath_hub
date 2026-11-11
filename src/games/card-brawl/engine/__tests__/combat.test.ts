@@ -127,6 +127,27 @@ describe('combate', () => {
     expect(creaturesIn(m.state, [at(6, 8)], pattern, 0)).toContain(hidden)
   })
 
+  describe('o invocador fica além da última fileira', () => {
+    it('corpo a corpo só o atinge parado na última fileira', () => {
+      const melee = place(m, 'lizardfolk_spearman', 0, at(5, 1))
+      expect(melee.getAttackRange()).toBe(1)
+      expect(m.canReachSummoner(melee, 1)).toBe(false)
+      melee.anchor = at(5, 0)
+      expect(m.canReachSummoner(melee, 1)).toBe(true)
+    })
+    it('à distância o atinge quando o alcance passa da última fileira', () => {
+      const archer = placeWithEffects(m, 'goblin_archer', 0, at(5, 2), [ClassEffect.REACH])
+      const range = archer.getAttackRange()
+      expect(range).toBeGreaterThan(1)
+      // distância até a última fileira (y = 0) + 1 casa até o invocador
+      expect(m.canReachSummoner(archer, 1)).toBe(2 + 1 <= range)
+      archer.anchor = at(5, range - 1)
+      expect(m.canReachSummoner(archer, 1)).toBe(true)
+      archer.anchor = at(5, range)
+      expect(m.canReachSummoner(archer, 1)).toBe(false)
+    })
+  })
+
   describe('escondidas só são alcançadas por área', () => {
     const single = (side: number = TargetSide.ENEMY): TargetPatternData => ({ $class: 'TargetPattern', shape: TargetShape.SINGLE, side, filter: 0, max_targets: 1, radius: 3, can_target_summoner: false })
     const blast: TargetPatternData = { $class: 'TargetPattern', shape: TargetShape.BLAST, side: TargetSide.ENEMY, filter: 0, max_targets: -1, radius: 1, can_target_summoner: false }

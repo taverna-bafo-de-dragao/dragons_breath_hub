@@ -12,7 +12,7 @@ import {
   mdiSword, mdiBullseyeArrow, mdiBookOpenBlankVariant, mdiShield,
   // efeitos de classe
   mdiArmFlex, mdiSecurity, mdiHorseVariantFast, mdiMace, mdiBowArrow, mdiRunFast, mdiTimerSand, mdiIncognito,
-  mdiHandBackRight, mdiAtom, mdiWizardHat, mdiStarDavid, mdiWeatherSunny, mdiHeartPlus, mdiShieldStar,
+  mdiHandBackRight, mdiAtom, mdiWizardHat, mdiStarDavid, mdiWeatherSunny, mdiHeartPlus, mdiShieldStar, mdiHeartBroken,
   mdiMusicNote, mdiBookCross, mdiShieldCheck,
   // ativadores
   mdiCircleSmall, mdiFlag, mdiMedal, mdiTargetAccount, mdiCardsPlaying, mdiHeadLightbulb, mdiMirror, mdiAutoFix,
@@ -96,6 +96,8 @@ const OTHERS: Record<string, string> = {
   Pequeno: mdiSizeS, 'Médio': mdiSizeM, Grande: mdiSizeL, Enorme: mdiSizeXl, Gigantesco: mdiSizeXxl,
   // efeitos de atributo
   Buff: mdiArrowUpBoldHexagonOutline, Debuff: mdiArrowDownBoldHexagonOutline,
+  // dano e cura (marca sobre o token e no avatar do invocador)
+  Dano: mdiHeartBroken, Cura: mdiHeartPlus,
   // atributos e raridade na carta
   VEL: mdiShoeSneaker, 'ATK corpo a corpo': mdiSword, 'ATK à distância': mdiBowArrow, DEF: mdiShield, Raridade: mdiRhombus,
   // tendência (com prefixo: "Neutro" sozinho é o elemento)
