@@ -15,6 +15,7 @@ import { CATALOG } from '../economy/shop'
 import { gameIcon } from '../../icons'
 import { CONFIG } from '../config'
 import { MatchManager } from '../manager'
+import { animChain } from '../../play/animChain'
 import { PERSONALITIES, PROFILES, profileFromRaw } from '../ai/personality'
 import { newSetup, STARTER_DECK } from '../../play/setup'
 
@@ -212,5 +213,26 @@ describe('configuração do motor', () => {
   })
   it('valores fora da faixa são erro', () => {
     expect(validateConfig({ starting_hp: 0, anim_fps: 61 })).toHaveLength(2)
+  })
+})
+
+describe('sequência de animações', () => {
+  it('o 1º passo vem dos campos de sempre e os extras seguem na ordem', () => {
+    const c = { attack_animation: 'res://a/1.png', attack_animation_fps: 20, attack_animation_extra: [{ animation: 'res://a/2.png', color: 3, fps: 12 }, { animation: null, color: null, fps: 15 }] }
+    expect(animChain(c, 'attack')).toEqual([
+      { animation: 'res://a/1.png', color: null, fps: 20 },
+      { animation: 'res://a/2.png', color: 3, fps: 12 },
+    ])
+    expect(animChain({}, 'summon')).toEqual([{ animation: null, color: null, fps: null }])
+  })
+  it('salvar descarta passos extras sem folha e guarda a cor do ataque', () => {
+    const c = creature() as any
+    c.attack_animation_color = 4
+    c.summon_animation_extra = [{ animation: 'res://assets/animations/effects/10.png', color: 1, fps: 15 }, { animation: null, color: null, fps: 15 }]
+    c.effect_animation_extra = [{ animation: null, color: null, fps: 15 }]
+    const saved = saveCard(c) as any
+    expect(saved.attack_animation_color).toBe(4)
+    expect(saved.summon_animation_extra).toHaveLength(1)
+    expect(saved.effect_animation_extra).toBeUndefined()
   })
 })

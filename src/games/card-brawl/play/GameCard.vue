@@ -143,6 +143,7 @@ const view = computed(() => {
     name: c.display_name, type, rarity, creature: isCreature(c), element, corner, level, levelTip, vel, atk, def, elementTip,
     rarityTip: { icon: 'Raridade', color: (RARITY_COLORS as any)[rarity], title: `Raridade: ${rarity}`, text: 'Quanto mais rara, menos sai nos pacotes e mais vale na venda.' } as TipContent,
     parts: [...specialParts, ...classParts], specialParts, classParts, statusParts, gear, traits,
+    specialName: c.special_effect?.display_name?.trim() || '',
     description: (look.value?.description as string) || '',
   }
 })
@@ -189,6 +190,7 @@ const view = computed(() => {
         </div>
       </template>
       <template v-else>
+        <b v-if="view.specialName" class="gc-special-name">{{ view.specialName }}</b>
         <p v-if="view.description" class="gc-text">{{ view.description }}</p>
         <Tip v-for="(p, i) in view.parts" :key="i" :tip="p.tip" class="gc-line">
           <GameIcon :name="p.icon" :size="18" /><span><b>{{ p.tip.title }}</b> {{ p.text }}</span>

@@ -3,7 +3,8 @@
 // no jogo nem na Wiki. "Salvar" guarda em memória (e a partida passa a usar a versão salva);
 // "Patch" baixa um .md com todas as alterações, que é como a base do jogo é atualizada.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Search, Save, FileDown, Undo2, AlertTriangle, CircleX, Mic, Music, Image, Film, Plus, ArrowLeft } from 'lucide-vue-next'
+import { Search, Save, FileDown, Undo2, AlertTriangle, CircleX, Mic, Music, Image, Film, Plus, ArrowLeft, ArrowUp, ArrowDown, X } from 'lucide-vue-next'
+import { newStep, type AnimKind, type AnimStep } from '../play/animChain'
 import { useRouter } from 'vue-router'
 import { loadWiki } from '../data.js'
 import { breakdown } from '../engine/cost'
@@ -124,24 +125,56 @@ const setMedia = (key: string, v: string) => { if (draft.value) (draft.value as 
 // --- animações -----------------------------------------------------------------------------------
 /** Linha da folha para cada elemento (a mesma tabela do tabuleiro). */
 const ELEMENT_ROW: Record<number, number> = { 0: 5, 1: 0, 2: 2, 3: 3, 4: 5, 5: 2, 6: 2, 7: 4, 8: 8, 9: 7, 10: 1, 11: 6, 12: 3 }
-const ANIMS = [
+const ANIMS: { prefix: AnimKind; title: string; icon: string; note: string; creatureOnly?: boolean }[] = [
   { prefix: 'summon', title: 'Animação de invocação', icon: 'Invocar', note: 'Toca quando a carta entra em jogo, depois da Splash Art. Sem folha própria, criaturas usam a invocação padrão na cor do elemento.' },
   { prefix: 'effect', title: 'Animação de efeito', icon: 'Magia', note: 'Toca nas casas atingidas quando o efeito especial resolve. Sem folha, o jogo só realça as casas.' },
-  { prefix: 'attack', title: 'Animação de ataque', icon: 'Atacar', note: 'Toca no alvo de cada golpe, na cor do elemento da criatura (vermelho sem elemento).', creatureOnly: true },
+  { prefix: 'attack', title: 'Animação de ataque', icon: 'Atacar', note: 'Toca no alvo de cada golpe. Sem cor escolhida, usa a cor do elemento da criatura (vermelho sem elemento).', creatureOnly: true },
 ]
-function animOf(prefix: string) {
+/** Cada passo da sequência com a folha que toca de fato e a linha de cor (como o tabuleiro decide). */
+function stepsOf(prefix: AnimKind) {
   const d = draft.value as any
-  if (!d) return null
-  const own = d[`${prefix}_animation`] as string | null
-  const path = own || DEFAULT_SHEETS[prefix]
-  const sheet = sheetFor(path)
+  if (!d) return []
   const element = d.element ?? 0
-  let row = d[`${prefix}_animation_color`] ?? 0
-  if (prefix === 'attack') row = element ? ELEMENT_ROW[element] ?? 7 : 7
-  else if (prefix === 'summon' && !own) row = ELEMENT_ROW[element] ?? 5
-  const usesDefault = !own && !!DEFAULT_SHEETS[prefix]
-  return { own, sheet, row, fps: d[`${prefix}_animation_fps`] ?? 15, usesDefault, enabled: d[`${prefix}_animation_enabled`] !== false }
+  const elementRow = element ? ELEMENT_ROW[element] ?? 7 : 7
+  return animChainAll(d, prefix).map((step, i) => {
+    const path = step.animation || (i === 0 ? DEFAULT_SHEETS[prefix] : '')
+    const usesDefault = !step.animation && i === 0 && !!DEFAULT_SHEETS[prefix]
+    // sem cor: ataque na cor do elemento; invocação padrão na cor do elemento; o resto na 1ª linha
+    const fallback = prefix === 'attack' ? elementRow : prefix === 'summon' && usesDefault ? ELEMENT_ROW[element] ?? 5 : 0
+    return { step, i, sheet: sheetFor(path), row: step.color ?? fallback, fps: step.fps ?? 15, usesDefault }
+  })
 }
+/** Todos os passos, inclusive extras ainda sem folha (para editar). */
+function animChainAll(d: any, prefix: AnimKind): AnimStep[] {
+  const first: AnimStep = { animation: d[prefix + '_animation'] ?? null, color: d[prefix + '_animation_color'] ?? null, fps: d[prefix + '_animation_fps'] ?? null }
+  return [first, ...((d[prefix + '_animation_extra'] ?? []) as AnimStep[])]
+}
+const extrasOf = (prefix: AnimKind): AnimStep[] => {
+  const d = draft.value as any
+  if (!Array.isArray(d[prefix + '_animation_extra'])) d[prefix + '_animation_extra'] = []
+  return d[prefix + '_animation_extra']
+}
+/** Grava um campo do passo: o 1º nos campos de sempre, os outros na lista extra. */
+function setStep(prefix: AnimKind, i: number, field: keyof AnimStep, value: string | number | null): void {
+  const d = draft.value as any
+  if (!d) return
+  if (i === 0) d[field === 'animation' ? prefix + '_animation' : prefix + '_animation_' + field] = value
+  else (extrasOf(prefix)[i - 1] as any)[field] = value
+}
+function addStep(prefix: AnimKind): void { extrasOf(prefix).push(newStep()) }
+function removeStep(prefix: AnimKind, i: number): void {
+  const list = extrasOf(prefix)
+  list.splice(i - 1, 1)
+  if (!list.length) delete (draft.value as any)[prefix + '_animation_extra']
+}
+/** Troca o passo i com o seguinte (o 1º troca com o 1º extra: os dois mudam de lugar). */
+function swapSteps(prefix: AnimKind, i: number): void {
+  const all = animChainAll(draft.value as any, prefix)
+  if (i < 0 || i + 1 >= all.length) return
+  const a = { ...all[i] }, b = { ...all[i + 1] }
+  for (const f of ['animation', 'color', 'fps'] as const) { setStep(prefix, i, f, b[f]); setStep(prefix, i + 1, f, a[f]) }
+}
+const colorNull = (prefix: AnimKind, i: number) => (prefix === 'attack' || (prefix === 'summon' && i === 0) ? 'Cor do elemento' : 'Padrão (1ª linha)')
 const animVisible = (a: { creatureOnly?: boolean; prefix: string }) => !a.creatureOnly || !!creature.value
 const sheetLabel = (s: { name: string; frames: number }) => `${s.name} · ${s.frames} quadros`
 
@@ -279,7 +312,7 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
                 <div class="mst-stage">
                   <template v-if="sprite?.sprite">
                     <figure><SpriteAnim :sprite="sprite.sprite" :scale="4" /><figcaption>Mão (4×)</figcaption></figure>
-                    <figure class="mst-cell"><SpriteAnim :sprite="sprite.sprite" :scale="4" /><i class="mst-shadow"></i><figcaption>Token (casa 64)</figcaption></figure>
+                    <figure class="mst-cell"><SpriteAnim :sprite="sprite.sprite" :scale="4" /><figcaption>Token (casa 64)</figcaption></figure>
                     <figure><SpriteAnim :sprite="sprite.sprite" :scale="7" /><figcaption>Inspetor (7×)</figcaption></figure>
                   </template>
                   <p v-else class="ms-note">{{ draft.art ? 'Arte sem animação exportada para a Web.' : 'Sem sprite.' }}</p>
@@ -321,24 +354,45 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
             <template v-for="a in ANIMS" :key="a.prefix">
               <section v-if="animVisible(a)" class="mst-box mst-anim">
                 <h3><GameIcon :name="a.icon" :size="20" /> {{ a.title }}</h3>
-                <div class="mst-anim-row">
-                  <div class="mst-anim-form">
-                    <Field :obj="(draft as any)" :spec="{ key: a.prefix + '_animation_enabled', label: 'Ativa', kind: 'bool' }" />
-                    <label class="mf">
-                      <span class="mf-label"><Film :size="13" /> Folha</span>
-                      <select :value="(draft as any)[a.prefix + '_animation'] ?? ''" @change="setMedia(a.prefix + '_animation', ($event.target as HTMLSelectElement).value)">
-                        <option value="">{{ DEFAULT_SHEETS[a.prefix] ? 'Padrão do jogo' : '— nenhuma —' }}</option>
-                        <option v-for="s in sheets.list" :key="s.path" :value="s.path">{{ sheetLabel(s) }}</option>
-                      </select>
-                    </label>
-                    <Field v-if="a.prefix !== 'attack'" :obj="(draft as any)" :spec="{ key: a.prefix + '_animation_color', label: 'Cor (linha da folha)', kind: 'select', options: OPTIONS.effectColor }" />
-                    <Field :obj="(draft as any)" :spec="{ key: a.prefix + '_animation_fps', label: 'Quadros por segundo', kind: 'number', min: 1, max: 60 }" />
-                    <Field :obj="(draft as any)" :spec="{ key: a.prefix + '_screen_animation', label: 'Em tela cheia', kind: 'bool' }" />
-                    <p class="ms-note">{{ a.note }}<template v-if="animOf(a.prefix)?.usesDefault"> Usando a padrão{{ a.prefix === 'summon' ? ` na cor de ${ELEMENT_LABELS[(draft as any).element ?? 0]}` : '' }}.</template></p>
-                  </div>
-                  <AnimPreview v-if="animOf(a.prefix)?.sheet && animOf(a.prefix)?.enabled" :src="animOf(a.prefix)!.sheet!.src" :frames="animOf(a.prefix)!.sheet!.frames" :row="animOf(a.prefix)!.row" :fps="animOf(a.prefix)!.fps" />
-                  <p v-else class="ms-note mst-anim-none">{{ animOf(a.prefix)?.enabled ? 'Sem animação.' : 'Desativada.' }}</p>
+                <div class="mst-anim-opts">
+                  <Field :obj="(draft as any)" :spec="{ key: a.prefix + '_animation_enabled', label: 'Ativa', kind: 'bool' }" />
+                  <Field :obj="(draft as any)" :spec="{ key: a.prefix + '_screen_animation', label: 'Em tela cheia', kind: 'bool' }" />
                 </div>
+                <p class="ms-note">{{ a.note }} As animações da sequência tocam uma depois da outra.</p>
+                <ol class="mst-steps" :class="{ off: (draft as any)[a.prefix + '_animation_enabled'] === false }">
+                  <li v-for="st in stepsOf(a.prefix)" :key="st.i" class="mst-step">
+                    <b class="mst-step-n">{{ st.i + 1 }}</b>
+                    <div class="mst-step-form">
+                      <label class="mf">
+                        <span class="mf-label"><Film :size="13" /> Folha</span>
+                        <select :value="st.step.animation ?? ''" @change="setStep(a.prefix, st.i, 'animation', ($event.target as HTMLSelectElement).value || null)">
+                          <option value="">{{ st.i === 0 ? (DEFAULT_SHEETS[a.prefix] ? 'Padrão do jogo' : '— nenhuma —') : '— escolha —' }}</option>
+                          <option v-for="o in sheets.list" :key="o.path" :value="o.path">{{ sheetLabel(o) }}</option>
+                        </select>
+                      </label>
+                      <label class="mf">
+                        <span class="mf-label">Cor (linha da folha)</span>
+                        <select :value="st.step.color ?? ''" @change="setStep(a.prefix, st.i, 'color', ($event.target as HTMLSelectElement).value === '' ? null : Number(($event.target as HTMLSelectElement).value))">
+                          <option value="">{{ colorNull(a.prefix, st.i) }}</option>
+                          <option v-for="o in OPTIONS.effectColor" :key="o.value" :value="o.value">{{ o.label }}</option>
+                        </select>
+                      </label>
+                      <label class="mf">
+                        <span class="mf-label">Quadros por segundo</span>
+                        <input type="number" min="1" max="60" :value="st.step.fps ?? 15" @input="setStep(a.prefix, st.i, 'fps', Number(($event.target as HTMLInputElement).value) || 15)" />
+                      </label>
+                      <small v-if="st.usesDefault" class="ms-note">Usando a padrão{{ a.prefix === 'summon' ? ' na cor de ' + ELEMENT_LABELS[(draft as any).element ?? 0] : '' }}.</small>
+                    </div>
+                    <AnimPreview v-if="st.sheet" :key="st.sheet.src + st.row" :src="st.sheet.src" :frames="st.sheet.frames" :row="st.row" :fps="st.fps" :size="112" />
+                    <p v-else class="ms-note mst-anim-none">Sem animação.</p>
+                    <div class="me-tools mst-step-tools">
+                      <button title="Subir" :disabled="st.i === 0" @click="swapSteps(a.prefix, st.i - 1)"><ArrowUp :size="14" /></button>
+                      <button title="Descer" :disabled="st.i + 1 >= stepsOf(a.prefix).length" @click="swapSteps(a.prefix, st.i)"><ArrowDown :size="14" /></button>
+                      <button v-if="st.i > 0" title="Remover" @click="removeStep(a.prefix, st.i)"><X :size="14" /></button>
+                    </div>
+                  </li>
+                </ol>
+                <div class="me-add"><button @click="addStep(a.prefix)"><Plus :size="13" /> Adicionar animação à sequência</button></div>
               </section>
             </template>
           </div>
@@ -349,7 +403,7 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
               <div class="mst-preview-row">
                 <figure><GameCard :id="draft.id" :card-data="draft" :look-data="look" /><figcaption>Na mão</figcaption></figure>
                 <figure v-if="sprite?.sprite" class="mst-cell big">
-                  <SpriteAnim :sprite="sprite.sprite" :scale="4" /><i class="mst-shadow"></i><figcaption>Token</figcaption>
+                  <SpriteAnim :sprite="sprite.sprite" :scale="4" /><figcaption>Token</figcaption>
                 </figure>
               </div>
               <GameCard :id="draft.id" size="big" :card-data="draft" :look-data="look" />

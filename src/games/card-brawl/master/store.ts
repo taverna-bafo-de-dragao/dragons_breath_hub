@@ -241,6 +241,15 @@ export const draftOf = (id: string): CardData | null => {
 
 export function saveCard(card: CardData): CardData {
   const clean = applyRules(clone(card))
+  // passos extras de animação sem folha não entram
+  for (const kind of ['summon', 'effect', 'attack']) {
+    const key = kind + '_animation_extra'
+    const list = (clean as any)[key]
+    if (Array.isArray(list)) {
+      const kept = list.filter((st: any) => st && st.animation)
+      if (kept.length) (clean as any)[key] = kept; else delete (clean as any)[key]
+    }
+  }
   if (JSON.stringify(clean) === JSON.stringify(ORIGINAL[clean.id])) {
     revertCard(clean.id)
     return clean

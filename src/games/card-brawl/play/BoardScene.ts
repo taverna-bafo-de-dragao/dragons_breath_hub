@@ -12,6 +12,7 @@ import { Ev, type MatchEvent } from '../engine/actions'
 import { MatchManager } from '../engine/manager'
 import type { CreatureInstance } from '../engine/creature'
 import { ClassEffect, StatusId } from '../engine/enums'
+import { animChain, type AnimKind } from './animChain'
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController } from './controller'
 import { CARDS } from './setup'
@@ -74,12 +75,18 @@ const AURA_COLORS: [number, number][] = [
 ]
 /** Tom do sprite de uma criatura que já fez tudo neste turno (COLOR_SPENT). */
 const SPENT_TINT = [0.55, 0.55, 0.6]
+/** As 8 vizinhas de um pixel: o contorno é a silhueta deslocada para cada uma. */
+const OUTLINE_DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]
 
 interface Token {
   lunge: { dx: number; dy: number; t: number } | null
   root: Container
-  shadow: Graphics
   body: Container
+  /** O sprite da criatura e o contorno na cor do dono (8 cópias deslocadas um pixel da arte). */
+  sprite: Sprite | null
+  outline: Container
+  /** Opacidade do sprite (a sua criatura escondida fica quase transparente; o contorno não). */
+  fade: number
   extent: number
   target: { x: number; y: number }
   owner: number
@@ -388,19 +395,25 @@ export class BoardScene {
 
   private makeToken(c: CreatureInstance): Token {
     const root = new Container()
-    const shadow = new Graphics()
     const body = new Container()
     const glow = new Graphics()
     glow.filters = [new BlurFilter({ strength: 14, quality: 3 })]
-    root.addChild(shadow, glow, body)
+    const outline = new Container()
+    body.addChild(outline)
+    root.addChild(glow, body)
     this.tokens.addChild(root)
-    const t: Token = { lunge: null, root, shadow, body, glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
+    const t: Token = { lunge: null, root, body, sprite: null, outline, fade: 1, glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
     void this.framesFor(c.card.id).then(frames => {
       if (!frames || root.destroyed) return
       const sprite = frames.length > 1 ? new AnimatedSprite(frames) : new Sprite(frames[0])
       if (sprite instanceof AnimatedSprite) { sprite.animationSpeed = 0.09; sprite.play() }
+      // contorno (token_outline.gdshader): a silhueta em 8 direções, um pixel da arte para fora
+      const color = t.owner === this.ctl.human ? COLORS.mine : COLORS.theirs
+      for (let i = 0; i < 8; i++) { const o = new Sprite(frames[0]); o.tint = color; outline.addChild(o) }
       body.addChild(sprite)
+      t.sprite = sprite
       this.sizeToken(t)
+      this.paintToken(t)
     })
     return t
   }
@@ -408,27 +421,34 @@ export class BoardScene {
   /** O sprite preenche o corpo da criatura, em escala inteira (16 px → 64 por casa). */
   private sizeToken(t: Token): void {
     const s = WORLD * t.extent
-    const sprite = t.body.children[0] as Sprite | undefined
+    const sprite = t.sprite
     if (!sprite) return
     const native = Math.max(sprite.texture.width, sprite.texture.height)
-    sprite.scale.set(Math.max(1, Math.floor(s / native)))
+    const k = Math.max(1, Math.floor(s / native))
+    sprite.scale.set(k)
     sprite.x = Math.floor((s - sprite.width) / 2)
     sprite.y = Math.floor((s - sprite.height) / 2)
+    OUTLINE_DIRS.forEach(([dx, dy], i) => {
+      const o = t.outline.children[i] as Sprite | undefined
+      if (!o) return
+      o.scale.set(k)
+      o.x = sprite.x + dx * k
+      o.y = sprite.y + dy * k
+    })
   }
 
   private drawToken(t: Token, c: CreatureInstance): void {
     const s = WORLD * t.extent
+    // a única marca além do sprite: o contorno na cor do dono, para saber de quem é
     const color = c.ownerIndex === this.ctl.human ? COLORS.mine : COLORS.theirs
-    // a única marca além do sprite: a sombra na cor do dono, para saber de quem é
-    t.shadow.clear()
-    t.shadow.ellipse(s / 2, s * 0.86, s * 0.34, s * 0.09).fill({ color, alpha: 0.5 })
+    for (const o of t.outline.children as Sprite[]) o.tint = color
     const mine = c.ownerIndex === this.ctl.human
     // escondida (Furtividade ativa ou Invisível): a do oponente some de vez; a sua fica bem
-    // transparente, com a sombra do dono inteira (como o anel no Godot)
+    // transparente, com o contorno do dono inteiro (como o anel no Godot)
     const concealed = c.isConcealed() || c.hasStatus(StatusId.INVISIBLE)
     t.hidden = concealed && !mine
     t.root.alpha = t.hidden ? 0 : c.summonedThisTurn && c.ownerIndex === this.ctl.state.activePlayer ? 0.7 : 1
-    t.body.alpha = concealed && mine ? CONFIG.anim_hidden_alpha : 1
+    t.fade = concealed && mine ? CONFIG.anim_hidden_alpha : 1
     // acinzentada quando não tem mais o que fazer — só no turno do dono (no Godot ficava cinza
     // também no turno do outro, quando nenhuma criatura dela pode agir mesmo)
     t.spent = c.ownerIndex === this.ctl.state.activePlayer && !c.canMove() && !c.canAttack()
@@ -554,10 +574,9 @@ export class BoardScene {
         const reveal = () => { this.pendingReveal.delete(d.creature_id); this.sync(true) }
         const card = CARDS.get(d.card_id) as any
         if (at && card?.summon_animation_enabled !== false) {
-          // folha própria da carta (com a cor e o FPS dela) ou a invocação padrão na cor do elemento
-          const own = card?.summon_animation ? await this.sheetByPath(card.summon_animation) : null
-          if (own) await this.playSheet(own, card.summon_animation_color ?? 0, at, CONFIG.anim_sheet_scale, 0.5, reveal, card.summon_animation_fps ?? CONFIG.anim_fps)
-          else await this.playSheet('summon', this.rowFor(d.card_id), at, CONFIG.anim_sheet_scale, 0.5, reveal)
+          // a sequência da carta (folha própria ou a invocação padrão na cor do elemento); o token
+          // surge no meio do 1º passo
+          await this.playChain(card, 'summon', [at], 'summon', this.rowFor(d.card_id), 0, reveal)
         }
         reveal()
         return
@@ -569,11 +588,9 @@ export class BoardScene {
         const at = this.where(d.defender_id)
         const card = (attacker?.card ?? CARDS.get(d.attacker_card_id)) as any
         const row = el ? ELEMENT_ROW[el] ?? RED_ROW : RED_ROW
-        let sheet: Promise<void> = Promise.resolve()
-        if (at && card?.attack_animation_enabled !== false) {
-          const own = card?.attack_animation ? await this.sheetByPath(card.attack_animation) : null
-          sheet = own ? this.playSheet(own, row, at, CONFIG.anim_sheet_scale, -1, undefined, card.attack_animation_fps ?? CONFIG.anim_fps) : this.playSheet('attack', row, at)
-        }
+        let sheet: Promise<unknown> = Promise.resolve()
+        // sem cor escolhida, o ataque usa a cor do elemento (vermelho sem elemento)
+        if (at && card?.attack_animation_enabled !== false) sheet = this.playChain(card, 'attack', [at], 'attack', row, row)
         await Promise.all([this.wait(CONFIG.anim_attack_wait), sheet])
         return
       }
@@ -591,15 +608,33 @@ export class BoardScene {
         if (Array.isArray(d.cells) && d.cells.length) {
           const card = CARDS.get(d.card_id) as any
           this.flashCells(d.cells, ELEMENT_TINT[card?.element ?? 0] ?? 0xffffff)
-          const own = card?.effect_animation_enabled !== false && card?.effect_animation ? await this.sheetByPath(card.effect_animation) : null
-          if (own) {
-            // até 8 casas ao mesmo tempo (uma área grande vira um mar de animações)
-            const cells = (d.cells as number[][]).slice(0, 8)
-            await Promise.all(cells.map(([x, y]) => this.playSheet(own, card.effect_animation_color ?? 0, { x: x * WORLD, y: y * WORLD, extent: 1 }, CONFIG.anim_sheet_scale, -1, undefined, card.effect_animation_fps ?? CONFIG.anim_fps)))
-          } else await this.wait(CONFIG.anim_effect_wait)
+          // até 8 casas ao mesmo tempo (uma área grande vira um mar de animações); cada passo da
+          // sequência toca em todas elas e o próximo espera
+          const cells = (d.cells as number[][]).slice(0, 8).map(([x, y]) => ({ x: x * WORLD, y: y * WORLD, extent: 1 }))
+          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, null, 0, 0) : 0
+          if (!played) await this.wait(CONFIG.anim_effect_wait)
         }
         return
     }
+  }
+
+  /**
+   * Toca a sequência de animações da carta, um passo depois do outro, em todos os pontos de cada vez.
+   * O 1º passo sem folha usa `fallback` (a padrão do jogo) na `fallbackRow`; um passo sem cor usa
+   * `defaultRow`. `reveal` dispara no meio do 1º passo. Devolve quantos passos tocaram.
+   */
+  private async playChain(card: any, kind: AnimKind, spots: { x: number; y: number; extent: number }[], fallback: SheetName | null, fallbackRow: number, defaultRow: number, reveal?: () => void): Promise<number> {
+    let played = 0
+    for (const [i, step] of animChain(card, kind).entries()) {
+      const own = step.animation ? await this.sheetByPath(step.animation) : null
+      const sheet: SheetName | Texture[][] | null = own ?? (i === 0 && !step.animation ? fallback : null)
+      if (!sheet) continue
+      const row = own ? step.color ?? defaultRow : step.color ?? fallbackRow
+      const mid = i === 0 && reveal ? 0.5 : -1
+      await Promise.all(spots.map((at, j) => this.playSheet(sheet, row, at, CONFIG.anim_sheet_scale, mid, j === 0 && i === 0 ? reveal : undefined, step.fps ?? CONFIG.anim_fps)))
+      played++
+    }
+    return played
   }
 
   private rowFor(cardId: string): number { return ELEMENT_ROW[(CARDS.get(cardId) as any)?.element ?? 0] ?? 5 }
@@ -734,11 +769,14 @@ export class BoardScene {
   /** Pulso da aura (0 → pico → 0, senoide) e o tom do sprite: cinza se gasto, puxado para a cor da aura. */
   private auraClock = 0
   private paintToken(t: Token): void {
-    const sprite = t.body.children[0] as Sprite | undefined
+    const sprite = t.sprite
     const period = Math.max(100, CONFIG.anim_aura_period)
     const k = t.aura === null ? 0 : (0.5 - 0.5 * Math.cos((2 * Math.PI * this.auraClock) / period))
     const base = t.spent ? SPENT_TINT : [1, 1, 1]
     if (sprite) {
+      sprite.alpha = t.fade
+      // o contorno acompanha o quadro da animação
+      for (const o of t.outline.children as Sprite[]) if (o.texture !== sprite.texture) o.texture = sprite.texture
       if (t.aura === null && !t.spent) sprite.tint = 0xffffff
       else {
         const a = t.aura ?? 0xffffff, strength = k * CONFIG.anim_aura_peak
@@ -748,7 +786,7 @@ export class BoardScene {
       }
     }
     t.glow.visible = t.aura !== null
-    if (t.aura !== null) t.glow.alpha = t.body.alpha * k * CONFIG.anim_aura_glow
+    if (t.aura !== null) t.glow.alpha = t.fade * k * CONFIG.anim_aura_glow
   }
 
   private tick(dt: number): void {
