@@ -242,11 +242,14 @@ export class TriggerBus {
     }
 
     resolveTargets(this.state, def.pattern, ctx)
+    const start = events.length
     for (const fx of def.effects) if (fx) events.push(...applyEffect(fx, ctx))
     if (card) for (const e of events) e.data.source_card_id = card.id
     // uma área mirada aparece no tabuleiro mesmo quando não atinge ninguém
     if (events.length || (needsAim(def.pattern) && ctx.targetCells.length)) {
-      events.push(event(Ev.EFFECT_RESOLVED, {
+      // antes dos resultados (dano, cura, morte, condições): a animação do efeito toca primeiro e
+      // só depois o token mostra o que sofreu
+      events.splice(start, 0, event(Ev.EFFECT_RESOLVED, {
         card_id: card?.id ?? '', trigger: def.trigger, name: describeDefinition(def, id => this.manager.cards.get(id)),
         owner, cells: TriggerBus.cellsOf(ctx),
       }))

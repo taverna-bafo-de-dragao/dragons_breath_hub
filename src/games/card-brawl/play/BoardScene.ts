@@ -516,7 +516,14 @@ export class BoardScene {
     }
     this.sizeToken(t)
     this.paintToken(t)
-    this.drawStatusBar(t, c)
+    // com animações na fila, a barra de condições espera o evento dela (refreshStatus)
+    if (!this.running) this.drawStatusBar(t, c)
+  }
+
+  /** Atualiza a barra de condições de uma criatura (quando o evento da condição toca). */
+  private refreshStatus(id: number): void {
+    const t = this.tokenMap.get(id), c = this.ctl.state.getCreature(id)
+    if (t && c) this.drawStatusBar(t, c)
   }
 
   /**
@@ -716,7 +723,9 @@ export class BoardScene {
       case Ev.CREATURE_HEALED: if (d.amount > 0) await this.badge(d.creature_id, [{ icon: 'Cura', text: `+${d.amount}`, color: BADGE_UP }]); return
       case Ev.STATUS_APPLIED:
         if (d.status) await this.badge(d.creature_id, [{ icon: d.label, text: d.stacks > 1 ? `×${d.stacks}` : '', color: BADGE_NEUTRAL }])
+        this.refreshStatus(d.creature_id)
         return
+      case Ev.STATUS_REMOVED: this.refreshStatus(d.creature_id); return
       case Ev.SUMMONER_HEALED: await this.summonerBadge(d.player, { icon: 'Cura', text: `+${d.amount}`, tone: 'up' }); return
       case Ev.CARD_PLAYED:
         // equipamento ou habilidade presos a uma criatura: a marca do tipo sobre ela

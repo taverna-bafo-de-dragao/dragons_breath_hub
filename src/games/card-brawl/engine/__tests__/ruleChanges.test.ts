@@ -283,6 +283,17 @@ describe('#15 área sempre pergunta a direção e aparece', () => {
     m.submit(Action.chooseTarget(0, choice.cells.find(c => c.y < choice.origin.y)!))
     expect(victim.currentDef).toBeLessThan(before)
   })
+  it('o efeito vem antes do dano que ele causa (a animação toca antes do token sofrer)', () => {
+    m.triggers.interactiveSeats = [0]
+    const victim = place(m, 'lizardfolk_gladiator', 1, at(7, 6))
+    m.summonCreature(0, card<CreatureCardData>('young_red_dragon'), at(7, 9))
+    const choice = m.pendingTargetChoice()!
+    const r = m.submit(Action.chooseTarget(0, choice.cells.find(c => c.y < choice.origin.y)!))
+    const resolved = r.events.findIndex(e => e.type === Ev.EFFECT_RESOLVED && e.data.card_id === 'young_red_dragon')
+    const damaged = r.events.findIndex(e => (e.type === Ev.CREATURE_DAMAGED || e.type === Ev.STATUS_APPLIED) && e.data.creature_id === victim.instanceId)
+    expect(resolved).toBeGreaterThanOrEqual(0)
+    expect(damaged).toBeGreaterThan(resolved)
+  })
   it('alvo único continua pedindo uma criatura', () => {
     m.triggers.interactiveSeats = [0]
     const crier = copyCard(legacyCard('goblin_fighter'), {
