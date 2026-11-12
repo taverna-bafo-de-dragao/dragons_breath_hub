@@ -6,7 +6,7 @@ import { Plus, Trash2, Mountain, Shapes, CloudRain } from 'lucide-vue-next'
 import { ELEMENT_LABELS, TARGET_SHAPE_LABELS, TargetShape } from '../engine/enums'
 import { scenarioElements, scenarioEnergy } from '../engine/cards'
 import type { EnvironmentObjectData, EnvironmentRegionData, ScenarioCardData } from '../engine/types'
-import { DEFAULT_WEATHER, WEATHER_OPTIONS } from '../play/scenarioLook'
+import { DEFAULT_WEATHER, ELEMENT_BOARD_TINT, WEATHER_OPTIONS } from '../play/scenarioLook'
 import GameIcon from '../GameIcon.vue'
 import EffectList from './EffectList.vue'
 import PixelFxPreview from './PixelFxPreview.vue'
@@ -71,6 +71,8 @@ function addRegion(): void {
 function removeRegion(i: number): void { c.value.environment!.regions.splice(i, 1); cleanEnv() }
 const num = (v: string, min = 0) => Math.max(min, Math.round(Number(v) || 0))
 const SPRITES = computed(() => spriteOptions())
+/** As cores dos elementos, para escolher com um clique (além do seletor de cor). */
+const ELEMENT_COLORS = Object.entries(ELEMENT_LABELS).map(([v, label]) => ({ label, hex: '#' + (ELEMENT_BOARD_TINT[Number(v)] ?? 0xffffff).toString(16).padStart(6, '0') }))
 const REGION_SHAPES = OPTIONS.shape.filter(o => o.value !== TargetShape.SINGLE && o.value !== TargetShape.SELF)
 </script>
 
@@ -132,7 +134,13 @@ const REGION_SHAPES = OPTIONS.shape.filter(o => o.value !== TargetShape.SINGLE &
             <option v-for="s in SPRITES" :key="s.res" :value="s.res">{{ s.label }}</option>
           </select>
         </label>
-        <label v-if="!o.sprite" class="mf"><span class="mf-label">Cor</span><input type="color" :value="o.color || '#7a7f8a'" @input="o.color = ($event.target as HTMLInputElement).value" /></label>
+        <div v-if="!o.sprite" class="mf sc-color">
+          <span class="mf-label">Cor</span>
+          <span class="sc-swatches">
+            <input type="color" title="Escolher qualquer cor" :value="o.color || '#7a7f8a'" @input="o.color = ($event.target as HTMLInputElement).value" />
+            <button v-for="e in ELEMENT_COLORS" :key="e.label" type="button" :class="{ on: (o.color || '').toLowerCase() === e.hex }" :title="e.label" @click="o.color = e.hex"><GameIcon :name="e.label" :size="14" :style="{ color: e.hex }" /></button>
+          </span>
+        </div>
       </div>
     </div>
   </section>
@@ -157,10 +165,25 @@ const REGION_SHAPES = OPTIONS.shape.filter(o => o.value !== TargetShape.SINGLE &
         </label>
         <label class="mf"><span class="mf-label">Raio mínimo</span><input type="number" min="0" max="8" :value="r.min_radius" @change="r.min_radius = num(($event.target as HTMLInputElement).value)" /></label>
         <label class="mf"><span class="mf-label">Raio máximo</span><input type="number" min="0" max="8" :value="r.max_radius" @change="r.max_radius = num(($event.target as HTMLInputElement).value)" /></label>
-        <label class="mf"><span class="mf-label">Cor</span><input type="color" :value="r.color || '#3b6cff'" @input="r.color = ($event.target as HTMLInputElement).value" /></label>
+        <div class="mf sc-color">
+          <span class="mf-label">Cor</span>
+          <span class="sc-swatches">
+            <input type="color" title="Escolher qualquer cor" :value="r.color || '#3b6cff'" @input="r.color = ($event.target as HTMLInputElement).value" />
+            <button v-for="e in ELEMENT_COLORS" :key="e.label" type="button" :class="{ on: (r.color || '').toLowerCase() === e.hex }" :title="e.label" @click="r.color = e.hex"><GameIcon :name="e.label" :size="14" :style="{ color: e.hex }" /></button>
+          </span>
+        </div>
       </div>
       <h4>Efeitos na região</h4>
       <EffectList :effects="r.effects" />
     </div>
   </section>
 </template>
+
+<style scoped>
+.sc-color { grid-column: span 2; }
+.sc-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.sc-swatches input[type='color'] { width: 34px; height: 26px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.2); background: none; cursor: pointer; }
+.sc-swatches button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; background: rgba(255, 255, 255, 0.04); cursor: pointer; }
+.sc-swatches button:hover { border-color: rgba(255, 255, 255, 0.45); }
+.sc-swatches button.on { border-color: #fff; background: rgba(255, 255, 255, 0.14); }
+</style>
