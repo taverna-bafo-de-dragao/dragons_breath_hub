@@ -21,6 +21,8 @@ import CardTipLayer from '../play/CardTipLayer.vue'
 import Field from './Field.vue'
 import EffectEditor from './EffectEditor.vue'
 import AnimPreview from './AnimPreview.vue'
+import PixelFxPreview from './PixelFxPreview.vue'
+import { PIXELFX_GROUPS, isPixelFx, pixelFxId } from '../play/pixelfx'
 import { EFFECT_ALLOWANCE, OPTIONS, derivedCollections, fieldsFor, newDefinition, validate } from './schema'
 import {
   DEFAULT_SHEETS, THEME_OPTIONS, VOICE_OPTIONS, audioFor, loadSheets, lookFor, sheetFor, sheets, splashFor, splashOptions, spriteFor, spriteOptions,
@@ -178,7 +180,10 @@ function stepsOf(prefix: AnimKind) {
     const usesDefault = !step.animation && i === 0 && !!base.animation
     const path = step.animation || (usesDefault ? base.animation! : '')
     const fallback = usesDefault || prefix === 'attack' ? base.color ?? 0 : 0
-    return { step, i, sheet: sheetFor(path), row: step.color ?? fallback, fps: step.fps ?? (usesDefault ? base.fps ?? 15 : 15), usesDefault }
+    const pixel = isPixelFx(path) ? pixelFxId(path) : null
+    // pixelfx sem cor própria: a cor do padrão (se é ele) ou a paleta do efeito
+    const pixelColor = step.color ?? (usesDefault ? base.color ?? null : null)
+    return { step, i, sheet: pixel ? null : sheetFor(path), pixel, pixelColor, row: step.color ?? fallback, fps: step.fps ?? (usesDefault ? base.fps ?? 15 : 15), usesDefault }
   })
 }
 /** Todos os passos, inclusive extras ainda sem folha (para editar). */
@@ -429,23 +434,29 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
                         <span class="mf-label"><Film :size="13" /> Folha</span>
                         <select :value="st.step.animation ?? ''" @change="setStep(a.prefix, st.i, 'animation', ($event.target as HTMLSelectElement).value || null)">
                           <option value="">{{ st.i === 0 ? (defaultAnim(a.prefix, (draft as any).element).animation ? 'Padrão do elemento' : '— nenhuma —') : '— escolha —' }}</option>
-                          <option v-for="o in sheets.list" :key="o.path" :value="o.path">{{ sheetLabel(o) }}</option>
+                          <optgroup label="Folhas do jogo">
+                            <option v-for="o in sheets.list" :key="o.path" :value="o.path">{{ sheetLabel(o) }}</option>
+                          </optgroup>
+                          <optgroup v-for="g in PIXELFX_GROUPS" :key="g.label" :label="g.label">
+                            <option v-for="o in g.items" :key="o.path" :value="o.path">{{ o.label }}</option>
+                          </optgroup>
                         </select>
                       </label>
                       <label class="mf">
                         <span class="mf-label">Cor (linha da folha)</span>
                         <select :value="st.step.color ?? ''" @change="setStep(a.prefix, st.i, 'color', ($event.target as HTMLSelectElement).value === '' ? null : Number(($event.target as HTMLSelectElement).value))">
-                          <option value="">{{ colorNull(a.prefix, st.i) }}</option>
+                          <option value="">{{ st.pixel && !st.usesDefault ? 'Paleta do efeito' : colorNull(a.prefix, st.i) }}</option>
                           <option v-for="o in OPTIONS.effectColor" :key="o.value" :value="o.value">{{ o.label }}</option>
                         </select>
                       </label>
-                      <label class="mf">
+                      <label v-if="!st.pixel" class="mf">
                         <span class="mf-label">Quadros por segundo</span>
                         <input type="number" min="1" max="60" :value="st.step.fps ?? 15" @input="setStep(a.prefix, st.i, 'fps', Number(($event.target as HTMLInputElement).value) || 15)" />
                       </label>
                       <small v-if="st.usesDefault" class="ms-note">Usando a padrão de {{ ELEMENT_LABELS[(draft as any).element ?? 0] }} (Mestre › Animações).</small>
                     </div>
-                    <AnimPreview v-if="st.sheet" :key="st.sheet.src + st.row" :src="st.sheet.src" :frames="st.sheet.frames" :row="st.row" :fps="st.fps" :size="112" />
+                    <PixelFxPreview v-if="st.pixel" :id="st.pixel" :color="st.pixelColor" :size="112" />
+                    <AnimPreview v-else-if="st.sheet" :key="st.sheet.src + st.row" :src="st.sheet.src" :frames="st.sheet.frames" :row="st.row" :fps="st.fps" :size="112" />
                     <p v-else class="ms-note mst-anim-none">Sem animação.</p>
                     <div class="me-tools mst-step-tools">
                       <button title="Subir" :disabled="st.i === 0" @click="swapSteps(a.prefix, st.i - 1)"><ArrowUp :size="14" /></button>

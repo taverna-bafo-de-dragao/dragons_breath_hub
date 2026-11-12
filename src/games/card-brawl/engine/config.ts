@@ -53,6 +53,8 @@ export const CONFIG_DEFAULTS = {
   // animações e intervalos (ms)
   anim_fps: 15,
   anim_sheet_scale: 1.5,
+  anim_pixelfx_size: 1.4,
+  anim_pixelfx_speed: 1.5,
   anim_token_move: 90,
   anim_lunge: 260,
   anim_attack_wait: 280,
@@ -168,6 +170,8 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
     specs: [
       s('anim_fps', 'Quadros por segundo', 'das animações padrão', 1, 60),
       s('anim_sheet_scale', 'Tamanho das animações', 'em relação à casa', 0.5, 4, 0.1),
+      s('anim_pixelfx_size', 'Tamanho dos efeitos pixelfx', 'sobre o tamanho das animações', 0.5, 4, 0.1),
+      s('anim_pixelfx_speed', 'Velocidade dos efeitos pixelfx', '1 = a do efeito; 2 = metade do tempo', 0.5, 4, 0.1),
       ms('anim_token_move', 'Deslocamento do token', 'suavização do movimento', 1000),
       ms('anim_lunge', 'Investida do ataque', 'avanço do token ao atacar', 2000),
       ms('anim_attack_wait', 'Pausa do ataque', 'mínimo antes do próximo evento'),

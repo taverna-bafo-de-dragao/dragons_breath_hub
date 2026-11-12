@@ -18,6 +18,7 @@
     "@mdi/js": "^7.4.47",
     "fuse.js": "^7.5.0",
     "lucide-vue-next": "^1.0.0",
+    "pixelfx": "github:patch-gg/pixelfx#5294518ce7c72e48b6100a744596e0acf57f2826",
     "pixi.js": "^8.22.0",
     "vue": "^3.5.43",
     "vue-router": "^4.6.4"

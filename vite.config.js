@@ -109,6 +109,8 @@ export default defineConfig({
           if (!p.includes('/node_modules/')) return undefined
           if (/\/node_modules\/(pixi\.js|@pixi|earcut|eventemitter3|parse-svg-path|ismobilejs|tiny-lru|gifuct-js)\//.test(p)) return 'pixi'
           if (p.includes('/node_modules/@mdi/')) return 'mdi'
+          // efeitos pixelfx: baixados só quando o primeiro toca
+          if (p.includes('/node_modules/pixelfx/')) return 'pixelfx'
           return 'vendor'
         },
       },

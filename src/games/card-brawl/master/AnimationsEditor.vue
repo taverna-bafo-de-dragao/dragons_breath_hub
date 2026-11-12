@@ -9,6 +9,8 @@ import { ELEMENT_LABELS } from '../engine/enums'
 import { ANIM_DEFAULTS, BASE_DEFAULTS, DEFAULT_KINDS, type DefaultKind, type ElementDefaults } from '../play/animDefaults'
 import GameIcon from '../GameIcon.vue'
 import AnimPreview from './AnimPreview.vue'
+import PixelFxPreview from './PixelFxPreview.vue'
+import { PIXELFX_GROUPS, isPixelFx, pixelFxId } from '../play/pixelfx'
 import { OPTIONS } from './schema'
 import { loadSheets, sheetFor, sheets } from './media'
 import { changedCount, clone, applyPatchNow, isAnimationsChanged, master, revertAnimations, saveAnimations } from './store'
@@ -101,21 +103,28 @@ async function patch(): Promise<void> {
                   <span class="mf-label"><Film :size="13" /> Folha</span>
                   <select :value="draft[kind].animation ?? ''" @change="setSheet(kind, ($event.target as HTMLSelectElement).value)">
                     <option value="">— nenhuma —</option>
-                    <option v-for="o in sheets.list" :key="o.path" :value="o.path">{{ sheetLabel(o) }}</option>
+                    <optgroup label="Folhas do jogo">
+                      <option v-for="o in sheets.list" :key="o.path" :value="o.path">{{ sheetLabel(o) }}</option>
+                    </optgroup>
+                    <optgroup v-for="g in PIXELFX_GROUPS" :key="g.label" :label="g.label">
+                      <option v-for="o in g.items" :key="o.path" :value="o.path">{{ o.label }}</option>
+                    </optgroup>
                   </select>
                 </label>
                 <label class="mf">
-                  <span class="mf-label">Cor (linha da folha)</span>
+                  <span class="mf-label">{{ isPixelFx(draft[kind].animation) ? 'Cor (paleta)' : 'Cor (linha da folha)' }}</span>
                   <select :value="draft[kind].color ?? ''" @change="setColor(kind, ($event.target as HTMLSelectElement).value)">
+                    <option v-if="isPixelFx(draft[kind].animation)" value="">Paleta do efeito</option>
                     <option v-for="o in OPTIONS.effectColor" :key="o.value" :value="o.value">{{ o.label }}</option>
                   </select>
                 </label>
-                <label class="mf">
+                <label v-if="!isPixelFx(draft[kind].animation)" class="mf">
                   <span class="mf-label">Quadros por segundo</span>
                   <input type="number" min="1" max="60" :value="draft[kind].fps ?? 15" @input="setFps(kind, ($event.target as HTMLInputElement).value)" />
                 </label>
               </div>
-              <AnimPreview v-if="sheetFor(draft[kind].animation)" :key="(draft[kind].animation ?? '') + draft[kind].color" :src="sheetFor(draft[kind].animation)!.src" :frames="sheetFor(draft[kind].animation)!.frames" :row="draft[kind].color ?? 0" :fps="draft[kind].fps ?? 15" :size="120" />
+              <PixelFxPreview v-if="isPixelFx(draft[kind].animation)" :id="pixelFxId(draft[kind].animation!)" :color="draft[kind].color" :size="120" />
+              <AnimPreview v-else-if="sheetFor(draft[kind].animation)" :key="(draft[kind].animation ?? '') + draft[kind].color" :src="sheetFor(draft[kind].animation)!.src" :frames="sheetFor(draft[kind].animation)!.frames" :row="draft[kind].color ?? 0" :fps="draft[kind].fps ?? 15" :size="120" />
               <p v-else class="ms-note mst-anim-none">{{ kind === 'effect' ? 'Sem animação: só as casas acendem.' : 'Sem animação.' }}</p>
             </div>
           </section>

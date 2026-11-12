@@ -17,6 +17,7 @@ import { cardType } from '../engine/cards'
 import { gameIcon, statusElement } from '../icons'
 import { animChain, type AnimKind, type AnimStep } from './animChain'
 import { defaultAnim } from './animDefaults'
+import { createPixelFx, isPixelFx, pixelFxId } from './pixelfx'
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController } from './controller'
 import { CARDS } from './setup'
@@ -798,6 +799,15 @@ export class BoardScene {
   private async playChain(card: any, kind: AnimKind, spots: { x: number; y: number; extent: number }[], fallback: AnimStep | null, defaultRow: number, reveal?: () => void): Promise<number> {
     let played = 0
     for (const [i, step] of animChain(card, kind).entries()) {
+      const mid0 = i === 0 && reveal ? 0.5 : -1
+      // efeitos pixelfx: desenhados ao vivo; sem cor própria usam a do padrão ou a paleta do efeito
+      const fxPath = step.animation ?? (i === 0 ? fallback?.animation ?? null : null)
+      if (isPixelFx(fxPath)) {
+        const color = step.animation ? step.color : fallback?.color ?? null
+        await Promise.all(spots.map((at, j) => this.playPixelFx(pixelFxId(fxPath!), color, at, mid0, j === 0 && i === 0 ? reveal : undefined)))
+        played++
+        continue
+      }
       const own = step.animation ? await this.sheetByPath(step.animation) : null
       // 1º passo sem folha própria: a animação padrão do elemento (Mestre > Animações)
       const useDefault = !own && i === 0 && !step.animation && !!fallback?.animation
@@ -814,6 +824,10 @@ export class BoardScene {
 
   /** Toca um passo avulso (a animação padrão de morte, por exemplo). Sem folha, não toca nada. */
   private async playStep(step: AnimStep, spots: { x: number; y: number; extent: number }[]): Promise<void> {
+    if (isPixelFx(step.animation)) {
+      await Promise.all(spots.map(at => this.playPixelFx(pixelFxId(step.animation!), step.color, at)))
+      return
+    }
     const sheet = step.animation ? await this.sheetByPath(step.animation) : null
     if (!sheet) return
     await Promise.all(spots.map(at => this.playSheet(sheet, step.color ?? 0, at, CONFIG.anim_sheet_scale, -1, undefined, step.fps ?? CONFIG.anim_fps)))
@@ -864,6 +878,51 @@ export class BoardScene {
         this.sheets.set(name, rows)
       } catch { /* sem a folha, o efeito só não aparece */ }
     }
+  }
+
+  /**
+   * Toca um efeito pixelfx centrado numa área do tabuleiro: desenhado quadro a quadro num canvas que
+   * vira a textura de um Sprite. `color` é a linha de cor (null = a paleta do próprio efeito).
+   */
+  private async playPixelFx(id: string, color: number | null, at: { x: number; y: number; extent: number }, midAt = -1, onMid?: () => void, flip = false): Promise<void> {
+    const run = await createPixelFx(id, color, { flip }).catch(() => null)
+    if (!run || this.app.renderer == null) { onMid?.(); return }
+    const texture = Texture.from(run.canvas)
+    texture.source.scaleMode = 'nearest'
+    const sprite = new Sprite(texture)
+    sprite.anchor.set(0.5)
+    const size = WORLD * at.extent
+    sprite.scale.set((size * CONFIG.anim_sheet_scale * CONFIG.anim_pixelfx_size) / Math.max(run.width, run.height))
+    sprite.x = at.x + size / 2
+    sprite.y = at.y + size / 2
+    this.fx.addChild(sprite)
+    return new Promise(resolve => {
+      let elapsed = 0, midDone = false, done = false
+      const fireMid = () => { if (!midDone && onMid) { midDone = true; onMid() } }
+      const speed = Math.max(0.1, CONFIG.anim_pixelfx_speed)
+      const tick = (t: { deltaMS: number }) => {
+        const dt = (t.deltaMS / 1000) * speed
+        elapsed += dt
+        if (midAt >= 0 && elapsed >= run.duration * midAt) fireMid()
+        const ended = run.step(dt)
+        texture.source.update()
+        if (ended) finish()
+      }
+      const finish = () => {
+        if (done) return
+        done = true
+        fireMid()
+        this.app.ticker.remove(tick)
+        if (!sprite.destroyed) sprite.destroy()
+        texture.destroy(true)
+        resolve()
+      }
+      this.app.ticker.add(tick)
+      // reserva pelo relógio (aba em segundo plano): a fila não pode travar
+      const ms = (run.duration * 1000) / speed
+      if (onMid) setTimeout(fireMid, ms * Math.max(0, midAt) + 150)
+      setTimeout(finish, ms + 800)
+    })
   }
 
   /** Toca uma folha de efeito centrada numa área do tabuleiro (em unidades de mundo). */
@@ -925,10 +984,10 @@ export class BoardScene {
     const step = defaultAnim('attack', c ? c.getAttackElement() : 0)
     const row = step.color ?? RED_ROW
     if (attacker) this.lungeAt(attackerId!, { x: attacker.target.x, y: beyond * s, extent: 1 })
-    const rows = step.animation ? await this.sheetByPath(step.animation) : null
+    const rows = step.animation && !isPixelFx(step.animation) ? await this.sheetByPath(step.animation) : null
     const frames = rows?.[row]?.length ?? 0
     const fps = Math.max(1, step.fps ?? CONFIG.anim_fps)
-    const name = step.animation?.split('/').pop()?.replace(/\.png$/i, '')
+    const name = isPixelFx(step.animation) ? undefined : step.animation?.split('/').pop()?.replace(/\.png$/i, '')
     this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, src: name ? `${FX_BASE}all/${name}.webp` : undefined, row, fps, badge: { icon: 'Dano', text: `−${amount}`, tone: 'down' } }
     await this.wait(Math.max(CONFIG.anim_summoner_hit, frames ? (frames / fps) * 1000 : 0))
   }

@@ -8,7 +8,7 @@ import ScreenHead from './ScreenHead.vue'
 const emit = defineEmits<{ (e: 'back'): void }>()
 const ROSTER: [string, string[]][] = [
   ['Sprites', ['DeepDiveGameStudio']],
-  ['Animations', ['BDragon1727']],
+  ['Animations', ['BDragon1727', 'pixelfx · Patch, Hugo Duprez (MIT License)']],
   ['Textures', ['cafeDraw', 'tmt97', 'SciGho', 'Androx']],
   ['Icons', ['ClockWork Raven', 'Nikoichu', 'Corwin']],
   ['Fonts', ['Daniel Lissen']],
