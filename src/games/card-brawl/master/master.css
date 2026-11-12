@@ -127,10 +127,10 @@ figcaption { font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--i
 
 /* ---------- Mestre: página inicial ---------- */
 .mh { --cb: #8be04e; --foe: #ff5a4f; min-height: calc(100vh - var(--topbar)); padding: 28px var(--gutter, 24px) 40px; background: var(--bg); }
-.mh-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 960px; }
+.mh-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .mh-head h1 { font: 52px/1 var(--font-display); letter-spacing: 1px; margin: 2px 0 0; color: var(--ink); }
-.mh-sub { max-width: 960px; font: 500 14px/1.45 var(--font-ui); color: var(--ink-3); margin: 10px 0 18px; }
-.mh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; max-width: 960px; }
+.mh-sub { font: 500 14px/1.45 var(--font-ui); color: var(--ink-3); margin: 10px 0 18px; }
+.mh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
 .mh-item { display: flex; align-items: center; gap: 16px; padding: 18px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--cb); border-radius: 4px; color: inherit; font: inherit; cursor: pointer; }
 .mh-item:hover { border-color: var(--cb); box-shadow: 0 0 18px rgba(139, 224, 78, .14); }
 .mh-icon { color: var(--cb); flex: none; }
