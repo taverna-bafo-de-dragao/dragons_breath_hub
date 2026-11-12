@@ -15,9 +15,9 @@ import { CLASS_EFFECT_LABELS, CardType, ClassEffect, ELEMENT_LABELS, ELEMENT_STA
 import { statusLabel } from '../engine/statuses'
 import { cardType } from '../engine/cards'
 import { gameIcon, statusElement } from '../icons'
-import { WHITE_ROW, animChain, tintNumber, type AnimKind, type AnimStep } from './animChain'
-import { defaultAnim, effectAnim } from './animDefaults'
-import { createPixelFx, isPixelFx, pixelFxId } from './pixelfx'
+import { WHITE_ROW, animChain, tintNumber, type AnimKind, type AnimMode, type AnimStep } from './animChain'
+import { EFFECT_ANIMS, defaultAnim, effectAnim } from './animDefaults'
+import { autoMode, autoModeNow, createPixelFx, isPixelFx, pixelFxId } from './pixelfx'
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController } from './controller'
 import { CARDS } from './setup'
@@ -143,8 +143,34 @@ interface Token {
   /** Criatura do oponente escondida (Furtividade ou Invisível): não aparece nem tem ficha. */
   hidden: boolean
   /** Sem nada para fazer neste turno: o sprite fica acinzentado. */
-  spent: boolean
+  spent: boolean  /** Animações contínuas das condições (Status), presas ao token, por condição. */
+  statusFx: Map<number, Live | null>
 }
+
+
+type Spot = { x: number; y: number; extent: number }
+type Point = { x: number; y: number }
+/** De onde parte uma animação: a área de uma criatura, ou só um ponto (o avatar do invocador). */
+type Origin = { spot: Spot | null; point: Point }
+/** O que tocar: um efeito pixelfx ou uma linha de uma folha do jogo. */
+type Visual =
+  | { pixel: { id: string; color: number | null; tint: string | null } }
+  | { sheet: Texture[][]; row: number; fps: number; tint: number | null }
+/** Uma animação pronta: o nó no tabuleiro e como avançá-la. */
+interface Live {
+  node: Sprite
+  /** Efeito pixelfx: o lado do personagem em px (null sem personagem) e o centro dele a partir da âncora. */
+  actorSize: number | null
+  actorOffset: Point
+  pixel: boolean
+  /** Duração de uma passada, em segundos reais. */
+  duration: number
+  /** Avança dt segundos; true quando acabou. */
+  step(dt: number): boolean
+  destroy(): void
+}
+/** O personagem padrão do pixelfx tem 38 px de altura: é a escala dos efeitos que partem de uma criatura. */
+const PIXELFX_BODY = 38
 
 /** Onde está a criatura com o mouse em cima, em px da tela (para a ficha de atributos). */
 export interface HoverTip { id: number; x: number; y: number; size: number }
@@ -191,6 +217,7 @@ export class BoardScene {
     this.app.stage.addChild(this.board)
     this.bindGestures(this.app.canvas)
     void this.loadSheets()
+    for (const step of Object.values(EFFECT_ANIMS.statuses)) if (isPixelFx(step.animation)) void autoMode(step.animation)
     this.app.ticker.add(t => this.tick(t.deltaMS))
     this.resizeObserver = new ResizeObserver(() => this.layout())
     this.resizeObserver.observe(this.host)
@@ -476,7 +503,7 @@ export class BoardScene {
     const statusBar = new Container()
     root.addChild(glow, body, statusBar)
     this.tokens.addChild(root)
-    const t: Token = { lunge: null, root, body, sprite: null, fade: 1, statusBar, statusKey: '', statusIcons: new Map(), glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
+    const t: Token = { lunge: null, root, body, sprite: null, fade: 1, statusBar, statusKey: '', statusIcons: new Map(), statusFx: new Map(), glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
     void this.framesFor(c.card.id).then(frames => {
       if (!frames || root.destroyed) return
       const sprite = frames.length > 1 ? new AnimatedSprite(frames) : new Sprite(frames[0])
@@ -522,13 +549,57 @@ export class BoardScene {
     this.sizeToken(t)
     this.paintToken(t)
     // com animações na fila, a barra de condições espera o evento dela (refreshStatus)
-    if (!this.running) this.drawStatusBar(t, c)
+    if (!this.running) { this.drawStatusBar(t, c); this.syncStatusFx(t, c) }
   }
 
   /** Atualiza a barra de condições de uma criatura (quando o evento da condição toca). */
   private refreshStatus(id: number): void {
     const t = this.tokenMap.get(id), c = this.ctl.state.getCreature(id)
-    if (t && c) this.drawStatusBar(t, c)
+    if (t && c) { this.drawStatusBar(t, c); this.syncStatusFx(t, c) }
+  }
+
+  /**
+   * Condições com animação do tipo Status: um laço preso ao token enquanto a condição durar. Liga o
+   * que falta e desliga o que acabou (a condição saiu ou a criatura morreu).
+   */
+  private syncStatusFx(t: Token, c: CreatureInstance): void {
+    const want = new Map<number, AnimStep>()
+    for (const st of c.statuses) {
+      const step = effectAnim('statuses', st.id)
+      if (!step) continue
+      const mode = step.mode ?? autoModeNow(step.animation)
+      if (mode === null) { void autoMode(step.animation).then(() => this.refreshStatus(c.instanceId)); continue }
+      if (mode === 'status') want.set(st.id, step)
+    }
+    for (const [id, live] of t.statusFx) {
+      if (want.has(id)) continue
+      live?.destroy()
+      t.statusFx.delete(id)
+    }
+    for (const [id, step] of want) {
+      if (t.statusFx.has(id)) continue
+      t.statusFx.set(id, null)
+      void (async () => {
+        const visual = await this.visualOf(step.animation!, step.color ?? (isPixelFx(step.animation) ? null : 0), step.fps ?? CONFIG.anim_fps, step.tint ?? null)
+        const local = { x: 0, y: 0, extent: t.extent }
+        const sprite = this.spriteFor(c.card.id)
+        const s = WORLD * t.extent, native = sprite ? Math.max(sprite.w, sprite.h) : 16
+        const look = sprite ? { sprite, fill: Math.min(1, (native * Math.max(1, Math.floor(s / native))) / s) } : null
+        const live = visual ? await this.makeLive(visual, { look, repeat: true }) : null
+        // a condição pode ter acabado (ou o token sumido) enquanto carregava
+        if (!live) { if (t.statusFx.get(id) === null) t.statusFx.delete(id); return }
+        if (t.root.destroyed || t.statusFx.get(id) !== null) { live.destroy(); return }
+        this.placeOnSpot(live, local)
+        t.root.addChild(live.node)
+        t.statusFx.set(id, live)
+      })()
+    }
+  }
+
+  /** Desliga as animações contínuas de um token (ele saiu do tabuleiro). */
+  private clearStatusFx(t: Token): void {
+    for (const live of t.statusFx.values()) live?.destroy()
+    t.statusFx.clear()
   }
 
   /**
@@ -638,7 +709,7 @@ export class BoardScene {
       alive.add(c.instanceId)
       let t = this.tokenMap.get(c.instanceId)
       if (!t || t.extent !== c.getExtent()) {
-        if (t) t.root.destroy({ children: true })
+        if (t) { this.clearStatusFx(t); t.root.destroy({ children: true }) }
         t = this.makeToken(c)
         this.tokenMap.set(c.instanceId, t)
         t.root.x = c.anchor.x * WORLD
@@ -653,6 +724,7 @@ export class BoardScene {
       // guarda onde estava: o número do golpe que a matou ainda precisa aparecer ali
       this.lastSeen.set(id, { x: t.target.x, y: t.target.y, extent: t.extent })
       this.tokenMap.delete(id)
+      this.clearStatusFx(t)
       this.fadeOut(t.root)
     }
     this.drawMarks()
@@ -730,7 +802,10 @@ export class BoardScene {
         // a animação da condição (Mestre › Animações › Condições) e, depois dela, o selo
         const step = d.status ? effectAnim('statuses', d.status) : null
         const at = this.where(d.creature_id)
-        if (step && at && !this.tokenMap.get(d.creature_id)?.hidden) await this.playStep(step, [at])
+        // Status: a animação fica no token enquanto a condição durar (syncStatusFx); outro tipo toca uma vez
+        const continuous = !!step && (step.mode ?? await autoMode(step.animation)) === 'status'
+        if (continuous) this.refreshStatus(d.creature_id)
+        else if (step && at && !this.tokenMap.get(d.creature_id)?.hidden) await this.playStep(step, [at])
         if (d.status) await this.badge(d.creature_id, [{ icon: d.label, text: d.stacks > 1 ? `×${d.stacks}` : '', color: BADGE_NEUTRAL }])
         this.refreshStatus(d.creature_id)
         return
@@ -784,7 +859,7 @@ export class BoardScene {
         let sheet: Promise<unknown> = Promise.resolve()
         // sem folha ou cor escolhida, o ataque usa o padrão do elemento (Mestre > Animações)
         const fallback = defaultAnim('attack', el)
-        if (at && card?.attack_animation_enabled !== false) sheet = this.playChain(card, 'attack', [at], fallback, fallback.color ?? RED_ROW)
+        if (at && card?.attack_animation_enabled !== false) sheet = this.playChain(card, 'attack', [at], fallback, fallback.color ?? RED_ROW, undefined, this.creatureOrigin(d.attacker_id))
         await Promise.all([this.wait(CONFIG.anim_attack_wait), sheet])
         return
       }
@@ -816,7 +891,9 @@ export class BoardScene {
           // até 8 casas ao mesmo tempo (uma área grande vira um mar de animações); cada passo da
           // sequência toca em todas elas e o próximo espera
           const cells = (d.cells as number[][]).slice(0, 8).map(([x, y]) => ({ x: x * WORLD, y: y * WORLD, extent: 1 }))
-          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultAnim('effect', card?.element), 0) : 0
+          // Ataque, Área e Projétil partem de quem ativou; numa magia, do avatar do invocador
+          const origin = d.source_id ? this.creatureOrigin(d.source_id) : typeof d.owner === 'number' ? this.summonerOrigin(d.owner) : null
+          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultAnim('effect', card?.element), 0, undefined, origin) : 0
           if (!played) await this.wait(CONFIG.anim_effect_wait)
         }
         return
@@ -826,47 +903,231 @@ export class BoardScene {
   /**
    * Toca a sequência de animações da carta, um passo depois do outro, em todos os pontos de cada vez.
    * O 1º passo sem folha usa `fallback` (a padrão do jogo) na `fallbackRow`; um passo sem cor usa
-   * `defaultRow`. `reveal` dispara no meio do 1º passo. Devolve quantos passos tocaram.
+   * `defaultRow`. `reveal` dispara no meio do 1º passo. `origin` é de onde partem Ataque, Área e
+   * Projétil (a criatura que agiu, ou o avatar numa magia). Devolve quantos passos tocaram.
    */
-  private async playChain(card: any, kind: AnimKind, spots: { x: number; y: number; extent: number }[], fallback: AnimStep | null, defaultRow: number, reveal?: () => void): Promise<number> {
+  private async playChain(card: any, kind: AnimKind, spots: Spot[], fallback: AnimStep | null, defaultRow: number, reveal?: () => void, origin: Origin | null = null): Promise<number> {
     let played = 0
     for (const [i, step] of animChain(card, kind).entries()) {
-      const mid0 = i === 0 && reveal ? 0.5 : -1
-      // efeitos pixelfx: desenhados ao vivo; sem cor própria usam a do padrão ou a paleta do efeito
-      const fxPath = step.animation ?? (i === 0 ? fallback?.animation ?? null : null)
-      // cor livre: a do passo; no 1º passo sem folha própria, a do padrão
-      const tint = step.tint ?? (!step.animation && i === 0 ? fallback?.tint ?? null : null)
-      if (isPixelFx(fxPath)) {
-        const color = step.animation ? step.color : fallback?.color ?? null
-        await Promise.all(spots.map((at, j) => this.playPixelFx(pixelFxId(fxPath!), color, at, mid0, j === 0 && i === 0 ? reveal : undefined, false, tint)))
-        played++
-        continue
-      }
-      const own = step.animation ? await this.sheetByPath(step.animation) : null
-      // 1º passo sem folha própria: a animação padrão do elemento (Mestre > Animações)
-      const useDefault = !own && i === 0 && !step.animation && !!fallback?.animation
-      const sheet = own ?? (useDefault ? await this.sheetByPath(fallback!.animation) : null)
-      if (!sheet) continue
-      const tinted = tintNumber(tint)
-      const row = tinted !== null ? WHITE_ROW : own ? step.color ?? defaultRow : step.color ?? fallback?.color ?? defaultRow
-      const fps = own ? step.fps ?? CONFIG.anim_fps : fallback?.fps ?? CONFIG.anim_fps
-      const mid = i === 0 && reveal ? 0.5 : -1
-      await Promise.all(spots.map((at, j) => this.playSheet(sheet, row, at, CONFIG.anim_sheet_scale, mid, j === 0 && i === 0 ? reveal : undefined, fps, tinted)))
+      const useDefault = i === 0 && !step.animation && !!fallback?.animation
+      const path = step.animation ?? (useDefault ? fallback!.animation : null)
+      if (!path) continue
+      // cor livre e tipo: os do passo; no 1º passo sem folha própria, os do padrão
+      const tint = step.tint ?? (useDefault ? fallback?.tint ?? null : null)
+      const color = step.animation ? step.color : step.color ?? fallback?.color ?? null
+      const fps = step.animation ? step.fps ?? CONFIG.anim_fps : fallback?.fps ?? CONFIG.anim_fps
+      const visual = await this.visualOf(path, isPixelFx(path) ? color : color ?? defaultRow, fps, tint)
+      if (!visual) continue
+      const mode = (step.mode ?? (useDefault ? fallback?.mode : null)) ?? await autoMode(path)
+      await this.playVisual(visual, mode, spots, origin, i === 0 && reveal ? 0.5 : -1, i === 0 ? reveal : undefined)
       played++
     }
     return played
   }
 
-  /** Toca um passo avulso (a animação padrão de morte, por exemplo). Sem folha, não toca nada. */
-  private async playStep(step: AnimStep, spots: { x: number; y: number; extent: number }[]): Promise<void> {
-    if (isPixelFx(step.animation)) {
-      await Promise.all(spots.map(at => this.playPixelFx(pixelFxId(step.animation!), step.color, at, -1, undefined, false, step.tint)))
+  /** Toca um passo avulso (morte, efeito de classe, condição…) nos pontos. Sem folha, não toca nada. */
+  private async playStep(step: AnimStep, spots: Spot[], origin: Origin | null = null): Promise<void> {
+    if (!step.animation) return
+    const visual = await this.visualOf(step.animation, step.color ?? (isPixelFx(step.animation) ? null : 0), step.fps ?? CONFIG.anim_fps, step.tint ?? null)
+    if (!visual) return
+    const mode = step.mode ?? await autoMode(step.animation)
+    await this.playVisual(visual, mode, spots, origin)
+  }
+
+  /** O que tocar para uma animação: o efeito pixelfx ou a linha da folha (a cor livre tinge a Branca). */
+  private async visualOf(path: string, color: number | null, fps: number, tint: string | null): Promise<Visual | null> {
+    if (isPixelFx(path)) return { pixel: { id: pixelFxId(path), color, tint } }
+    const sheet = await this.sheetByPath(path)
+    if (!sheet) return null
+    const tinted = tintNumber(tint)
+    return { sheet, row: tinted !== null ? WHITE_ROW : color ?? 0, fps, tint: tinted }
+  }
+
+  /**
+   * Toca uma animação conforme o tipo dela:
+   * - Ataque e Área: uma vez, partindo da origem, virada para o meio dos alvos;
+   * - Projétil: um por alvo (até 8), voando da origem até ele;
+   * - Alvo (e Status num passo avulso): sobre cada alvo, como sempre.
+   * Sem origem conhecida, tudo toca sobre os alvos.
+   */
+  private async playVisual(v: Visual, mode: AnimMode, spots: Spot[], origin: Origin | null, midAt = -1, onMid?: () => void): Promise<void> {
+    const targets = spots.slice(0, 8)
+    if (origin && targets.length && (mode === 'attack' || mode === 'area')) {
+      const to = this.centroid(targets)
+      const aim = this.aimFrom(origin.point, to)
+      const live = await this.makeLive(v, { ...aim, look: mode === 'attack' && origin.spot ? this.creatureLookAt(origin.spot) : null })
+      if (!live) { onMid?.(); return }
+      this.placeAtOrigin(live, origin, to, aim.angle)
+      this.fx.addChild(live.node)
+      await this.runLive(live, { midAt, onMid })
       return
     }
-    const sheet = step.animation ? await this.sheetByPath(step.animation) : null
-    if (!sheet) return
-    const tinted = tintNumber(step.tint)
-    await Promise.all(spots.map(at => this.playSheet(sheet, tinted !== null ? WHITE_ROW : step.color ?? 0, at, CONFIG.anim_sheet_scale, -1, undefined, step.fps ?? CONFIG.anim_fps, tinted)))
+    if (origin && targets.length && mode === 'projectile') {
+      await Promise.all(targets.map(async (at, j) => {
+        const to = this.centerOf(at)
+        if (Math.hypot(to.x - origin.point.x, to.y - origin.point.y) < 1) return
+        const aim = this.aimFrom(origin.point, to)
+        const live = await this.makeLive(v, aim)
+        if (!live) { if (j === 0) onMid?.(); return }
+        const size = WORLD * (origin.spot?.extent ?? 1)
+        live.node.scale.set(live.pixel ? size / (live.actorSize ?? PIXELFX_BODY) : (size * CONFIG.anim_sheet_scale) / FX_FRAME)
+        if (!live.pixel && aim.flip) live.node.scale.x *= -1
+        live.node.position.set(origin.point.x, origin.point.y)
+        this.fx.addChild(live.node)
+        const time = Math.max(0.18, Math.hypot(to.x - origin.point.x, to.y - origin.point.y) / (WORLD * Math.max(0.5, CONFIG.anim_projectile_speed)))
+        await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined, move: { from: origin.point, to, time } })
+      }))
+      return
+    }
+    await Promise.all(spots.map(async (at, j) => {
+      const live = await this.makeLive(v, { look: this.creatureLookAt(at) })
+      if (!live) { if (j === 0) onMid?.(); return }
+      this.placeOnSpot(live, at)
+      this.fx.addChild(live.node)
+      await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined })
+    }))
+  }
+
+  private centerOf(at: Spot): Point { const s = WORLD * at.extent; return { x: at.x + s / 2, y: at.y + s / 2 } }
+  private centroid(spots: Spot[]): Point {
+    const cs = spots.map(a => this.centerOf(a))
+    return { x: cs.reduce((n, c) => n + c.x, 0) / cs.length, y: cs.reduce((n, c) => n + c.y, 0) / cs.length }
+  }
+  /**
+   * O giro para um efeito que olha para a direita apontar de `from` para `to`. Para a esquerda ele é
+   * espelhado em vez de virado de cabeça para baixo (o "para cima" do efeito continua para cima).
+   */
+  private aimFrom(from: Point, to: Point): { angle: number; flip: boolean } {
+    const dx = to.x - from.x, dy = to.y - from.y
+    if (Math.hypot(dx, dy) < 1e-6) return { angle: 0, flip: false }
+    return dx < -1e-6 ? { angle: Math.atan2(-dy, -dx), flip: true } : { angle: Math.atan2(dy, dx), flip: false }
+  }
+
+  /** A origem numa criatura (onde o token está, ou estava). */
+  private creatureOrigin(id: number): Origin | null {
+    const spot = this.where(id)
+    return spot ? { spot, point: this.centerOf(spot) } : null
+  }
+  /** A origem no invocador: o avatar dele no painel, trazido para o tabuleiro (ou além da borda dele). */
+  private summonerOrigin(player: number): Origin {
+    const el = document.querySelector(`.sa[data-seat="${player}"]`)
+    const canvas = this.app.canvas as HTMLCanvasElement
+    if (el && canvas) {
+      const r = el.getBoundingClientRect(), c = canvas.getBoundingClientRect()
+      if (r.width && c.width) {
+        const p = this.board.toLocal({ x: r.left + r.width / 2 - c.left, y: r.top + r.height / 2 - c.top })
+        return { spot: null, point: { x: p.x, y: p.y } }
+      }
+    }
+    return { spot: null, point: { x: (WIDTH * WORLD) / 2, y: (player === 0 ? HEIGHT + 0.5 : -0.5) * WORLD } }
+  }
+
+  /** Prepara uma animação (efeito pixelfx desenhado ao vivo, ou folha), já girada se for o caso. */
+  private async makeLive(v: Visual, o: { angle?: number; flip?: boolean; look?: { sprite: SpriteInfo; fill: number } | null; repeat?: boolean } = {}): Promise<Live | null> {
+    if ('pixel' in v) {
+      const run = await createPixelFx(v.pixel.id, v.pixel.color, {
+        tint: v.pixel.tint, angle: o.angle, flip: o.flip, repeat: o.repeat, actor: o.look?.sprite ?? null, actorFill: o.look?.fill ?? 1,
+      }).catch(() => null)
+      if (!run || this.app.renderer == null) return null
+      const texture = Texture.from(run.canvas)
+      texture.source.scaleMode = 'nearest'
+      const node = new Sprite(texture)
+      node.anchor.set(run.anchor.x, run.anchor.y)
+      const speed = Math.max(0.1, CONFIG.anim_pixelfx_speed)
+      return {
+        node, pixel: true, actorSize: run.actorSize, actorOffset: run.actorOffset, duration: run.duration / speed,
+        step: dt => { const ended = run.step(dt * speed); texture.source.update(); return ended },
+        destroy: () => { if (!node.destroyed) node.destroy(); texture.destroy(true) },
+      }
+    }
+    const frames = v.sheet[Math.max(0, Math.min(FX_ROWS - 1, v.row))]
+    if (!frames?.length) return null
+    const anim = new AnimatedSprite(frames)
+    anim.loop = !!o.repeat
+    anim.animationSpeed = Math.max(1, v.fps) / 60
+    if (v.tint !== null) anim.tint = v.tint
+    anim.anchor.set(0.5)
+    if (o.angle !== undefined) anim.rotation = o.flip ? -o.angle : o.angle
+    let ended = false
+    anim.onComplete = () => { ended = true }
+    anim.play()
+    return {
+      node: anim, pixel: false, actorSize: null, actorOffset: { x: 0, y: 0 }, duration: frames.length / Math.max(1, v.fps),
+      step: () => ended,
+      destroy: () => { if (!anim.destroyed) anim.destroy() },
+    }
+  }
+
+  /** Sobre um alvo: um efeito com personagem cobre o token (a criatura dele); o resto fica centrado. */
+  private placeOnSpot(live: Live, at: Spot): void {
+    const size = WORLD * at.extent
+    const n = live.node
+    if (live.pixel && live.actorSize) {
+      n.scale.set(size / live.actorSize)
+      n.position.set(at.x + size / 2, at.y + size)
+    } else if (live.pixel) {
+      n.anchor.set(0.5)
+      n.scale.set((size * CONFIG.anim_sheet_scale * CONFIG.anim_pixelfx_size) / Math.max(n.texture.width, n.texture.height))
+      n.position.set(at.x + size / 2, at.y + size / 2)
+    } else {
+      n.scale.set((size * CONFIG.anim_sheet_scale) / FX_FRAME)
+      n.position.set(at.x + size / 2, at.y + size / 2)
+    }
+  }
+
+  /**
+   * Na origem, virado para o alvo: o personagem do efeito (golpe) fica sobre a criatura de origem;
+   * sem personagem (sopro, jato), o efeito sai da borda dela. Na escala do personagem do pixelfx.
+   */
+  private placeAtOrigin(live: Live, origin: Origin, to: Point, angle: number): void {
+    const size = WORLD * (origin.spot?.extent ?? 1)
+    const n = live.node, from = origin.point
+    const len = Math.hypot(to.x - from.x, to.y - from.y) || 1
+    const ux = (to.x - from.x) / len, uy = (to.y - from.y) / len
+    if (live.pixel) {
+      const k = size / (live.actorSize ?? PIXELFX_BODY)
+      n.scale.set(k)
+      if (live.actorSize) n.position.set(from.x - live.actorOffset.x * k, from.y - live.actorOffset.y * k)
+      else n.position.set(from.x + ux * size * 0.4, from.y + uy * size * 0.4)
+    } else {
+      n.scale.set((size * CONFIG.anim_sheet_scale) / FX_FRAME)
+      n.rotation = Math.atan2(uy, ux)
+      void angle
+      n.position.set(from.x + ux * size * 0.6, from.y + uy * size * 0.6)
+    }
+  }
+
+  /** Avança uma animação até acabar (ou chegar, se voa). `midAt` dispara `onMid` nessa fração. */
+  private runLive(live: Live, o: { midAt?: number; onMid?: () => void; move?: { from: Point; to: Point; time: number } } = {}): Promise<void> {
+    return new Promise(resolve => {
+      let elapsed = 0, midDone = false, done = false
+      const span = o.move ? o.move.time : live.duration
+      const fireMid = () => { if (!midDone && o.onMid) { midDone = true; o.onMid() } }
+      const tick = (t: { deltaMS: number }) => {
+        const dt = t.deltaMS / 1000
+        elapsed += dt
+        if ((o.midAt ?? -1) >= 0 && elapsed >= span * (o.midAt ?? 0)) fireMid()
+        const ended = live.step(dt)
+        if (o.move) {
+          const k = Math.min(1, elapsed / o.move.time)
+          const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2
+          live.node.position.set(o.move.from.x + (o.move.to.x - o.move.from.x) * e, o.move.from.y + (o.move.to.y - o.move.from.y) * e)
+          if (k >= 1) finish()
+        } else if (ended) finish()
+      }
+      const finish = () => {
+        if (done) return
+        done = true
+        fireMid()
+        this.app.ticker.remove(tick)
+        live.destroy()
+        resolve()
+      }
+      this.app.ticker.add(tick)
+      // reserva pelo relógio (aba em segundo plano): a fila não pode travar
+      if (o.onMid) setTimeout(fireMid, span * 1000 * Math.max(0, o.midAt ?? 0) + 150)
+      setTimeout(finish, span * 1000 + 800)
+    })
   }
 
   private rowFor(cardId: string): number { return ELEMENT_ROW[(CARDS.get(cardId) as any)?.element ?? 0] ?? 5 }
@@ -916,61 +1177,6 @@ export class BoardScene {
     }
   }
 
-  /**
-   * Toca um efeito pixelfx centrado numa área do tabuleiro: desenhado quadro a quadro num canvas que
-   * vira a textura de um Sprite. `color` é a linha de cor (null = a paleta do próprio efeito).
-   */
-  private async playPixelFx(id: string, color: number | null, at: { x: number; y: number; extent: number }, midAt = -1, onMid?: () => void, flip = false, tint: string | null = null): Promise<void> {
-    // a criatura nesta casa vira o personagem do efeito (ocupando o token como o sprite dela)
-    const size = WORLD * at.extent
-    const look = this.creatureLookAt(at)
-    const run = await createPixelFx(id, color, { flip, tint, actor: look?.sprite ?? null, actorFill: look?.fill ?? 1 }).catch(() => null)
-    if (!run || this.app.renderer == null) { onMid?.(); return }
-    const texture = Texture.from(run.canvas)
-    texture.source.scaleMode = 'nearest'
-    const sprite = new Sprite(texture)
-    if (run.actorSize) {
-      // efeito sobre o personagem: o quadrado dele cobre o token, pés na base da casa
-      sprite.anchor.set(run.anchor.x, run.anchor.y)
-      sprite.scale.set(size / run.actorSize)
-      sprite.x = at.x + size / 2
-      sprite.y = at.y + size
-    } else {
-      sprite.anchor.set(0.5)
-      sprite.scale.set((size * CONFIG.anim_sheet_scale * CONFIG.anim_pixelfx_size) / Math.max(run.width, run.height))
-      sprite.x = at.x + size / 2
-      sprite.y = at.y + size / 2
-    }
-    this.fx.addChild(sprite)
-    return new Promise(resolve => {
-      let elapsed = 0, midDone = false, done = false
-      const fireMid = () => { if (!midDone && onMid) { midDone = true; onMid() } }
-      const speed = Math.max(0.1, CONFIG.anim_pixelfx_speed)
-      const tick = (t: { deltaMS: number }) => {
-        const dt = (t.deltaMS / 1000) * speed
-        elapsed += dt
-        if (midAt >= 0 && elapsed >= run.duration * midAt) fireMid()
-        const ended = run.step(dt)
-        texture.source.update()
-        if (ended) finish()
-      }
-      const finish = () => {
-        if (done) return
-        done = true
-        fireMid()
-        this.app.ticker.remove(tick)
-        if (!sprite.destroyed) sprite.destroy()
-        texture.destroy(true)
-        resolve()
-      }
-      this.app.ticker.add(tick)
-      // reserva pelo relógio (aba em segundo plano): a fila não pode travar
-      const ms = (run.duration * 1000) / speed
-      if (onMid) setTimeout(fireMid, ms * Math.max(0, midAt) + 150)
-      setTimeout(finish, ms + 800)
-    })
-  }
-
   /** O sprite da criatura que ocupa exatamente esta área (e quanto do token ele ocupa). */
   private creatureLookAt(at: { x: number; y: number; extent: number }): { sprite: SpriteInfo; fill: number } | null {
     for (const [id, t] of this.tokenMap) {
@@ -983,42 +1189,6 @@ export class BoardScene {
       return { sprite, fill: Math.min(1, (native * Math.max(1, Math.floor(s / native))) / s) }
     }
     return null
-  }
-
-  /** Toca uma folha de efeito centrada numa área do tabuleiro (em unidades de mundo). */
-  private playSheet(name: SheetName | Texture[][], row: number, at: { x: number; y: number; extent: number }, scale = CONFIG.anim_sheet_scale, midAt = -1, onMid?: () => void, fps = CONFIG.anim_fps, tint: number | null = null): Promise<void> {
-    const rows = typeof name === 'string' ? this.sheets.get(name) : name
-    const frames = rows?.[Math.max(0, Math.min(FX_ROWS - 1, row))]
-    if (!frames?.length) return Promise.resolve()
-    const anim = new AnimatedSprite(frames)
-    anim.loop = false
-    anim.animationSpeed = Math.max(1, fps) / 60
-    if (tint !== null) anim.tint = tint
-    anim.anchor.set(0.5)
-    const size = WORLD * at.extent
-    anim.scale.set((size * scale) / FX_FRAME)
-    anim.x = at.x + size / 2
-    anim.y = at.y + size / 2
-    this.fx.addChild(anim)
-    return new Promise(resolve => {
-      const mid = midAt >= 0 ? Math.floor(frames.length * midAt) : -1
-      let midDone = false, done = false
-      const fireMid = () => { if (!midDone && onMid) { midDone = true; onMid() } }
-      const finish = () => {
-        if (done) return
-        done = true
-        fireMid()
-        if (!anim.destroyed) anim.destroy()
-        resolve()
-      }
-      if (onMid) anim.onFrameChange = f => { if (f >= mid) fireMid() }
-      anim.onComplete = finish
-      // reserva pelo relógio: sem quadros (aba em segundo plano), a fila não pode travar
-      const ms = (frames.length / Math.max(1, fps)) * 1000
-      if (onMid) setTimeout(fireMid, ms * Math.max(0, midAt) + 150)
-      setTimeout(finish, ms + 300)
-      anim.play()
-    })
   }
 
   private lungeAt(attackerId: number, target: { x: number; y: number; extent: number } | null): void {
@@ -1048,6 +1218,17 @@ export class BoardScene {
     const rows = step.animation && !isPixelFx(step.animation) ? await this.sheetByPath(step.animation) : null
     const frames = rows?.[row]?.length ?? 0
     const fps = Math.max(1, step.fps ?? CONFIG.anim_fps)
+    // projétil: voa do atacante até o avatar; o avatar só mostra o golpe (o selo)
+    const mode = step.animation ? step.mode ?? await autoMode(step.animation) : 'target'
+    if (mode === 'projectile' && attacker && step.animation) {
+      const from = this.creatureOrigin(attackerId!)
+      const visual = await this.visualOf(step.animation, step.color, step.fps ?? CONFIG.anim_fps, step.tint ?? null)
+      const to = this.summonerOrigin(player).point
+      if (from && visual) await this.playVisual(visual, 'projectile', [{ x: to.x - WORLD / 2, y: to.y - WORLD / 2, extent: 1 }], from)
+      this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, badge: { icon: 'Dano', text: `−${amount}`, tone: 'down' } }
+      await this.wait(CONFIG.anim_summoner_hit)
+      return
+    }
     const pixel = isPixelFx(step.animation) ? { id: pixelFxId(step.animation!), color: step.color } : undefined
     const name = pixel ? undefined : step.animation?.split('/').pop()?.replace(/\.png$/i, '')
     const tinted = tintNumber(step.tint) !== null
@@ -1142,6 +1323,7 @@ export class BoardScene {
     this.auraClock += dt
     this.stepStatusIcons(dt)
     for (const t of this.tokenMap.values()) {
+      for (const live of t.statusFx.values()) live?.step(dt / 1000)
       this.paintToken(t)
       t.root.x += (t.target.x - t.root.x) * Math.min(1, dt / Math.max(1, CONFIG.anim_token_move))
       t.root.y += (t.target.y - t.root.y) * Math.min(1, dt / Math.max(1, CONFIG.anim_token_move))

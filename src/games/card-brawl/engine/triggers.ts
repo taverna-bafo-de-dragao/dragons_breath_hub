@@ -252,6 +252,8 @@ export class TriggerBus {
       events.splice(start, 0, event(Ev.EFFECT_RESOLVED, {
         card_id: card?.id ?? '', trigger: def.trigger, name: describeDefinition(def, id => this.manager.cards.get(id)),
         owner, cells: TriggerBus.cellsOf(ctx),
+        // de onde a animação parte: a criatura que ativou (0 numa magia: o avatar do invocador)
+        source_id: ctx.sourceCreature?.instanceId ?? 0,
       }))
     }
     return events

@@ -5,6 +5,9 @@
 // A cor do passo (as 9 linhas das folhas do Godot: Laranja, Roxo, …) vira uma rampa de cores do
 // escuro ao claro; sem cor, o efeito usa a paleta dele. O pacote só é baixado quando um efeito toca.
 
+import { reactive } from 'vue'
+import type { AnimMode } from './animChain'
+
 export const PIXELFX_PREFIX = 'pixelfx:'
 
 /** Só as categorias que servem a um jogo de cartas (sem bichos, ficção científica, interface…). */
@@ -37,7 +40,42 @@ export const PIXELFX_GROUPS: { label: string; items: { path: string; label: stri
   return [...out].map(([label, items]) => ({ label, items }))
 })()
 
-export const isPixelFx =(path: string | null | undefined): boolean => !!path && path.startsWith(PIXELFX_PREFIX)
+/**
+ * O tipo de animação que o efeito pede, pelas marcas dele (o pixelfx marca efeitos direcionais, que
+ * olham para a direita, e projéteis em voo): condições → Status; projétil em laço (flecha, bola de
+ * fogo) → Projétil; golpes e conjurações de um personagem, e disparos → Ataque; sopros, jatos, raios e
+ * ondas → Área; o resto → Alvo.
+ */
+export function modeFromMeta(id: string, meta: FxModule['meta']): AnimMode {
+  const cat = id.split('/')[0]
+  const tags = new Set(meta?.tags ?? [])
+  if (cat === 'status') return 'status'
+  if (tags.has('projectile') && meta?.loop) return 'projectile'
+  if (cat === 'melee' || (meta?.actor && tags.has('directional'))) return 'attack'
+  if (tags.has('projectile')) return 'attack'
+  if (tags.has('directional') && ['stream', 'cone', 'breath', 'beam', 'wave', 'jet', 'funnel'].some(t => tags.has(t))) return 'area'
+  return 'target'
+}
+
+/** Tipo automático de cada efeito já carregado (o Mestre mostra; o jogo usa). */
+export const AUTO_MODES = reactive<Record<string, AnimMode>>({})
+/** O tipo automático de uma animação: folhas do jogo são Alvo; pixelfx, pelas marcas (carrega se preciso). */
+export async function autoMode(path: string | null | undefined): Promise<AnimMode> {
+  if (!isPixelFx(path)) return 'target'
+  const id = pixelFxId(path!)
+  if (AUTO_MODES[id]) return AUTO_MODES[id]
+  const mod = await loadPixelFx(id)
+  return (AUTO_MODES[id] = modeFromMeta(id, mod?.meta))
+}
+/** O tipo já conhecido (sem esperar): null enquanto o efeito não carregou. */
+export function autoModeNow(path: string | null | undefined): AnimMode | null {
+  if (!isPixelFx(path)) return 'target'
+  const id = pixelFxId(path!)
+  if (!AUTO_MODES[id]) void autoMode(path)
+  return AUTO_MODES[id] ?? null
+}
+
+export const isPixelFx = (path: string | null | undefined): boolean => !!path && path.startsWith(PIXELFX_PREFIX)
 export const pixelFxId = (path: string): string => path.slice(PIXELFX_PREFIX.length)
 
 /**
@@ -65,7 +103,7 @@ export function rampFromHex(hex: string): string[] {
   return steps.map(c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''))
 }
 
-type FxModule = { meta?: { size?: [number, number]; origin?: [number, number]; duration?: number; loop?: boolean; actor?: number } }
+type FxModule = { meta?: { size?: [number, number]; origin?: [number, number]; duration?: number; loop?: boolean; actor?: number; tags?: string[] } }
 type Core = typeof import('pixelfx')
 
 let corePromise: Promise<Core> | null = null
@@ -168,6 +206,8 @@ export interface PixelFxRun {
    * null: o efeito não tem personagem (centralize como quiser).
    */
   actorSize: number | null
+  /** Onde fica o centro do personagem, em pixels do efeito a partir do `anchor` (já girado). */
+  actorOffset: { x: number; y: number }
   /** Avança e redesenha; devolve true quando terminou. */
   step(dt: number): boolean
 }
@@ -179,23 +219,39 @@ export interface PixelFxRun {
 export async function createPixelFx(
   id: string,
   color: number | null,
-  opts: { flip?: boolean; seed?: number; tint?: string | null; actor?: ActorSprite | null; actorFill?: number } = {},
+  opts: {
+    flip?: boolean; seed?: number; tint?: string | null; actor?: ActorSprite | null; actorFill?: number
+    /** Gira o efeito (radianos; ele olha para a direita): o quadro vira um quadrado em volta da origem. */
+    angle?: number
+    /** Recomeça sozinho ao acabar e nunca termina (condições contínuas). */
+    repeat?: boolean
+  } = {},
 ): Promise<PixelFxRun | null> {
   const [core, mod] = await Promise.all([loadCore(), loadPixelFx(id)])
   if (!mod) return null
   const meta = mod.meta ?? {}
   const actor = meta.actor ? await actorFor(core, meta.actor === 2 ? 2 : 1, opts.actor, opts.actorFill ?? 1) : null
-  const [w, h] = meta.size ?? [96, 96]
-  const [ox, oy] = meta.origin ?? [w / 2, h / 2]
+  const [mw, mh] = meta.size ?? [96, 96]
+  const [mox, moy] = meta.origin ?? [mw / 2, mh / 2]
+  // girado: um quadrado com a origem no meio, grande o bastante para o efeito em qualquer direção
+  const rotated = opts.angle !== undefined
+  const reach = Math.ceil(Math.max(Math.hypot(mox, moy), Math.hypot(mw - mox, moy), Math.hypot(mox, mh - moy), Math.hypot(mw - mox, mh - moy)))
+  const w = rotated ? reach * 2 : mw, h = rotated ? reach * 2 : mh
+  const ox = rotated ? (opts.flip ? w - reach : reach) : mox, oy = rotated ? reach : moy
   const ramp = opts.tint && /^#[0-9a-f]{6}$/i.test(opts.tint) ? rampFromHex(opts.tint) : color != null ? PIXELFX_RAMPS[color] : undefined
-  const fx = core.createFx(mod, {
+  const fxOptions = {
     x: opts.flip ? w - ox : ox,
     y: oy,
     flip: !!opts.flip,
+    angle: opts.angle ?? 0,
     seed: opts.seed ?? Math.floor(Math.random() * 1e6),
     ...(ramp ? { palette: ramp } : {}),
     ...(actor ? { actor } : {}),
-  })
+  }
+  let fx = core.createFx(mod, fxOptions)
+  // o centro do personagem (0, -h/2 no espaço do efeito), girado e espelhado como o efeito
+  const ah = actor ? actor.h / 2 : 0, cs = Math.cos(opts.angle ?? 0), sn = Math.sin(opts.angle ?? 0)
+  const actorOffset = { x: ah * sn, y: -ah * cs }
   const frame = core.createFrame(w, h)
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -224,9 +280,16 @@ export async function createPixelFx(
     height: h,
     duration,
     actorSize: actor ? actor.h : null,
+    actorOffset,
     step(dt: number): boolean {
       if (broken) return true
       try { fx.update(Math.min(dt, 0.1)) } catch { broken = true; ctx.clearRect(0, 0, w, h); return true }
+      if (opts.repeat) {
+        // contínuo: laços seguem; efeitos de uma passada recomeçam
+        if (!meta.loop && fx.done()) fx = core.createFx(mod, fxOptions)
+        render()
+        return broken
+      }
       // laços (sopro, nuvem): uma passada e depois somem devagar
       if (meta.loop && fx.t >= duration) fx.stop()
       render()

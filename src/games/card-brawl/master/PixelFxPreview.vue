@@ -6,8 +6,9 @@ import { RotateCcw, Play, Pause } from 'lucide-vue-next'
 import { createPixelFx, spriteFrame, type ActorSprite, type PixelFxRun } from '../play/pixelfx'
 import { img, loadWiki, wiki } from '../data.js'
 import { CONFIG } from '../engine/config'
+import type { AnimMode } from '../play/animChain'
 
-const props = withDefaults(defineProps<{ id: string; color?: number | null; size?: number; tint?: string | null }>(), { color: null, size: 160, tint: null })
+const props = withDefaults(defineProps<{ id: string; color?: number | null; size?: number; tint?: string | null; mode?: AnimMode | null }>(), { color: null, size: 160, tint: null, mode: null })
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const playing = ref(true)
@@ -16,6 +17,9 @@ let raf = 0
 let last = 0
 let pauseUntil = 0
 let token = 0
+// projétil na prévia: a travessia leva FLIGHT segundos e recomeça
+const FLIGHT = 0.9
+let flight = 0
 // efeitos sobre um personagem tocam sobre uma criatura de exemplo (no jogo, a do token)
 const EXAMPLE = 'halfling_bard'
 let actor: ActorSprite | null = null
@@ -27,9 +31,17 @@ function draw(): void {
   const ctx = c.getContext('2d')!
   ctx.imageSmoothingEnabled = false
   ctx.clearRect(0, 0, c.width, c.height)
-  const k = Math.min(c.width / run.width, c.height / run.height)
-  const w = run.width * k, h = run.height * k
-  const x = (c.width - w) / 2, y = (c.height - h) / 2
+  let k = Math.min(c.width / run.width, c.height / run.height)
+  let w = run.width * k, h = run.height * k
+  let x = (c.width - w) / 2, y = (c.height - h) / 2
+  if (props.mode === 'projectile') {
+    // projétil: voa da esquerda para a direita, numa escala menor, como no tabuleiro
+    k = Math.min(k, (c.width * 0.45) / run.width)
+    w = run.width * k; h = run.height * k
+    const p = Math.min(1, flight / FLIGHT)
+    x = c.width * (0.1 + 0.8 * p) - run.anchor.x * w
+    y = c.height / 2 - run.anchor.y * h
+  }
   if (run.actorSize && actorImage) {
     const side = run.actorSize * k
     ctx.drawImage(actorImage, x + run.anchor.x * w - side / 2, y + run.anchor.y * h - side, side, side)
@@ -60,6 +72,8 @@ function frame(now: number): void {
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
   if (!run || !playing.value || now < pauseUntil) return
+  flight += dt
+  if (props.mode === 'projectile' && flight >= FLIGHT) { flight = 0; pauseUntil = now + 300; void start(); return }
   if (run.step(dt * Math.max(0.1, CONFIG.anim_pixelfx_speed))) {
     pauseUntil = now + 500
     void start()
@@ -69,7 +83,7 @@ function frame(now: number): void {
 const restart = () => { pauseUntil = 0; void start() }
 const toggle = () => { playing.value = !playing.value; last = performance.now() }
 
-watch(() => [props.id, props.color, props.tint], restart, { immediate: true })
+watch(() => [props.id, props.color, props.tint, props.mode], () => { flight = 0; restart() }, { immediate: true })
 raf = requestAnimationFrame(frame)
 onBeforeUnmount(() => { cancelAnimationFrame(raf); token++ })
 </script>

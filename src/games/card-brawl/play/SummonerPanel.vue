@@ -33,7 +33,7 @@ const required = (id: string) => (props.ctl.card(id) as any)?.required_count ?? 
 <template>
   <section class="sp" :class="{ mine, active: view.active }">
     <header class="sp-head">
-      <SummonerAvatar :card-id="avatarId" :fx="ctl.ui.summonerFx[seat]" />
+      <SummonerAvatar :card-id="avatarId" :fx="ctl.ui.summonerFx[seat]" :data-seat="seat" />
       <span class="sp-name">{{ view.name }}</span>
       <span v-if="view.active" class="sp-turn">{{ mine ? 'Sua vez' : 'Jogando…' }}</span>
     </header>

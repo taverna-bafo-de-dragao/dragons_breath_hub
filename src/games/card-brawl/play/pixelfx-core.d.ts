@@ -15,3 +15,7 @@ declare module 'pixelfx' {
   export function stockActor(k?: number): { mask: { w: number; h: number; data: Uint8Array }; pixels: Uint32Array; x: number; y: number; w: number; h: number; k: number; head: number[]; chest: number[]; eyes?: number[][] }
   export function composite(f: PixelFrame, out: Uint8ClampedArray, bg?: number | Uint32Array | null, lightK?: number): Uint8ClampedArray
 }
+// os efeitos, um por arquivo (pixelfx/fx/<categoria>/<nome>)
+declare module 'pixelfx/fx/*' {
+  export const meta: { size?: [number, number]; origin?: [number, number]; duration?: number; loop?: boolean; actor?: number; tags?: string[] }
+}

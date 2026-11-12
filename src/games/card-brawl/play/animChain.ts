@@ -11,7 +11,28 @@ export interface AnimStep {
   fps: number | null
   /** Cor livre (#rrggbb): por cima da linha de cor. Folha: linha Branca tingida; pixelfx: a paleta. */
   tint?: string | null
+  /** Como a animação toca (Ataque, Área, Alvo, Projétil, Status); vazio = automático, pelo efeito. */
+  mode?: AnimMode | null
 }
+
+/**
+ * Tipos de animação, que dizem onde e como ela toca:
+ * - attack: presa à criatura de origem, virada para o alvo (estocada, rajada de adagas);
+ * - area: parte da origem, virada para o alvo (sopro de fogo, espinhos de gelo);
+ * - target: no alvo (o padrão);
+ * - projectile: voa da origem até o alvo, virada para ele (flecha, bola de fogo);
+ * - status: presa ao alvo e contínua enquanto a condição durar (congelado, queimando).
+ * Numa magia, a origem é o avatar do invocador.
+ */
+export type AnimMode = 'attack' | 'area' | 'target' | 'projectile' | 'status'
+export const ANIM_MODES: { value: AnimMode; label: string; hint: string }[] = [
+  { value: 'attack', label: 'Ataque', hint: 'Presa à criatura de origem, virada para o alvo.' },
+  { value: 'area', label: 'Área', hint: 'Parte da origem em direção ao alvo.' },
+  { value: 'target', label: 'Alvo', hint: 'Toca sobre o alvo.' },
+  { value: 'projectile', label: 'Projétil', hint: 'Voa da origem até o alvo.' },
+  { value: 'status', label: 'Status', hint: 'Presa ao alvo, contínua enquanto a condição durar.' },
+]
+export const animModeLabel = (m: AnimMode): string => ANIM_MODES.find(x => x.value === m)?.label ?? m
 
 export const ANIM_KINDS: AnimKind[] = ['summon', 'effect', 'attack']
 
@@ -23,6 +44,7 @@ export function animChain(card: Record<string, any> | null | undefined, kind: An
     color: card[`${kind}_animation_color`] ?? null,
     fps: card[`${kind}_animation_fps`] ?? null,
     tint: card[`${kind}_animation_tint`] ?? null,
+    mode: card[`${kind}_animation_mode`] ?? null,
   }
   const extra = (Array.isArray(card[`${kind}_animation_extra`]) ? card[`${kind}_animation_extra`] : []) as AnimStep[]
   return [first, ...extra.filter(s => s && s.animation)]
