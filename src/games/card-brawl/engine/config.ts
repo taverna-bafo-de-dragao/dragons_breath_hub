@@ -38,7 +38,8 @@ export const CONFIG_DEFAULTS = {
   ai_pressure_step: 2,
   ai_distance_share: 0.25,
   // economia
-  starting_coins: 1000,
+  starting_coins: 10000,
+  starting_level: 1,
   score_base: 150,
   score_turn_allowance: 40,
   score_card_allowance: 20,
@@ -75,7 +76,7 @@ export const CONFIG_DEFAULTS = {
   anim_badge: 1100,
   anim_badge_gap: 380,
   anim_badge_dim: 0.6,
-  ui_entrance: 1800,
+  ui_entrance: 900,
   ui_toast: 2600,
   ui_log_peek: 3500,
   ui_auto_draw_delay: 350,
@@ -154,6 +155,7 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
     id: 'economy', title: 'Economia', note: 'Moedas, pontuação e níveis de conta.',
     specs: [
       s('starting_coins', 'Moedas iniciais', 'de um perfil novo', 0, 100000, 100),
+      s('starting_level', 'Nível inicial', 'nível de conta de um perfil novo', 1, 100),
       s('score_base', 'Pontos da vitória', 'base da pontuação', 0, 1000, 10),
       s('score_turn_allowance', 'Turnos de folga', 'antes de a pontuação cair', 0, 200),
       s('score_card_allowance', 'Cartas de folga', 'antes de a pontuação cair', 0, 200),

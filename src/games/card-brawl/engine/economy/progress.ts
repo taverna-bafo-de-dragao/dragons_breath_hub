@@ -4,7 +4,7 @@
 import { CONFIG, CONFIG_DEFAULTS } from '../config'
 import { Element, Rarity } from '../enums'
 import type { CardRegistry } from '../cards'
-import { levelFor, levelProgress, levelsGained, skillById, skillProgress, type SkillProgress, type SummonerSkill } from './levels'
+import { levelFor, levelProgress, levelsGained, skillById, skillProgress, totalFor, type SkillProgress, type SummonerSkill } from './levels'
 
 export interface KeyValueStore {
   getItem(key: string): string | null
@@ -26,6 +26,9 @@ export const SALE_VALUE: Record<number, number> = {
   [Rarity.COMMON]: 5, [Rarity.UNCOMMON]: 20, [Rarity.RARE]: 50, [Rarity.VERY_RARE]: 200, [Rarity.LEGENDARY]: 800,
 }
 
+/** EXP de conta de um perfil novo: a que leva ao nível inicial. */
+export const startingExp = (): number => totalFor(Math.max(1, Math.min(CONFIG.starting_level, CONFIG.max_account_level)))
+
 export class MemoryStore implements KeyValueStore {
   data = new Map<string, string>()
   getItem(k: string) { return this.data.get(k) ?? null }
@@ -34,7 +37,8 @@ export class MemoryStore implements KeyValueStore {
 }
 
 export class PlayerProgress {
-  accountExp = 0
+  /** Um perfil novo começa no nível inicial (Mestre › Configurações), com a EXP dele. */
+  accountExp = startingExp()
   displayName = DEFAULT_NAME
   /** Carta cujo sprite é o avatar do jogador ('' = a primeira criatura da coleção que tiver sprite). */
   avatar = ''
@@ -213,7 +217,7 @@ export class PlayerProgress {
     this.coins = CONFIG.starting_coins
     this.collection = {}
     this.packsSinceLegendary = 0
-    this.accountExp = 0
+    this.accountExp = startingExp()
     this.displayName = DEFAULT_NAME
     this.avatar = ''
     this.skillMastery = {}
@@ -240,7 +244,7 @@ export class PlayerProgress {
     const num = (v: unknown, fallback: number) => (Number.isFinite(Number(v)) ? Number(v) : fallback)
     this.coins = num(d.coins, CONFIG.starting_coins)
     this.packsSinceLegendary = num(d.packs_since_legendary, 0)
-    this.accountExp = num(d.account_exp, 0)
+    this.accountExp = num(d.account_exp, startingExp())
     this.displayName = typeof d.display_name === 'string' ? d.display_name : DEFAULT_NAME
     this.equippedSkill = typeof d.equipped_skill === 'string' ? d.equipped_skill : ''
     this.avatar = typeof d.avatar === 'string' && this.cards.get(d.avatar) ? d.avatar : ''

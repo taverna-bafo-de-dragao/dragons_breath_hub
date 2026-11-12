@@ -250,3 +250,21 @@ describe('comprar vários pacotes', () => {
     expect(progress.coins).toBe(pack.price * 9)
   })
 })
+
+describe('nível inicial (Mestre › Configurações)', () => {
+  it('perfil novo começa no nível 1 por padrão', () => {
+    const progress = new PlayerProgress(CARDS, starterDeck(), new MemoryStore())
+    expect(progress.accountLevel()).toBe(1)
+  })
+  it('com outro nível inicial, o perfil novo já começa nele', async () => {
+    const { CONFIG } = await import('../config')
+    const before = CONFIG.starting_level
+    CONFIG.starting_level = 5
+    try {
+      const progress = new PlayerProgress(CARDS, starterDeck(), new MemoryStore())
+      expect(progress.accountLevel()).toBe(5)
+    } finally {
+      CONFIG.starting_level = before
+    }
+  })
+})
