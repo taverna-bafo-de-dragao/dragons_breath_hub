@@ -5,6 +5,7 @@ import aiJson from '../../data/ai.json'
 import shopJson from '../../data/shop.json'
 import constantsJson from '../../data/constants.json'
 import animationsJson from '../../data/animations.json'
+import effectAnimationsJson from '../../data/effect_animations.json'
 import { applyPatch, parsePatch, patchBlock, setConfigDefaults, emptyPatch, type GameFiles } from '../../patch/applyPatch'
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
@@ -92,6 +93,14 @@ describe('aplicação', () => {
 })
 
 describe('animações padrão no patch', () => {
+  it('o bloco de dados leva as animações de efeitos de classe e condições para data/effect_animations.json', () => {
+    const f = { ...files(), effectAnimations: JSON.parse(JSON.stringify(effectAnimationsJson)) }
+    const shield = { animation: 'pixelfx:holy/halo', color: null, fps: 15, tint: '#ff00aa' }
+    const r = applyPatch(f, { ...emptyPatch(), effectAnimations: { classEffects: { 16: shield }, statuses: {} } })
+    expect(r.changed.effectAnimations).toBe(true)
+    expect(f.effectAnimations.classEffects['16']).toEqual(shield)
+    expect(f.effectAnimations.statuses['15']).toEqual((effectAnimationsJson as any).statuses['15'])
+  })
   it('o bloco de dados leva as animações do elemento para data/animations.json', () => {
     const f = { ...files(), animations: JSON.parse(JSON.stringify(animationsJson)) }
     const fire = { ...(animationsJson as any)['1'], summon: { animation: 'res://assets/animations/effects/24.png', color: 3, fps: 12 } }

@@ -33,6 +33,11 @@ function bonusFrom(ctx: EffectContext, effect: number): number {
   return n
 }
 
+/** As criaturas do lado de quem lançou que somaram um bônus de classe (Amplificador, Fé). */
+function classFxFrom(ctx: EffectContext, effect: number): MatchEvent[] {
+  return ctx.state.getCreatures(ctx.sourcePlayer).filter(c => c.hasClassEffect(effect)).map(c => ctx.manager.classFx(c, effect))
+}
+
 function freeCell(ctx: EffectContext, extent: number, searchRadius: number): Cell {
   for (let r = 0; r <= searchRadius; r++) for (const c of blastCells(ctx.originCell, r)) {
     if (ctx.state.board.canPlace(c, extent)) return c
@@ -46,6 +51,7 @@ export const EFFECTS: Record<string, EffectImpl> = {
       const events: MatchEvent[] = []
       const bonus = bonusFrom(ctx, ClassEffect.AMPLIFIER)
       const sourceId = ctx.sourceCard?.id ?? ''
+      if (bonus && (ctx.targets.length || ctx.targetPlayers.length)) events.push(...classFxFrom(ctx, ClassEffect.AMPLIFIER))
       for (const t of ctx.targets) {
         const total = fx.amount + bonus + Status.incomingMagicBonus(t.statuses)
         events.push(...ctx.manager.dealMagicDamage(t, total, fx.element, ctx.sourcePlayer, sourceId, ctx.originCell, !ctx.comboElements.has(fx.element), ctx.sourceCreature?.instanceId ?? 0))
@@ -62,6 +68,7 @@ export const EFFECTS: Record<string, EffectImpl> = {
       let amount = fx.amount
       if (fx.use_source_lvl && ctx.sourceCreature) amount = ctx.sourceCreature.getLvl()
       const total = amount + bonusFrom(ctx, ClassEffect.FAITH)
+      if (total > amount && (ctx.targets.length || ctx.targetPlayers.length)) events.push(...classFxFrom(ctx, ClassEffect.FAITH))
       for (const t of ctx.targets) {
         const healed = t.heal(total)
         if (healed > 0) events.push(event(Ev.CREATURE_HEALED, { creature_id: t.instanceId, amount: healed, current_def: t.currentDef }))

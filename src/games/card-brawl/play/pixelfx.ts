@@ -56,6 +56,15 @@ export const PIXELFX_RAMPS: string[][] = [
   ['#070b33', '#0f1966', '#18299e', '#2440d6', '#4a6cf2', '#82a0ff', '#c4d2ff', '#ffffff'],
 ]
 
+/** Uma rampa de 8 tons (escuro → claro) em torno de uma cor livre. */
+export function rampFromHex(hex: string): string[] {
+  const n = parseInt(hex.slice(1), 16)
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  const mix = (k: number, to: number) => rgb.map(c => Math.round(c + (to - c) * k))
+  const steps = [mix(0.8, 0), mix(0.62, 0), mix(0.42, 0), mix(0.2, 0), rgb, mix(0.35, 255), mix(0.68, 255), [255, 255, 255]]
+  return steps.map(c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''))
+}
+
 type FxModule = { meta?: { size?: [number, number]; origin?: [number, number]; duration?: number; loop?: boolean } }
 type Core = typeof import('pixelfx')
 
@@ -91,13 +100,13 @@ export interface PixelFxRun {
  * Prepara um efeito: canvas, quadro e paleta. `color` é a linha de cor (null = a paleta do efeito);
  * `flip` vira efeitos direcionais (que olham para a direita) para a esquerda.
  */
-export async function createPixelFx(id: string, color: number | null, opts: { flip?: boolean; seed?: number } = {}): Promise<PixelFxRun | null> {
+export async function createPixelFx(id: string, color: number | null, opts: { flip?: boolean; seed?: number; tint?: string | null } = {}): Promise<PixelFxRun | null> {
   const [core, mod] = await Promise.all([loadCore(), loadPixelFx(id)])
   if (!mod) return null
   const meta = mod.meta ?? {}
   const [w, h] = meta.size ?? [96, 96]
   const [ox, oy] = meta.origin ?? [w / 2, h / 2]
-  const ramp = color != null ? PIXELFX_RAMPS[color] : undefined
+  const ramp = opts.tint && /^#[0-9a-f]{6}$/i.test(opts.tint) ? rampFromHex(opts.tint) : color != null ? PIXELFX_RAMPS[color] : undefined
   const fx = core.createFx(mod, {
     x: opts.flip ? w - ox : ox,
     y: oy,

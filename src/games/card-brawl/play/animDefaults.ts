@@ -3,6 +3,7 @@
 // do Mestre (Animações) troca estes valores em memória; o patch grava o arquivo.
 import { reactive } from 'vue'
 import animationsJson from '../data/animations.json'
+import effectAnimationsJson from '../data/effect_animations.json'
 import type { AnimStep } from './animChain'
 
 export type DefaultKind = 'summon' | 'effect' | 'attack' | 'death'
@@ -26,4 +27,25 @@ export function defaultAnim(kind: DefaultKind, element: number | null | undefine
 /** Troca os padrões de um elemento (o Mestre, ao salvar). */
 export function setElementDefaults(element: number, values: ElementDefaults): void {
   ANIM_DEFAULTS[String(element)] = clone(values)
+}
+
+// --- efeitos de classe e condições (data/effect_animations.json) ----------------------------
+// A animação que toca no token quando um efeito de classe age (Proteção absorve, Restaurar cura…;
+// os passivos, ao entrar em campo) e quando uma condição é aplicada. O Mestre (Animações) troca
+// estes valores em memória; o patch grava o arquivo.
+export type EffectGroup = 'classEffects' | 'statuses'
+export type EffectAnims = Record<EffectGroup, Record<string, AnimStep>>
+
+export const BASE_EFFECT_ANIMS: EffectAnims = clone(effectAnimationsJson as unknown as EffectAnims)
+export const EFFECT_ANIMS: EffectAnims = reactive(clone(BASE_EFFECT_ANIMS))
+
+/** A animação de um efeito de classe ou condição (null = nenhuma). */
+export function effectAnim(group: EffectGroup, id: number): AnimStep | null {
+  const step = EFFECT_ANIMS[group][String(id)]
+  return step?.animation ? step : null
+}
+
+/** Troca a animação de um efeito de classe ou condição (o Mestre, ao salvar). */
+export function setEffectAnim(group: EffectGroup, id: number, step: AnimStep): void {
+  EFFECT_ANIMS[group][String(id)] = clone(step)
 }

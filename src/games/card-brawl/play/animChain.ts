@@ -5,7 +5,13 @@
 export type AnimKind = 'summon' | 'effect' | 'attack'
 
 /** Um passo: a folha (res://… ; null = a padrão do jogo, só no 1º passo), a linha de cor e o FPS. */
-export interface AnimStep { animation: string | null; color: number | null; fps: number | null }
+export interface AnimStep {
+  animation: string | null
+  color: number | null
+  fps: number | null
+  /** Cor livre (#rrggbb): por cima da linha de cor. Folha: linha Branca tingida; pixelfx: a paleta. */
+  tint?: string | null
+}
 
 export const ANIM_KINDS: AnimKind[] = ['summon', 'effect', 'attack']
 
@@ -16,9 +22,18 @@ export function animChain(card: Record<string, any> | null | undefined, kind: An
     animation: card[`${kind}_animation`] ?? null,
     color: card[`${kind}_animation_color`] ?? null,
     fps: card[`${kind}_animation_fps`] ?? null,
+    tint: card[`${kind}_animation_tint`] ?? null,
   }
   const extra = (Array.isArray(card[`${kind}_animation_extra`]) ? card[`${kind}_animation_extra`] : []) as AnimStep[]
   return [first, ...extra.filter(s => s && s.animation)]
 }
 
-export const newStep = (): AnimStep => ({ animation: null, color: null, fps: 15 })
+export const newStep = (): AnimStep => ({ animation: null, color: null, fps: 15, tint: null })
+
+/** A linha Branca das folhas: a que a cor livre tinge. */
+export const WHITE_ROW = 5
+
+/** '#rrggbb' → 0xrrggbb (null se não for uma cor). */
+export function tintNumber(hex: string | null | undefined): number | null {
+  return hex && /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : null
+}

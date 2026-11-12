@@ -189,6 +189,7 @@ export class MatchManager {
     const damage = Status.damagePerTurn(c.statuses)
     if (damage > 0) {
       const dealt = c.takeDamage(damage)
+      events.push(...this.absorbFx(c))
       if (dealt > 0) events.push(event(Ev.CREATURE_DAMAGED, { creature_id: c.instanceId, amount: dealt, current_def: c.currentDef, source: 'condition' }))
       if (!c.isAlive()) events.push(...this.destroyCreature(c, null))
     }
@@ -266,6 +267,7 @@ export class MatchManager {
     if (raisesExpMax) {
       let gain = 1
       for (const c of this.state.getCreatures(index)) if (c.hasClassEffect(ClassEffect.INSPIRATION)) gain++
+      events.push(...this.classFxOf(index, ClassEffect.INSPIRATION))
       p.raiseExpMax(gain)
       p.gainExp(gain)
       p.hasDrawnThisTurn = true
@@ -320,8 +322,15 @@ export class MatchManager {
     }
     p.removeFromHand(card.id)
     events.push(event(Ev.CARD_PLAYED, { player: p.index, card_id: card.id, cost, cell: cellArr(action.cell) }))
+    // Manipulação baixou o custo: as criaturas que baixaram mostram o efeito
+    if (cost < expCost(card)) events.push(...this.classFxOf(p.index, ClassEffect.MANIPULATION))
     events.push(event(Ev.EXP_CHANGED, { player: p.index, current: p.expCurrent, max: p.expMax }))
-    events.push(...this.summonCreature(p.index, card, action.cell, action.effectCell, action.aimDirection))
+    const summoned = this.summonCreature(p.index, card, action.cell, action.effectCell, action.aimDirection)
+    // Ritual: pagou com vida — o efeito aparece logo depois da invocação
+    const born = action.payWithHp ? summoned.findIndex(e => e.type === Ev.CREATURE_SUMMONED) : -1
+    const creature = born >= 0 ? this.state.getCreature(summoned[born].data.creature_id) : null
+    if (creature) summoned.splice(born + 1, 0, this.classFx(creature, ClassEffect.RITUAL))
+    events.push(...summoned)
     return success(events)
   }
 
@@ -333,6 +342,7 @@ export class MatchManager {
     p.spellsCast += 1
     const aims = MatchManager.aimCells(action)
     const events: MatchEvent[] = [event(Ev.CARD_PLAYED, { player: p.index, card_id: card.id, cost: 0, elemental_energy: required, cell: cellArr(action.cell), cells: aims })]
+    if (required < card.elemental_energy_cost) events.push(...this.classFxOf(p.index, ClassEffect.CATALYST))
     if (card.special_effect) {
       events.push(...this.triggers.resolveDefinition(card.special_effect, null, p.index, card, {
         aim_cell: action.cell, aim_cells: aims, aim_direction: cellArr(action.aimDirection),
@@ -426,7 +436,7 @@ export class MatchManager {
     p.creatures.push(c.instanceId)
     p.creaturesSummoned += 1
     events.push(event(Ev.CREATURE_SUMMONED, { creature_id: c.instanceId, card_id: card.id, player: index, cell: cellArr(cell), extent }))
-    if (c.hasClassEffect(ClassEffect.RESTORE)) events.push(...this.healSummoner(index, c.getLvl()))
+    if (c.hasClassEffect(ClassEffect.RESTORE)) events.push(this.classFx(c, ClassEffect.RESTORE), ...this.healSummoner(index, c.getLvl()))
     const battlecry: TriggerOpts = { only_creature_id: c.instanceId }
     if (!isUnaimed(aim)) battlecry.aim_cell = cellArr(aim)
     if (facing.x !== 0 || facing.y !== 0) battlecry.aim_direction = cellArr(facing)
@@ -435,6 +445,19 @@ export class MatchManager {
     events.push(...this.advanceQuests(index, QuestCondition.CREATURES_SUMMONED, 1, c.getElement()))
     events.push(...this.collectDeaths())
     return events
+  }
+
+  /** Evento de um efeito de classe que agiu (a animação padrão dele toca no token). */
+  classFx(c: CreatureInstance, effect: number): MatchEvent {
+    return event(Ev.CLASS_EFFECT_TRIGGERED, { creature_id: c.instanceId, effect })
+  }
+  /** Proteção: o golpe que acabou de ser absorvido. */
+  private absorbFx(c: CreatureInstance): MatchEvent[] {
+    return c.absorbedLast ? [this.classFx(c, ClassEffect.PROTECTION)] : []
+  }
+  /** As criaturas do jogador com um efeito de classe, como eventos (Manipulação, Catalisador…). */
+  private classFxOf(index: number, effect: number): MatchEvent[] {
+    return this.state.getCreatures(index).filter(c => c.hasClassEffect(effect)).map(c => this.classFx(c, effect))
   }
 
   getSummonCost(index: number, card: CreatureCardData): number {
@@ -680,6 +703,7 @@ export class MatchManager {
     const lethal = Status.diesWhenAttacked(defender.statuses)
     const before = defender.currentDef
     const dealt = defender.takeDamage(damage)
+    events.push(...this.absorbFx(defender))
     if (dealt > 0) {
       attacker.hasDealtDamage = true
       this.state.getPlayer(attacker.ownerIndex).damageDealt += dealt
@@ -691,7 +715,7 @@ export class MatchManager {
     events.push(...this.triggers.fire(TriggerType.DISCIPLINE, MatchManager.reactionAim(attacker.instanceId, defender.anchor)))
     if (attacker.hasClassEffect(ClassEffect.CRUSH) && dealt > 0) {
       const excess = dealt - before
-      if (excess > 0) events.push(...this.damageSummoner(defender.ownerIndex, excess, attacker.instanceId))
+      if (excess > 0) events.push(this.classFx(attacker, ClassEffect.CRUSH), ...this.damageSummoner(defender.ownerIndex, excess, attacker.instanceId))
     }
     if (lethal || !defender.isAlive()) events.push(...this.destroyCreature(defender, attacker))
     attacker.actsUsed += 1
@@ -769,6 +793,7 @@ export class MatchManager {
     const burn = Status.magicDamageWhenAttacked(defender.statuses)
     if (burn > 0) {
       const dealt = defender.takeDamage(burn)
+      events.push(...this.absorbFx(defender))
       if (dealt > 0) events.push(event(Ev.CREATURE_DAMAGED, { creature_id: defender.instanceId, amount: dealt, current_def: defender.currentDef, source: 'condition' }))
     }
     defender.atkBonus -= Status.atkLossWhenAttacked(defender.statuses)
@@ -784,6 +809,7 @@ export class MatchManager {
     const lent = attacker.attackElement !== NO_OVERRIDE
     if (!attacker.hasClassEffect(ClassEffect.ELEMENTAL_AFFINITY) && !lent) return events
     if (!defender.isAlive()) return events
+    if (!lent) events.push(this.classFx(attacker, ClassEffect.ELEMENTAL_AFFINITY))
     events.push(...this.advanceElementCombo(defender, attacker.getAttackElement(), CONFIG.combo_damage_duration, attacker.instanceId, attacker.ownerIndex, attacker.anchor, 'elemental_affinity'))
     return events
   }
@@ -878,6 +904,7 @@ export class MatchManager {
       return events
     }
     const dealt = target.takeDamage(amount)
+    events.push(...this.absorbFx(target))
     if (dealt <= 0) return events
     this.state.getPlayer(sourcePlayer).damageDealt += dealt
     events.push(event(Ev.CREATURE_DAMAGED, { creature_id: target.instanceId, amount: dealt, current_def: target.currentDef, source: 'magic', element, source_card_id: sourceCardId }))

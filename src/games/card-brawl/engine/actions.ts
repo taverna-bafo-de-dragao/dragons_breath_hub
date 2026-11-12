@@ -73,6 +73,8 @@ export const Ev = {
   CREATURE_TRANSFORMED: 'creature_transformed',
   CREATURE_SWAPPED: 'creature_swapped',
   EFFECT_RESOLVED: 'effect_resolved',
+  /** Um efeito de classe agiu (Proteção absorveu, Restaurar curou…): { creature_id, effect }. */
+  CLASS_EFFECT_TRIGGERED: 'class_effect_triggered',
   MATCH_ENDED: 'match_ended',
 } as const
 export type EventType = (typeof Ev)[keyof typeof Ev]

@@ -33,6 +33,8 @@ export class CreatureInstance {
   /** Furtividade dura até a primeira vez que causa dano. */
   hasDealtDamage = false
   protectionCharges = 0
+  /** O último takeDamage foi absorvido por uma carga de Proteção. */
+  absorbedLast = false
   summonedThisTurn = true
   elementOverride = NO_OVERRIDE
   attackElement = NO_OVERRIDE
@@ -169,8 +171,9 @@ export class CreatureInstance {
 
   /** Dano permanente. Uma carga de Proteção absorve o golpe inteiro. Devolve o dano causado. */
   takeDamage(amount: number): number {
+    this.absorbedLast = false
     if (amount <= 0) return 0
-    if (this.protectionCharges > 0) { this.protectionCharges -= 1; return 0 }
+    if (this.protectionCharges > 0) { this.protectionCharges -= 1; this.absorbedLast = true; return 0 }
     this.currentDef -= amount
     this.timesDamagedThisTurn += 1
     this.timesDamaged += 1

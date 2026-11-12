@@ -14,7 +14,8 @@ import { CONFIG, CONFIG_DEFAULTS, CONFIG_SPECS, applyConfig, type ConfigKey, typ
 import { gameIcon, setIconOverride, setTermIcon, type IconChoice } from '../icons'
 import termIconsJson from '../data/term_icons.json'
 import { patchBlock } from '../patch/applyPatch'
-import { BASE_DEFAULTS, setElementDefaults, type ElementDefaults } from '../play/animDefaults'
+import { BASE_DEFAULTS, BASE_EFFECT_ANIMS, setEffectAnim, setElementDefaults, type EffectGroup, type ElementDefaults } from '../play/animDefaults'
+import type { AnimStep } from '../play/animChain'
 import { TEXT_GROUPS, applyText, originalText, type TextGroupId } from './texts'
 
 /** Uma coleção como o Mestre edita: nome, ícone, descrição e o pacote da loja (se tiver). */
@@ -51,6 +52,8 @@ export const master = reactive({
   config: {} as Partial<EngineConfig>,
   /** Animações padrão por elemento alteradas (elemento → os quatro tipos). */
   animations: {} as Record<string, ElementDefaults>,
+  /** Animações de efeitos de classe e condições alteradas (grupo → id → passo). */
+  effectAnimations: { classEffects: {}, statuses: {} } as Record<EffectGroup, Record<string, AnimStep>>,
   /** Textos padrão alterados (grupo → chave → texto). */
   texts: {} as Partial<Record<TextGroupId, Record<string, string>>>,
   /** Ícones de termos trocados (nome do termo → escolha; null = volta ao ícone original do jogo). */
@@ -81,6 +84,7 @@ export const changedCount = (): number =>
   + new Set([...Object.keys(master.newCollections), ...Object.keys(master.collections)]).size
   + Object.keys(master.config).length
   + Object.keys(master.animations).length
+  + Object.keys(master.effectAnimations.classEffects).length + Object.keys(master.effectAnimations.statuses).length
   + Object.values(master.texts).reduce((n, g) => n + Object.keys(g ?? {}).length, 0)
   + Object.keys(master.icons).length
 
@@ -227,6 +231,20 @@ export function saveAnimations(element: number, values: ElementDefaults): void {
   else master.animations[key] = clone(values)
   setElementDefaults(element, values)
 }
+/** Efeitos de classe e condições: a animação de cada um. */
+export const isEffectAnimChanged = (group: EffectGroup, id: number): boolean => String(id) in master.effectAnimations[group]
+export function saveEffectAnim(group: EffectGroup, id: number, step: AnimStep): void {
+  const key = String(id)
+  const base = BASE_EFFECT_ANIMS[group][key] ?? { animation: null, color: null, fps: 15 }
+  if (JSON.stringify(step) === JSON.stringify(base)) delete master.effectAnimations[group][key]
+  else master.effectAnimations[group][key] = clone(step)
+  setEffectAnim(group, id, step)
+}
+export function revertEffectAnim(group: EffectGroup, id: number): void {
+  delete master.effectAnimations[group][String(id)]
+  setEffectAnim(group, id, BASE_EFFECT_ANIMS[group][String(id)] ?? { animation: null, color: null, fps: 15 })
+}
+
 export function revertAnimations(element: number): void {
   delete master.animations[String(element)]
   setElementDefaults(element, BASE_DEFAULTS[String(element)])
@@ -528,6 +546,7 @@ export function patchMarkdown(): string {
   const cols = Object.keys(master.collections).map(Number).sort((a, b) => master.collectionsAt[a] - master.collectionsAt[b])
   const cfg = CONFIG_SPECS.filter(sp => sp.key in master.config)
   const anims = Object.keys(master.animations)
+  const effAnims = Object.keys(master.effectAnimations.classEffects).length + Object.keys(master.effectAnimations.statuses).length
   const iconNames = Object.keys(master.icons)
   const textRows = TEXT_GROUPS.flatMap(g => Object.entries(master.texts[g.id] ?? {}).map(([key, text]) => ({ g, key, text, name: g.items.find(i => i.key === key)?.name ?? key })))
   const stamp = new Date().toISOString().replace('T', ' ').slice(0, 16)
@@ -591,6 +610,10 @@ export function patchMarkdown(): string {
     lines.push('# Animações padrão', '', 'Por elemento, em `src/games/card-brawl/data/animations.json`: a folha (`animation`), a linha de cor (`color`) e o FPS de invocação, efeito, ataque e morte.', '')
     lines.push('```json', JSON.stringify(Object.fromEntries(anims.map(k => [k, master.animations[k]])), null, 2), '```', '')
   }
+  if (effAnims) {
+    lines.push('# Animações de efeitos de classe e condições', '', 'Em `src/games/card-brawl/data/effect_animations.json`: por efeito de classe (`classEffects`) e por condição (`statuses`), a animação que toca no token.', '')
+    lines.push('```json', JSON.stringify(master.effectAnimations, null, 2), '```', '')
+  }
   if (cfg.length) {
     lines.push('# Configurações do motor', '', 'Novos valores padrão para `CONFIG_DEFAULTS` em `src/games/card-brawl/engine/config.ts`.', '')
     lines.push('| Chave | Nome | Antes | Depois |', '|---|---|---|---|')
@@ -605,6 +628,7 @@ export function patchMarkdown(): string {
     collections: Object.fromEntries(cols.map(id => [id, master.collections[id]])),
     config: Object.fromEntries(cfg.map(sp => [sp.key, master.config[sp.key] as number])),
     animations: Object.fromEntries(anims.map(k => [k, master.animations[k]])),
+    effectAnimations: JSON.parse(JSON.stringify(master.effectAnimations)),
     texts: JSON.parse(JSON.stringify(master.texts)),
     icons: JSON.parse(JSON.stringify(master.icons)),
   }), '')

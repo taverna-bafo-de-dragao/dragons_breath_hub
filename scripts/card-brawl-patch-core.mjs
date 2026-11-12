@@ -18,6 +18,7 @@ export function patchFiles(root) {
     collectionIcons: join(GAME, 'data/collection_icons.json'),
     config: join(GAME, 'engine/config.ts'),
     animations: join(GAME, 'data/animations.json'),
+    effectAnimations: join(GAME, 'data/effect_animations.json'),
     termIcons: join(GAME, 'data/term_icons.json'),
   }
 }
@@ -38,7 +39,7 @@ export async function applyPatches({ root, load, patches, dry = false }) {
   const files = {
     cards: readJson(FILES.cards), wiki: readJson(FILES.wiki), ai: readJson(FILES.ai), shop: readJson(FILES.shop),
     constants: readJson(FILES.constants), collectionIcons: readJson(FILES.collectionIcons), configText: readFileSync(FILES.config, 'utf8'),
-    animations: readJson(FILES.animations), termIcons: readJson(FILES.termIcons),
+    animations: readJson(FILES.animations), effectAnimations: readJson(FILES.effectAnimations), termIcons: readJson(FILES.termIcons),
   }
   const changed = {}
   const results = []
@@ -55,6 +56,7 @@ export async function applyPatches({ root, load, patches, dry = false }) {
     if (changed.collectionIcons) writeJson(FILES.collectionIcons, files.collectionIcons, 2)
     if (changed.config) writeFileSync(FILES.config, files.configText)
     if (changed.animations) writeJson(FILES.animations, files.animations, indentOf(FILES.animations))
+    if (changed.effectAnimations) writeJson(FILES.effectAnimations, files.effectAnimations, indentOf(FILES.effectAnimations))
     if (changed.termIcons) writeJson(FILES.termIcons, files.termIcons, 2)
     if (changed.constants) {
       writeJson(FILES.constants, files.constants, indentOf(FILES.constants))

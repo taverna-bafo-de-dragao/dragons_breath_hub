@@ -33,6 +33,8 @@ export interface PatchData {
   config: Record<string, number>
   /** Animações padrão por elemento (data/animations.json). */
   animations?: Record<string, unknown>
+  /** Animações de efeitos de classe e condições (data/effect_animations.json). */
+  effectAnimations?: { classEffects?: Record<string, unknown>; statuses?: Record<string, unknown> }
   /** Textos padrão (grupo → chave → texto): efeitos de classe, condições, ativadores, formas. */
   texts?: Record<string, Record<string, string>>
   /** Ícones de termos (nome → escolha; null = volta ao original). */
@@ -88,12 +90,13 @@ export interface GameFiles {
   collectionIcons: Record<string, { icon: string; path?: string }>
   configText: string
   animations?: Record<string, unknown>
+  effectAnimations?: { classEffects: Record<string, unknown>; statuses: Record<string, unknown> }
   termIcons?: Record<string, { icon: string; path?: string }>
 }
 
 export interface ApplyResult {
   /** Quais arquivos mudaram. */
-  changed: { cards: boolean; wiki: boolean; ai: boolean; shop: boolean; constants: boolean; collectionIcons: boolean; config: boolean; animations?: boolean; termIcons?: boolean }
+  changed: { cards: boolean; wiki: boolean; ai: boolean; shop: boolean; constants: boolean; collectionIcons: boolean; config: boolean; animations?: boolean; effectAnimations?: boolean; termIcons?: boolean }
   report: string[]
   warnings: string[]
 }
@@ -148,6 +151,15 @@ export function applyPatch(files: GameFiles, patch: PatchData): ApplyResult {
     for (const [el, values] of Object.entries(patch.animations)) files.animations[el] = values
     r.changed.animations = true
     r.report.push(`Animações padrão: ${Object.keys(patch.animations).length} elemento(s)`)
+  }
+  const eff = patch.effectAnimations
+  const effCount = eff ? Object.keys(eff.classEffects ?? {}).length + Object.keys(eff.statuses ?? {}).length : 0
+  if (eff && effCount && files.effectAnimations) {
+    for (const group of ['classEffects', 'statuses'] as const) {
+      for (const [id, step] of Object.entries(eff[group] ?? {})) files.effectAnimations[group][id] = step
+    }
+    r.changed.effectAnimations = true
+    r.report.push(`Animações de efeitos de classe e condições: ${effCount}`)
   }
   if (Object.keys(patch.config).length) {
     const next = setConfigDefaults(files.configText, patch.config)

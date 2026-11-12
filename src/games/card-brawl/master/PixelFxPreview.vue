@@ -6,7 +6,7 @@ import { RotateCcw, Play, Pause } from 'lucide-vue-next'
 import { createPixelFx, type PixelFxRun } from '../play/pixelfx'
 import { CONFIG } from '../engine/config'
 
-const props = withDefaults(defineProps<{ id: string; color?: number | null; size?: number }>(), { color: null, size: 160 })
+const props = withDefaults(defineProps<{ id: string; color?: number | null; size?: number; tint?: string | null }>(), { color: null, size: 160, tint: null })
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const playing = ref(true)
@@ -28,7 +28,7 @@ function draw(): void {
 }
 async function start(): Promise<void> {
   const mine = ++token
-  const r = await createPixelFx(props.id, props.color ?? null)
+  const r = await createPixelFx(props.id, props.color ?? null, { tint: props.tint })
   if (mine !== token) return
   run = r
   last = performance.now()
@@ -48,7 +48,7 @@ function frame(now: number): void {
 const restart = () => { pauseUntil = 0; void start() }
 const toggle = () => { playing.value = !playing.value; last = performance.now() }
 
-watch(() => [props.id, props.color], restart, { immediate: true })
+watch(() => [props.id, props.color, props.tint], restart, { immediate: true })
 raf = requestAnimationFrame(frame)
 onBeforeUnmount(() => { cancelAnimationFrame(raf); token++ })
 </script>

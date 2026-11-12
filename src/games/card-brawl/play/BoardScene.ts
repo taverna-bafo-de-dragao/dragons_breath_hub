@@ -15,8 +15,8 @@ import { CLASS_EFFECT_LABELS, CardType, ClassEffect, ELEMENT_LABELS, ELEMENT_STA
 import { statusLabel } from '../engine/statuses'
 import { cardType } from '../engine/cards'
 import { gameIcon, statusElement } from '../icons'
-import { animChain, type AnimKind, type AnimStep } from './animChain'
-import { defaultAnim } from './animDefaults'
+import { WHITE_ROW, animChain, tintNumber, type AnimKind, type AnimStep } from './animChain'
+import { defaultAnim, effectAnim } from './animDefaults'
 import { createPixelFx, isPixelFx, pixelFxId } from './pixelfx'
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController } from './controller'
@@ -62,6 +62,11 @@ type SheetName = 'summon' | 'attack' | 'death'
 /** Linha da folha para cada elemento (GameEnums.ELEMENT_EFFECT_COLORS). */
 const ELEMENT_ROW: Record<number, number> = { 0: 5, 1: 0, 2: 2, 3: 3, 4: 5, 5: 2, 6: 2, 7: 4, 8: 8, 9: 7, 10: 1, 11: 6, 12: 3 }
 const RED_ROW = 7
+/** Efeitos de classe sem um momento em que agem: a animação toca quando a criatura entra. */
+const PASSIVE_CLASS_EFFECTS = new Set<number>([
+  ClassEffect.THREATENING, ClassEffect.DEFENDER, ClassEffect.CHARGE, ClassEffect.FURY, ClassEffect.REACH, ClassEffect.DASH,
+  ClassEffect.INITIATIVE, ClassEffect.STEALTH, ClassEffect.QUICK_ATTACK, ClassEffect.IMMUNITY,
+])
 /** Um ícone da barra de condições: o desenho, para onde ele vai, a fase da pulsação e se está saindo. */
 interface StatusIcon { node: Graphics | Text; x: number; age: number; phase: number; leaving: number }
 /** Ritmo dos ícones da barra: entrada, saída (ms) e a pulsação (período em ms, amplitude da escala). */
@@ -721,10 +726,21 @@ export class BoardScene {
         else if (d.source === 'resisted') await this.badge(d.creature_id, [{ icon: 'Resistência Elemental', text: '0', color: BADGE_NEUTRAL }])
         return
       case Ev.CREATURE_HEALED: if (d.amount > 0) await this.badge(d.creature_id, [{ icon: 'Cura', text: `+${d.amount}`, color: BADGE_UP }]); return
-      case Ev.STATUS_APPLIED:
+      case Ev.STATUS_APPLIED: {
+        // a animação da condição (Mestre › Animações › Condições) e, depois dela, o selo
+        const step = d.status ? effectAnim('statuses', d.status) : null
+        const at = this.where(d.creature_id)
+        if (step && at && !this.tokenMap.get(d.creature_id)?.hidden) await this.playStep(step, [at])
         if (d.status) await this.badge(d.creature_id, [{ icon: d.label, text: d.stacks > 1 ? `×${d.stacks}` : '', color: BADGE_NEUTRAL }])
         this.refreshStatus(d.creature_id)
         return
+      }
+      case Ev.CLASS_EFFECT_TRIGGERED: {
+        const step = effectAnim('classEffects', d.effect)
+        const at = this.where(d.creature_id)
+        if (step && at && !this.tokenMap.get(d.creature_id)?.hidden) await this.playStep(step, [at])
+        return
+      }
       case Ev.STATUS_REMOVED: this.refreshStatus(d.creature_id); return
       case Ev.SUMMONER_HEALED: await this.summonerBadge(d.player, { icon: 'Cura', text: `+${d.amount}`, tone: 'up' }); return
       case Ev.CARD_PLAYED:
@@ -750,6 +766,13 @@ export class BoardScene {
           await this.playChain(card, 'summon', [at], defaultAnim('summon', card?.element), 0, reveal)
         }
         reveal()
+        // efeitos de classe passivos (sem um momento em que agem): a animação deles ao entrar,
+        // todos juntos; os outros tocam quando agem (CLASS_EFFECT_TRIGGERED)
+        const creature = this.ctl.state.getCreature(d.creature_id)
+        if (at && creature && !this.tokenMap.get(d.creature_id)?.hidden) {
+          const steps = creature.getClassEffects().filter(e => PASSIVE_CLASS_EFFECTS.has(e)).map(e => effectAnim('classEffects', e)).filter((s): s is AnimStep => !!s)
+          if (steps.length) await Promise.all(steps.map(s => this.playStep(s, [at])))
+        }
         return
       }
       case Ev.CREATURE_ATTACKED: {
@@ -811,9 +834,11 @@ export class BoardScene {
       const mid0 = i === 0 && reveal ? 0.5 : -1
       // efeitos pixelfx: desenhados ao vivo; sem cor própria usam a do padrão ou a paleta do efeito
       const fxPath = step.animation ?? (i === 0 ? fallback?.animation ?? null : null)
+      // cor livre: a do passo; no 1º passo sem folha própria, a do padrão
+      const tint = step.tint ?? (!step.animation && i === 0 ? fallback?.tint ?? null : null)
       if (isPixelFx(fxPath)) {
         const color = step.animation ? step.color : fallback?.color ?? null
-        await Promise.all(spots.map((at, j) => this.playPixelFx(pixelFxId(fxPath!), color, at, mid0, j === 0 && i === 0 ? reveal : undefined)))
+        await Promise.all(spots.map((at, j) => this.playPixelFx(pixelFxId(fxPath!), color, at, mid0, j === 0 && i === 0 ? reveal : undefined, false, tint)))
         played++
         continue
       }
@@ -822,10 +847,11 @@ export class BoardScene {
       const useDefault = !own && i === 0 && !step.animation && !!fallback?.animation
       const sheet = own ?? (useDefault ? await this.sheetByPath(fallback!.animation) : null)
       if (!sheet) continue
-      const row = own ? step.color ?? defaultRow : step.color ?? fallback?.color ?? defaultRow
+      const tinted = tintNumber(tint)
+      const row = tinted !== null ? WHITE_ROW : own ? step.color ?? defaultRow : step.color ?? fallback?.color ?? defaultRow
       const fps = own ? step.fps ?? CONFIG.anim_fps : fallback?.fps ?? CONFIG.anim_fps
       const mid = i === 0 && reveal ? 0.5 : -1
-      await Promise.all(spots.map((at, j) => this.playSheet(sheet, row, at, CONFIG.anim_sheet_scale, mid, j === 0 && i === 0 ? reveal : undefined, fps)))
+      await Promise.all(spots.map((at, j) => this.playSheet(sheet, row, at, CONFIG.anim_sheet_scale, mid, j === 0 && i === 0 ? reveal : undefined, fps, tinted)))
       played++
     }
     return played
@@ -834,12 +860,13 @@ export class BoardScene {
   /** Toca um passo avulso (a animação padrão de morte, por exemplo). Sem folha, não toca nada. */
   private async playStep(step: AnimStep, spots: { x: number; y: number; extent: number }[]): Promise<void> {
     if (isPixelFx(step.animation)) {
-      await Promise.all(spots.map(at => this.playPixelFx(pixelFxId(step.animation!), step.color, at)))
+      await Promise.all(spots.map(at => this.playPixelFx(pixelFxId(step.animation!), step.color, at, -1, undefined, false, step.tint)))
       return
     }
     const sheet = step.animation ? await this.sheetByPath(step.animation) : null
     if (!sheet) return
-    await Promise.all(spots.map(at => this.playSheet(sheet, step.color ?? 0, at, CONFIG.anim_sheet_scale, -1, undefined, step.fps ?? CONFIG.anim_fps)))
+    const tinted = tintNumber(step.tint)
+    await Promise.all(spots.map(at => this.playSheet(sheet, tinted !== null ? WHITE_ROW : step.color ?? 0, at, CONFIG.anim_sheet_scale, -1, undefined, step.fps ?? CONFIG.anim_fps, tinted)))
   }
 
   private rowFor(cardId: string): number { return ELEMENT_ROW[(CARDS.get(cardId) as any)?.element ?? 0] ?? 5 }
@@ -893,8 +920,8 @@ export class BoardScene {
    * Toca um efeito pixelfx centrado numa área do tabuleiro: desenhado quadro a quadro num canvas que
    * vira a textura de um Sprite. `color` é a linha de cor (null = a paleta do próprio efeito).
    */
-  private async playPixelFx(id: string, color: number | null, at: { x: number; y: number; extent: number }, midAt = -1, onMid?: () => void, flip = false): Promise<void> {
-    const run = await createPixelFx(id, color, { flip }).catch(() => null)
+  private async playPixelFx(id: string, color: number | null, at: { x: number; y: number; extent: number }, midAt = -1, onMid?: () => void, flip = false, tint: string | null = null): Promise<void> {
+    const run = await createPixelFx(id, color, { flip, tint }).catch(() => null)
     if (!run || this.app.renderer == null) { onMid?.(); return }
     const texture = Texture.from(run.canvas)
     texture.source.scaleMode = 'nearest'
@@ -935,13 +962,14 @@ export class BoardScene {
   }
 
   /** Toca uma folha de efeito centrada numa área do tabuleiro (em unidades de mundo). */
-  private playSheet(name: SheetName | Texture[][], row: number, at: { x: number; y: number; extent: number }, scale = CONFIG.anim_sheet_scale, midAt = -1, onMid?: () => void, fps = CONFIG.anim_fps): Promise<void> {
+  private playSheet(name: SheetName | Texture[][], row: number, at: { x: number; y: number; extent: number }, scale = CONFIG.anim_sheet_scale, midAt = -1, onMid?: () => void, fps = CONFIG.anim_fps, tint: number | null = null): Promise<void> {
     const rows = typeof name === 'string' ? this.sheets.get(name) : name
     const frames = rows?.[Math.max(0, Math.min(FX_ROWS - 1, row))]
     if (!frames?.length) return Promise.resolve()
     const anim = new AnimatedSprite(frames)
     anim.loop = false
     anim.animationSpeed = Math.max(1, fps) / 60
+    if (tint !== null) anim.tint = tint
     anim.anchor.set(0.5)
     const size = WORLD * at.extent
     anim.scale.set((size * scale) / FX_FRAME)
@@ -996,8 +1024,10 @@ export class BoardScene {
     const rows = step.animation && !isPixelFx(step.animation) ? await this.sheetByPath(step.animation) : null
     const frames = rows?.[row]?.length ?? 0
     const fps = Math.max(1, step.fps ?? CONFIG.anim_fps)
-    const name = isPixelFx(step.animation) ? undefined : step.animation?.split('/').pop()?.replace(/\.png$/i, '')
-    this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, src: name ? `${FX_BASE}all/${name}.webp` : undefined, row, fps, badge: { icon: 'Dano', text: `−${amount}`, tone: 'down' } }
+    const pixel = isPixelFx(step.animation) ? { id: pixelFxId(step.animation!), color: step.color } : undefined
+    const name = pixel ? undefined : step.animation?.split('/').pop()?.replace(/\.png$/i, '')
+    const tinted = tintNumber(step.tint) !== null
+    this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, src: name ? `${FX_BASE}all/${name}.webp` : undefined, pixel, tint: step.tint ?? null, row: tinted ? WHITE_ROW : row, fps, badge: { icon: 'Dano', text: `−${amount}`, tone: 'down' } }
     await this.wait(Math.max(CONFIG.anim_summoner_hit, frames ? (frames / fps) * 1000 : 0))
   }
 

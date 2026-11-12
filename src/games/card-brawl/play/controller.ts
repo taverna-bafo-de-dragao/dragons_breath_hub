@@ -39,7 +39,7 @@ export type Mode =
 export type Highlight = 'deploy' | 'move' | 'attack' | 'aim' | 'choose' | 'ally' | 'threat' | 'area'
 
 /** Animação no avatar do invocador: uma folha de efeito (opcional) e a marca com ícone e valor. */
-export interface SummonerFx { key: number; src?: string; row?: number; fps?: number; badge?: { icon: string; text: string; tone: 'up' | 'down' } }
+export interface SummonerFx { key: number; src?: string; row?: number; fps?: number; tint?: string | null; pixel?: { id: string; color: number | null }; badge?: { icon: string; text: string; tone: 'up' | 'down' } }
 
 /** Um item do menu do botão direito (carta da mão ou token). */
 export interface MenuItem { id: string; label: string; icon: string; disabled?: boolean; danger?: boolean; hint?: string }

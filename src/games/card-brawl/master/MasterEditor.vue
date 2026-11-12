@@ -22,6 +22,7 @@ import Field from './Field.vue'
 import EffectEditor from './EffectEditor.vue'
 import AnimPreview from './AnimPreview.vue'
 import PixelFxPreview from './PixelFxPreview.vue'
+import TintField from './TintField.vue'
 import { PIXELFX_GROUPS, isPixelFx, pixelFxId } from '../play/pixelfx'
 import { EFFECT_ALLOWANCE, OPTIONS, derivedCollections, fieldsFor, newDefinition, validate } from './schema'
 import {
@@ -183,12 +184,13 @@ function stepsOf(prefix: AnimKind) {
     const pixel = isPixelFx(path) ? pixelFxId(path) : null
     // pixelfx sem cor própria: a cor do padrão (se é ele) ou a paleta do efeito
     const pixelColor = step.color ?? (usesDefault ? base.color ?? null : null)
-    return { step, i, sheet: pixel ? null : sheetFor(path), pixel, pixelColor, row: step.color ?? fallback, fps: step.fps ?? (usesDefault ? base.fps ?? 15 : 15), usesDefault }
+    const tint = step.tint ?? (usesDefault ? base.tint ?? null : null)
+    return { step, i, sheet: pixel ? null : sheetFor(path), pixel, pixelColor, tint, row: step.color ?? fallback, fps: step.fps ?? (usesDefault ? base.fps ?? 15 : 15), usesDefault }
   })
 }
 /** Todos os passos, inclusive extras ainda sem folha (para editar). */
 function animChainAll(d: any, prefix: AnimKind): AnimStep[] {
-  const first: AnimStep = { animation: d[prefix + '_animation'] ?? null, color: d[prefix + '_animation_color'] ?? null, fps: d[prefix + '_animation_fps'] ?? null }
+  const first: AnimStep = { animation: d[prefix + '_animation'] ?? null, color: d[prefix + '_animation_color'] ?? null, fps: d[prefix + '_animation_fps'] ?? null, tint: d[prefix + '_animation_tint'] ?? null }
   return [first, ...((d[prefix + '_animation_extra'] ?? []) as AnimStep[])]
 }
 const extrasOf = (prefix: AnimKind): AnimStep[] => {
@@ -200,7 +202,10 @@ const extrasOf = (prefix: AnimKind): AnimStep[] => {
 function setStep(prefix: AnimKind, i: number, field: keyof AnimStep, value: string | number | null): void {
   const d = draft.value as any
   if (!d) return
-  if (i === 0) d[field === 'animation' ? prefix + '_animation' : prefix + '_animation_' + field] = value
+  const key = field === 'animation' ? prefix + '_animation' : prefix + '_animation_' + field
+  // cor livre vazia não fica gravada na carta
+  if (field === 'tint' && !value) { if (i === 0) delete d[key]; else delete (extrasOf(prefix)[i - 1] as any).tint; return }
+  if (i === 0) d[key] = value
   else (extrasOf(prefix)[i - 1] as any)[field] = value
 }
 function addStep(prefix: AnimKind): void { extrasOf(prefix).push(newStep()) }
@@ -214,7 +219,7 @@ function swapSteps(prefix: AnimKind, i: number): void {
   const all = animChainAll(draft.value as any, prefix)
   if (i < 0 || i + 1 >= all.length) return
   const a = { ...all[i] }, b = { ...all[i + 1] }
-  for (const f of ['animation', 'color', 'fps'] as const) { setStep(prefix, i, f, b[f]); setStep(prefix, i + 1, f, a[f]) }
+  for (const f of ['animation', 'color', 'fps', 'tint'] as const) { setStep(prefix, i, f, b[f] ?? null); setStep(prefix, i + 1, f, a[f] ?? null) }
 }
 const colorNull = (prefix: AnimKind, i: number) => (prefix === 'attack' || (prefix === 'summon' && i === 0) ? 'Cor do elemento' : 'Padrão (1ª linha)')
 const animVisible = (a: { creatureOnly?: boolean; prefix: string }) => !a.creatureOnly || !!creature.value
@@ -449,14 +454,15 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
                           <option v-for="o in OPTIONS.effectColor" :key="o.value" :value="o.value">{{ o.label }}</option>
                         </select>
                       </label>
+                      <TintField :value="st.step.tint" @update="v => setStep(a.prefix, st.i, 'tint', v)" />
                       <label v-if="!st.pixel" class="mf">
                         <span class="mf-label">Quadros por segundo</span>
                         <input type="number" min="1" max="60" :value="st.step.fps ?? 15" @input="setStep(a.prefix, st.i, 'fps', Number(($event.target as HTMLInputElement).value) || 15)" />
                       </label>
                       <small v-if="st.usesDefault" class="ms-note">Usando a padrão de {{ ELEMENT_LABELS[(draft as any).element ?? 0] }} (Mestre › Animações).</small>
                     </div>
-                    <PixelFxPreview v-if="st.pixel" :id="st.pixel" :color="st.pixelColor" :size="112" />
-                    <AnimPreview v-else-if="st.sheet" :key="st.sheet.src + st.row" :src="st.sheet.src" :frames="st.sheet.frames" :row="st.row" :fps="st.fps" :size="112" />
+                    <PixelFxPreview v-if="st.pixel" :id="st.pixel" :color="st.pixelColor" :tint="st.tint" :size="112" />
+                    <AnimPreview v-else-if="st.sheet" :key="st.sheet.src + st.row + (st.tint ?? '')" :src="st.sheet.src" :frames="st.sheet.frames" :row="st.row" :fps="st.fps" :tint="st.tint" :size="112" />
                     <p v-else class="ms-note mst-anim-none">Sem animação.</p>
                     <div class="me-tools mst-step-tools">
                       <button title="Subir" :disabled="st.i === 0" @click="swapSteps(a.prefix, st.i - 1)"><ArrowUp :size="14" /></button>

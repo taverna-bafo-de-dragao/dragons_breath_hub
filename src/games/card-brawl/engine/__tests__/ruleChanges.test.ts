@@ -381,3 +381,23 @@ describe('#18 energia por tamanho, várias classes e elementos', () => {
     expect(matchesFilter(placed, pattern(TargetShape.SINGLE, { filter: TargetFilter.BY_CLASS, filter_value: CreatureClass.CONJURER }))).toBe(true)
   })
 })
+
+describe('efeitos de classe que agem viram evento (animação padrão do efeito)', () => {
+  it('Proteção que absorve um golpe', () => {
+    const c = copyCard(card<CreatureCardData>('lizardfolk_gladiator'), { id: 'test_protecao', class_effects: [ClassEffect.PROTECTION] })
+    CARDS.add(c)
+    const target = place(m, c.id, 1, at(4, 4))
+    const events = m.dealMagicDamage(target, 3, 0, 0)
+    expect(events.some(e => e.type === Ev.CLASS_EFFECT_TRIGGERED && e.data.effect === ClassEffect.PROTECTION && e.data.creature_id === target.instanceId)).toBe(true)
+    // a carga acabou: o próximo golpe passa e não há outro evento de Proteção
+    const next = m.dealMagicDamage(target, 1, 0, 0)
+    expect(next.some(e => e.type === Ev.CLASS_EFFECT_TRIGGERED)).toBe(false)
+  })
+  it('Restaurar ao entrar em campo', () => {
+    const c = copyCard(card<CreatureCardData>('goblin_fighter'), { id: 'test_restaurar', class_effects: [ClassEffect.RESTORE] })
+    CARDS.add(c)
+    const events = m.summonCreature(0, c, at(3, 10))
+    const i = events.findIndex(e => e.type === Ev.CLASS_EFFECT_TRIGGERED && e.data.effect === ClassEffect.RESTORE)
+    expect(i).toBeGreaterThan(events.findIndex(e => e.type === Ev.CREATURE_SUMMONED))
+  })
+})

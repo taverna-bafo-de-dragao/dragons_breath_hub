@@ -4,7 +4,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { Play, Pause, SkipBack, SkipForward, Repeat } from 'lucide-vue-next'
 
-const props = withDefaults(defineProps<{ src: string; frames: number; row?: number; fps?: number; size?: number }>(), { row: 0, fps: 15, size: 160 })
+const props = withDefaults(defineProps<{ src: string; frames: number; row?: number; fps?: number; size?: number; tint?: string | null }>(), { row: 0, fps: 15, size: 160, tint: null })
 const FRAME = 64
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -20,7 +20,17 @@ function draw(): void {
   const ctx = c.getContext('2d')!
   ctx.imageSmoothingEnabled = false
   ctx.clearRect(0, 0, c.width, c.height)
-  ctx.drawImage(image, frame.value * FRAME, props.row * FRAME, FRAME, FRAME, 0, 0, c.width, c.height)
+  // cor livre: a linha Branca multiplicada pela cor, mantendo a transparência do quadro
+  const row = props.tint ? 5 : props.row
+  ctx.drawImage(image, frame.value * FRAME, row * FRAME, FRAME, FRAME, 0, 0, c.width, c.height)
+  if (props.tint) {
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.fillStyle = props.tint
+    ctx.fillRect(0, 0, c.width, c.height)
+    ctx.globalCompositeOperation = 'destination-in'
+    ctx.drawImage(image, frame.value * FRAME, row * FRAME, FRAME, FRAME, 0, 0, c.width, c.height)
+    ctx.globalCompositeOperation = 'source-over'
+  }
 }
 function tick(): void {
   if (frame.value + 1 >= props.frames) {
@@ -47,7 +57,7 @@ watch(() => props.src, src => {
   image.onload = draw
   image.src = src
 }, { immediate: true })
-watch(() => [props.row, props.fps], () => { restart(); draw() })
+watch(() => [props.row, props.fps, props.tint], () => { restart(); draw() })
 watch(canvas, draw)
 restart()
 onBeforeUnmount(() => { if (timer) clearInterval(timer) })

@@ -1,19 +1,23 @@
 <script setup lang="ts">
-// Página do Mestre · Animações (#/jogos/card-brawl/mestre/animacoes): as animações padrão de cada
-// elemento — invocação, efeito, ataque e morte —, usadas quando a carta não tem a sua. Cada uma com a
-// folha, a linha de cor e o FPS, com a prévia quadro a quadro. "Salvar" vale na hora no jogo.
+// Página do Mestre · Animações (#/jogos/card-brawl/mestre/animacoes): as animações padrão do jogo.
+// - Elementos: invocação, efeito, ataque e morte de cada elemento (quando a carta não tem a sua).
+// - Efeitos de classe: o que toca no token quando o efeito age (os passivos, ao entrar em campo).
+// - Condições: o que toca no token quando a condição é aplicada, antes do selo.
+// Cada passo tem folha ou efeito pixelfx, linha de cor, cor livre e FPS, com prévia. "Salvar" vale
+// na hora no jogo; o patch grava os arquivos.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Save, Undo2, FileDown, Film } from 'lucide-vue-next'
-import { ELEMENT_LABELS } from '../engine/enums'
-import { ANIM_DEFAULTS, BASE_DEFAULTS, DEFAULT_KINDS, type DefaultKind, type ElementDefaults } from '../play/animDefaults'
+import { ArrowLeft, Save, Undo2, FileDown, Search } from 'lucide-vue-next'
+import { CLASS_EFFECT_LABELS, ELEMENT_LABELS, StatusId } from '../engine/enums'
+import { statusLabel } from '../engine/statuses'
+import { ANIM_DEFAULTS, BASE_DEFAULTS, BASE_EFFECT_ANIMS, DEFAULT_KINDS, EFFECT_ANIMS, type DefaultKind, type EffectGroup, type ElementDefaults } from '../play/animDefaults'
+import type { AnimStep } from '../play/animChain'
 import GameIcon from '../GameIcon.vue'
-import AnimPreview from './AnimPreview.vue'
-import PixelFxPreview from './PixelFxPreview.vue'
-import { PIXELFX_GROUPS, isPixelFx, pixelFxId } from '../play/pixelfx'
-import { OPTIONS } from './schema'
-import { loadSheets, sheetFor, sheets } from './media'
-import { changedCount, clone, applyPatchNow, isAnimationsChanged, master, revertAnimations, saveAnimations } from './store'
+import AnimStepForm from './AnimStepForm.vue'
+import { loadSheets } from './media'
+import {
+  changedCount, clone, applyPatchNow, isAnimationsChanged, isEffectAnimChanged, master, revertAnimations, revertEffectAnim, saveAnimations, saveEffectAnim,
+} from './store'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
@@ -26,35 +30,68 @@ onMounted(async () => {
   ready.value = true
 })
 
+type Tab = 'elements' | EffectGroup
+const TABS: { id: Tab; label: string; note: string }[] = [
+  { id: 'elements', label: 'Elementos', note: 'As animações que cada elemento usa quando a carta não tem a sua.' },
+  { id: 'classEffects', label: 'Efeitos de classe', note: 'Toca no token quando o efeito age (Proteção absorve, Restaurar cura…). Os passivos — Ameaçador, Defensor, Investida, Fúria, Alcance, Disparada, Iniciativa, Furtividade, Ataque Rápido, Imunidade — tocam quando a criatura entra em campo.' },
+  { id: 'statuses', label: 'Condições', note: 'Toca no token quando a condição é aplicada, antes do selo dela.' },
+]
+const tab = ref<Tab>('elements')
+const tabNote = computed(() => TABS.find(t => t.id === tab.value)!.note)
+
 const KINDS: Record<DefaultKind, { title: string; icon: string; note: string }> = {
   summon: { title: 'Invocação', icon: 'Invocar', note: 'Quando a criatura entra em jogo, depois da Splash Art.' },
   effect: { title: 'Efeito', icon: 'Magia', note: 'Nas casas atingidas quando um efeito especial do elemento resolve.' },
   attack: { title: 'Ataque', icon: 'Atacar', note: 'No alvo de cada golpe (e no avatar, no ataque direto).' },
   death: { title: 'Morte', icon: 'Cemitério', note: 'Antes de o token sumir.' },
 }
-const ELEMENTS = Object.entries(ELEMENT_LABELS).map(([v, label]) => ({ value: Number(v), label }))
 
-const element = ref(1)
-const draft = ref<ElementDefaults>(clone(ANIM_DEFAULTS[String(element.value)]))
+/** Os itens da aba: elementos, efeitos de classe ou condições (id e nome, que também é o ícone). */
+const ITEMS: Record<Tab, { id: number; label: string }[]> = {
+  elements: Object.entries(ELEMENT_LABELS).map(([v, label]) => ({ id: Number(v), label })),
+  classEffects: Object.entries(CLASS_EFFECT_LABELS).map(([v, label]) => ({ id: Number(v), label })),
+  statuses: (Object.values(StatusId) as number[]).filter(id => id !== StatusId.NONE).map(id => ({ id, label: statusLabel(id) })),
+}
+const q = ref('')
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const items = computed(() => ITEMS[tab.value].filter(i => !q.value.trim() || norm(i.label).includes(norm(q.value.trim()))))
+
+const selected = ref<Record<Tab, number>>({ elements: 1, classEffects: 16, statuses: 15 })
+const current = computed(() => ITEMS[tab.value].find(i => i.id === selected.value[tab.value]) ?? ITEMS[tab.value][0])
+
+const emptyStep = (): AnimStep => ({ animation: null, color: null, fps: 15 })
+const live = (): ElementDefaults | AnimStep => (tab.value === 'elements'
+  ? ANIM_DEFAULTS[String(current.value.id)]
+  : EFFECT_ANIMS[tab.value][String(current.value.id)] ?? emptyStep())
+const base = (): ElementDefaults | AnimStep | undefined => (tab.value === 'elements'
+  ? BASE_DEFAULTS[String(current.value.id)]
+  : BASE_EFFECT_ANIMS[tab.value][String(current.value.id)] ?? emptyStep())
+
+const draft = ref<ElementDefaults | AnimStep>(clone(live()))
 const message = ref('')
-watch(element, e => { draft.value = clone(ANIM_DEFAULTS[String(e)]); message.value = '' })
-const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(ANIM_DEFAULTS[String(element.value)]))
+watch([tab, current], () => { draft.value = clone(live()); message.value = '' })
+const dirty = computed(() => JSON.stringify(draft.value) !== JSON.stringify(live()))
+const elementDraft = computed(() => draft.value as ElementDefaults)
+const stepDraft = computed(() => draft.value as AnimStep)
+
+const isChanged = (t: Tab, id: number): boolean => (t === 'elements' ? isAnimationsChanged(id) : isEffectAnimChanged(t, id))
+const changedIn = (t: Tab): number => (t === 'elements' ? Object.keys(master.animations).length : Object.keys(master.effectAnimations[t]).length)
 
 function save(): void {
-  saveAnimations(element.value, draft.value)
-  draft.value = clone(ANIM_DEFAULTS[String(element.value)])
-  message.value = isAnimationsChanged(element.value) ? 'Salvo. O jogo já usa estas animações.' : 'Igual ao original.'
+  const id = current.value.id
+  if (tab.value === 'elements') saveAnimations(id, draft.value as ElementDefaults)
+  else saveEffectAnim(tab.value, id, draft.value as AnimStep)
+  draft.value = clone(live())
+  message.value = isChanged(tab.value, id) ? 'Salvo. O jogo já usa estas animações.' : 'Igual ao original.'
 }
 function revert(): void {
-  revertAnimations(element.value)
-  draft.value = clone(ANIM_DEFAULTS[String(element.value)])
-  message.value = 'Animações originais.'
+  const id = current.value.id
+  if (tab.value === 'elements') revertAnimations(id)
+  else revertEffectAnim(tab.value, id)
+  draft.value = clone(live())
+  message.value = 'Animação original.'
 }
-const setSheet = (kind: DefaultKind, v: string) => { draft.value[kind].animation = v || null }
-const setColor = (kind: DefaultKind, v: string) => { draft.value[kind].color = v === '' ? null : Number(v) }
-const setFps = (kind: DefaultKind, v: string) => { draft.value[kind].fps = Math.max(1, Math.min(60, Number(v) || 15)) }
-const sheetLabel = (s: { name: string; frames: number }) => `${s.name} · ${s.frames} quadros`
-const changedFromBase = (kind: DefaultKind) => JSON.stringify(draft.value[kind]) !== JSON.stringify(BASE_DEFAULTS[String(element.value)]?.[kind])
+const changedFromBase = (kind: DefaultKind) => JSON.stringify(elementDraft.value[kind]) !== JSON.stringify((base() as ElementDefaults | undefined)?.[kind])
 
 const pending = computed(() => changedCount())
 async function patch(): Promise<void> {
@@ -73,11 +110,15 @@ async function patch(): Promise<void> {
           <h1>Animações</h1>
           <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
         </header>
-        <p class="ms-note">As animações que cada elemento usa quando a carta não tem a sua.</p>
+        <div class="mchips small ma-tabs">
+          <button v-for="t in TABS" :key="t.id" :class="{ on: t.id === tab }" @click="tab = t.id; q = ''">{{ t.label }}<template v-if="changedIn(t.id)"> · {{ changedIn(t.id) }}</template></button>
+        </div>
+        <p class="ms-note">{{ tabNote }}</p>
+        <label v-if="tab !== 'elements'" class="cbx-search"><Search :size="15" /><input v-model="q" type="search" placeholder="Buscar…" /></label>
         <ul class="mst-items">
-          <li v-for="e in ELEMENTS" :key="e.value">
-            <button class="mc-item" :class="{ on: e.value === element, changed: isAnimationsChanged(e.value) || master.animations[String(e.value)] }" @click="element = e.value">
-              <GameIcon :name="e.label" :size="18" /><span><b>{{ e.label }}</b></span>
+          <li v-for="i in items" :key="tab + i.id">
+            <button class="mc-item" :class="{ on: i.id === current.id, changed: isChanged(tab, i.id) }" @click="selected[tab] = i.id">
+              <GameIcon :name="i.label" :size="18" /><span><b>{{ i.label }}</b></span>
             </button>
           </li>
         </ul>
@@ -85,51 +126,32 @@ async function patch(): Promise<void> {
 
       <main class="mst-edit">
         <header class="mst-bar">
-          <GameIcon :name="ELEMENT_LABELS[element]" :size="30" />
+          <GameIcon :name="current.label" :size="30" />
           <div>
-            <h2>{{ ELEMENT_LABELS[element] }}</h2>
-            <small>Animações padrão do elemento</small>
+            <h2>{{ current.label }}</h2>
+            <small>{{ tab === 'elements' ? 'Animações padrão do elemento' : tab === 'classEffects' ? 'Animação do efeito de classe' : 'Animação da condição' }}</small>
           </div>
           <span v-if="message" class="ms-notice">{{ message }}</span>
-          <button class="cb-btn" :disabled="!isAnimationsChanged(element)" @click="revert"><Undo2 :size="15" /> Original</button>
+          <button class="cb-btn" :disabled="!isChanged(tab, current.id)" @click="revert"><Undo2 :size="15" /> Original</button>
           <button class="cb-btn primary" :disabled="!dirty" @click="save"><Save :size="15" /> Salvar</button>
         </header>
-        <div class="mst-form ma-grid">
+        <div v-if="tab === 'elements'" class="mst-form ma-grid">
           <section v-for="kind in DEFAULT_KINDS" :key="kind" class="mst-box" :class="{ 'ma-changed': changedFromBase(kind) }">
             <h3><GameIcon :name="KINDS[kind].icon" :size="20" /> {{ KINDS[kind].title }} <small>{{ KINDS[kind].note }}</small></h3>
-            <div class="ma-row">
-              <div class="mst-step-form">
-                <label class="mf">
-                  <span class="mf-label"><Film :size="13" /> Folha</span>
-                  <select :value="draft[kind].animation ?? ''" @change="setSheet(kind, ($event.target as HTMLSelectElement).value)">
-                    <option value="">— nenhuma —</option>
-                    <optgroup label="Folhas do jogo">
-                      <option v-for="o in sheets.list" :key="o.path" :value="o.path">{{ sheetLabel(o) }}</option>
-                    </optgroup>
-                    <optgroup v-for="g in PIXELFX_GROUPS" :key="g.label" :label="g.label">
-                      <option v-for="o in g.items" :key="o.path" :value="o.path">{{ o.label }}</option>
-                    </optgroup>
-                  </select>
-                </label>
-                <label class="mf">
-                  <span class="mf-label">{{ isPixelFx(draft[kind].animation) ? 'Cor (paleta)' : 'Cor (linha da folha)' }}</span>
-                  <select :value="draft[kind].color ?? ''" @change="setColor(kind, ($event.target as HTMLSelectElement).value)">
-                    <option v-if="isPixelFx(draft[kind].animation)" value="">Paleta do efeito</option>
-                    <option v-for="o in OPTIONS.effectColor" :key="o.value" :value="o.value">{{ o.label }}</option>
-                  </select>
-                </label>
-                <label v-if="!isPixelFx(draft[kind].animation)" class="mf">
-                  <span class="mf-label">Quadros por segundo</span>
-                  <input type="number" min="1" max="60" :value="draft[kind].fps ?? 15" @input="setFps(kind, ($event.target as HTMLInputElement).value)" />
-                </label>
-              </div>
-              <PixelFxPreview v-if="isPixelFx(draft[kind].animation)" :id="pixelFxId(draft[kind].animation!)" :color="draft[kind].color" :size="120" />
-              <AnimPreview v-else-if="sheetFor(draft[kind].animation)" :key="(draft[kind].animation ?? '') + draft[kind].color" :src="sheetFor(draft[kind].animation)!.src" :frames="sheetFor(draft[kind].animation)!.frames" :row="draft[kind].color ?? 0" :fps="draft[kind].fps ?? 15" :size="120" />
-              <p v-else class="ms-note mst-anim-none">{{ kind === 'effect' ? 'Sem animação: só as casas acendem.' : 'Sem animação.' }}</p>
-            </div>
+            <AnimStepForm :step="elementDraft[kind]" :empty="kind === 'effect' ? 'Sem animação: só as casas acendem.' : 'Sem animação.'" />
+          </section>
+        </div>
+        <div v-else class="mst-form ma-grid">
+          <section class="mst-box" :class="{ 'ma-changed': JSON.stringify(stepDraft) !== JSON.stringify(base()) }">
+            <h3><GameIcon :name="current.label" :size="20" /> {{ current.label }} <small>{{ tabNote }}</small></h3>
+            <AnimStepForm :step="stepDraft" :size="140" />
           </section>
         </div>
       </main>
     </template>
   </div>
 </template>
+
+<style scoped>
+.ma-tabs { margin: 6px 0; flex-wrap: wrap; }
+</style>
