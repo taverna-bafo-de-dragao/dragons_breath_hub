@@ -8,6 +8,7 @@ import { PIXELFX_GROUPS, autoModeNow, isPixelFx, pixelFxId } from '../play/pixel
 import AnimPreview from './AnimPreview.vue'
 import PixelFxPreview from './PixelFxPreview.vue'
 import TintField from './TintField.vue'
+import SoundField from './SoundField.vue'
 import { OPTIONS } from './schema'
 import { sheetFor, sheets } from './media'
 
@@ -20,6 +21,7 @@ const setTint = (v: string | null) => { if (v) props.step.tint = v; else delete 
 const setMode = (v: string) => { if (v) props.step.mode = v as AnimMode; else delete props.step.mode }
 const autoLabel = () => { const m = autoModeNow(props.step.animation); return m ? `Automático (${animModeLabel(m)})` : 'Automático' }
 const modeNow = () => props.step.mode ?? autoModeNow(props.step.animation) ?? 'target'
+const setSound = (v: string | null) => { if (v) props.step.sound = v; else delete props.step.sound }
 const setFps = (v: string) => { props.step.fps = Math.max(1, Math.min(60, Number(v) || 15)) }
 </script>
 
@@ -53,6 +55,7 @@ const setFps = (v: string) => { props.step.fps = Math.max(1, Math.min(60, Number
         </select>
       </label>
       <TintField :value="step.tint" @update="setTint" />
+      <SoundField :value="step.sound" @update="setSound" />
       <label v-if="!isPixelFx(step.animation)" class="mf">
         <span class="mf-label">Quadros por segundo</span>
         <input type="number" min="1" max="60" :value="step.fps ?? 15" @input="setFps(($event.target as HTMLInputElement).value)" />

@@ -44,6 +44,27 @@ export function playSfx(name: Sfx): void {
   void a.play().catch(() => {})
 }
 
+/** Um som da pasta sfx ("sfx/hit.wav"), o de uma animação (Mestre). Repetido no mesmo instante, toca uma vez. */
+export function playSound(path: string | null | undefined): void {
+  if (!path || !hasAudio || !unlocked) return
+  const v = effectsVolume()
+  if (v <= 0) return
+  const now = performance.now()
+  if (now - (lastPlayed.get(path) ?? 0) < 60) return
+  lastPlayed.set(path, now)
+  const a = new Audio(BASE + path)
+  a.volume = Math.min(1, v)
+  void a.play().catch(() => {})
+}
+
+/** Toca um som da pasta sfx para ouvir (o Mestre, ao escolher): mesmo antes do 1º clique da partida. */
+export function previewSound(path: string | null | undefined): void {
+  if (!path || !hasAudio) return
+  const a = new Audio(BASE + path)
+  a.volume = Math.min(1, Math.max(0.2, effectsVolume()))
+  void a.play().catch(() => {})
+}
+
 export function playVoice(res: string | null | undefined): void {
   const src = cardAudio(res)
   if (!hasAudio || !unlocked || !src || effectsVolume() <= 0) return

@@ -220,10 +220,10 @@ describe('sequência de animações', () => {
   it('o 1º passo vem dos campos de sempre e os extras seguem na ordem', () => {
     const c = { attack_animation: 'res://a/1.png', attack_animation_fps: 20, attack_animation_extra: [{ animation: 'res://a/2.png', color: 3, fps: 12 }, { animation: null, color: null, fps: 15 }] }
     expect(animChain(c, 'attack')).toEqual([
-      { animation: 'res://a/1.png', color: null, fps: 20, tint: null, mode: null },
+      { animation: 'res://a/1.png', color: null, fps: 20, tint: null, mode: null, sound: null },
       { animation: 'res://a/2.png', color: 3, fps: 12 },
     ])
-    expect(animChain({}, 'summon')).toEqual([{ animation: null, color: null, fps: null, tint: null, mode: null }])
+    expect(animChain({}, 'summon')).toEqual([{ animation: null, color: null, fps: null, tint: null, mode: null, sound: null }])
   })
   it('salvar descarta passos extras sem folha e guarda a cor do ataque', () => {
     const c = creature() as any

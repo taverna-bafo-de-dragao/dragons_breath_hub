@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { applyPatches } from './scripts/card-brawl-patch-core.mjs'
 import JavaScriptObfuscator from 'javascript-obfuscator'
@@ -94,8 +94,27 @@ function cardBrawlPatch() {
   }
 }
 
+/**
+ * Os sons do Card Brawl (public/games/card-brawl-web/sfx): a lista dos arquivos, para o Mestre
+ * escolher o som de cada animação. `import SFX from 'virtual:card-brawl-sfx'` → ['sfx/hit.wav', …].
+ * Arquivo novo na pasta entra na lista no próximo build (ou ao reiniciar o servidor).
+ */
+function cardBrawlSfx() {
+  const ID = 'virtual:card-brawl-sfx'
+  return {
+    name: 'card-brawl-sfx',
+    resolveId(id) { return id === ID ? '\0' + ID : null },
+    load(id) {
+      if (id !== '\0' + ID) return null
+      let files = []
+      try { files = readdirSync(join(process.cwd(), 'public/games/card-brawl-web/sfx')).filter(f => /\.(wav|mp3|ogg)$/i.test(f)).sort() } catch { files = [] }
+      return `export default ${JSON.stringify(files.map(f => 'sfx/' + f))}`
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue(), cardBrawlPatch(), obfuscateGame()],
+  plugins: [vue(), cardBrawlPatch(), obfuscateGame(), cardBrawlSfx()],
   base: './',
   build: {
     chunkSizeWarningLimit: 1500,

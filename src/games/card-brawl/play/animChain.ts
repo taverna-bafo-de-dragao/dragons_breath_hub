@@ -13,6 +13,8 @@ export interface AnimStep {
   tint?: string | null
   /** Como a animação toca (Ataque, Área, Alvo, Projétil, Status); vazio = automático, pelo efeito. */
   mode?: AnimMode | null
+  /** Som que toca junto com a animação ("sfx/hit.wav", de public/games/card-brawl-web/sfx); vazio = nenhum. */
+  sound?: string | null
 }
 
 /**
@@ -45,6 +47,7 @@ export function animChain(card: Record<string, any> | null | undefined, kind: An
     fps: card[`${kind}_animation_fps`] ?? null,
     tint: card[`${kind}_animation_tint`] ?? null,
     mode: card[`${kind}_animation_mode`] ?? null,
+    sound: card[`${kind}_animation_sound`] ?? null,
   }
   const extra = (Array.isArray(card[`${kind}_animation_extra`]) ? card[`${kind}_animation_extra`] : []) as AnimStep[]
   return [first, ...extra.filter(s => s && s.animation)]

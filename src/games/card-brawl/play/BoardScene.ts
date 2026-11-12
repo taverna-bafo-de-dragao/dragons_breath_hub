@@ -21,6 +21,7 @@ import { autoMode, autoModeNow, createPixelFx, isPixelFx, loadPixelFx, pixelFxId
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController, SummonerFx } from './controller'
 import { CARDS } from './setup'
+import { playSound } from './audio'
 import { ELEMENT_BOARD_TINT, hexColor, mixColor, weatherOf } from './scenarioLook'
 
 export interface SpriteInfo { src: string; frames: number; w: number; h: number }
@@ -620,6 +621,7 @@ export class BoardScene {
         this.placeOnSpot(live, local)
         t.root.addChild(live.node)
         t.statusFx.set(id, live)
+        playSound(step.sound)
       })()
     }
   }
@@ -1034,7 +1036,7 @@ export class BoardScene {
     if (own[0]?.animation) steps.push(own[0])
     else if (defaults.length) {
       const first = own[0]
-      steps.push({ ...defaults[0], color: first?.color ?? defaults[0].color, tint: first?.tint ?? defaults[0].tint, mode: first?.mode ?? defaults[0].mode }, ...defaults.slice(1))
+      steps.push({ ...defaults[0], color: first?.color ?? defaults[0].color, tint: first?.tint ?? defaults[0].tint, mode: first?.mode ?? defaults[0].mode, sound: first?.sound ?? defaults[0].sound }, ...defaults.slice(1))
     }
     steps.push(...own.slice(1))
     let played = 0
@@ -1044,6 +1046,7 @@ export class BoardScene {
       const visual = await this.visualOf(path, isPixelFx(path) ? step.color : step.color ?? defaultRow, step.fps ?? CONFIG.anim_fps, step.tint ?? null)
       if (!visual) continue
       const mode = step.mode ?? await autoMode(path)
+      playSound(step.sound)
       await this.playVisual(visual, mode, spots, origin, i === 0 && reveal ? 0.5 : -1, i === 0 ? reveal : undefined, perTarget)
       played++
     }
@@ -1056,6 +1059,7 @@ export class BoardScene {
     const visual = await this.visualOf(step.animation, step.color ?? (isPixelFx(step.animation) ? null : 0), step.fps ?? CONFIG.anim_fps, step.tint ?? null)
     if (!visual) return
     const mode = step.mode ?? await autoMode(step.animation)
+    playSound(step.sound)
     await this.playVisual(visual, mode, spots, origin)
   }
 
@@ -1086,6 +1090,7 @@ export class BoardScene {
   private async playOnAvatar(player: number, steps: AnimStep[], badge?: SummonerFx['badge']): Promise<void> {
     for (const [i, step] of steps.entries()) {
       if (!step.animation) continue
+      playSound(step.sound)
       const last = i === steps.length - 1
       if (isPixelFx(step.animation)) {
         const mod = await loadPixelFx(pixelFxId(step.animation))
@@ -1415,6 +1420,7 @@ export class BoardScene {
     const fps = Math.max(1, step.fps ?? CONFIG.anim_fps)
     // projétil: voa do atacante até o avatar; o avatar só mostra o golpe (o selo)
     const mode = step.animation ? step.mode ?? await autoMode(step.animation) : 'target'
+    playSound(step.sound)
     if (mode === 'projectile' && attacker && step.animation) {
       const from = this.creatureOrigin(attackerId!)
       const visual = await this.visualOf(step.animation, step.color, step.fps ?? CONFIG.anim_fps, step.tint ?? null)
