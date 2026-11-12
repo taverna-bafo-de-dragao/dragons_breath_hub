@@ -1038,8 +1038,9 @@ export class BoardScene {
 
   /**
    * Toca uma animação conforme o tipo dela, em cada alvo (até 8), todos ao mesmo tempo:
-   * - Ataque e Área: partindo da origem, virada para cada alvo (sem alvo atingido, `perTarget`
-   *   falso: uma vez só, virada para o meio da área);
+   * - Ataque: partindo da origem, virada para cada alvo (sem alvo atingido, `perTarget` falso: uma
+   *   vez só, virada para o meio da área);
+   * - Área: uma vez só, partindo da origem, virada para o meio dos alvos;
    * - Projétil: um por alvo (até 8), voando da origem até ele;
    * - Alvo (e Status num passo avulso): sobre cada alvo, como sempre.
    * Sem origem conhecida, tudo toca sobre os alvos.
@@ -1047,7 +1048,8 @@ export class BoardScene {
   private async playVisual(v: Visual, mode: AnimMode, spots: Spot[], origin: Origin | null, midAt = -1, onMid?: () => void, perTarget = true): Promise<void> {
     const targets = spots.slice(0, 8)
     if (origin && targets.length && (mode === 'attack' || mode === 'area')) {
-      const aims = perTarget ? targets.map(t => this.centerOf(t)) : [this.centroid(targets)]
+      // Ataque: um para cada alvo; Área: uma vez só, virada para o meio dos alvos (ou da área vazia)
+      const aims = perTarget && mode === 'attack' ? targets.map(t => this.centerOf(t)) : [this.centroid(targets)]
       await Promise.all(aims.map(async (to, j) => {
         if (Math.hypot(to.x - origin.point.x, to.y - origin.point.y) < 1) return
         const aim = this.aimFrom(origin.point, to)
