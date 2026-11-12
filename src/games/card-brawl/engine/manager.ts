@@ -1124,7 +1124,10 @@ export class MatchManager {
     owner.creatures = owner.creatures.filter(id => id !== c.instanceId)
     owner.graveyard.push(c.card.id)
     events.push(event(Ev.CREATURE_DIED, { creature_id: c.instanceId, card_id: c.card.id, player: c.ownerIndex, lvl, killer_id: killer ? killer.instanceId : 0 }))
-    events.push(...this.damageSummoner(c.ownerIndex, lvl))
+    // o dano ao invocador vem da criatura que morreu (a animação parte de onde ela estava)
+    const loss = this.damageSummoner(c.ownerIndex, lvl)
+    for (const e of loss) if (e.type === Ev.SUMMONER_DAMAGED) Object.assign(e.data, { death_of: c.instanceId, element: c.getElement(), cell: cellArr(c.anchor), extent: c.getExtent() })
+    events.push(...loss)
     if (killer && this.state.creatures.has(killer.instanceId)) {
       this.state.getPlayer(killer.ownerIndex).creaturesKilled += 1
       events.push(...this.triggers.fire(TriggerType.BLOODTHIRSTY, MatchManager.reactionAim(killer.instanceId, c.anchor)))

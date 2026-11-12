@@ -17,7 +17,7 @@ const view = computed(() => {
   const energy = Object.keys(ELEMENT_LABELS).map(Number).filter(e => e !== Element.NONE)
     .map(e => ({ e, n: st.getElementalEnergy(props.seat, e) })).filter(x => x.n > 0)
   return {
-    name: p.displayName, hp: Math.max(0, p.hp), maxHp: p.maxHp, exp: p.expCurrent, expMax: p.expMax,
+    name: p.displayName, hp: Math.max(0, props.ctl.ui.hpShown[props.seat] ?? p.hp), maxHp: p.maxHp, exp: p.expCurrent, expMax: p.expMax,
     hand: p.hand.length, deck: p.deck.length, grave: p.graveyard.length, energy,
     scenarios: p.scenarios.map(s => ({ id: s.card_id, left: s.turns_left })),
     quests: p.quests.map(q => ({ id: q.card_id, progress: q.progress })),

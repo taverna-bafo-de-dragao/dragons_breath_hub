@@ -107,6 +107,12 @@ export class MatchController {
     menu: null as MenuTarget | null,
     /** O que toca no avatar de cada invocador agora (golpe, cura): a folha e a marca. */
     summonerFx: { 0: null, 1: null } as Record<number, SummonerFx | null>,
+    /**
+     * Vida e DEF mostradas enquanto as animações tocam: o motor já aplicou o dano, mas o painel e a
+     * ficha só mudam quando a animação do golpe/dano acaba (o tabuleiro atualiza estes valores).
+     */
+    hpShown: {} as Record<number, number>,
+    defShown: {} as Record<number, number>,
   })
   log = reactive<LogEntry[]>([])
   /** Eventos novos para o tabuleiro animar (dano, morte...). */

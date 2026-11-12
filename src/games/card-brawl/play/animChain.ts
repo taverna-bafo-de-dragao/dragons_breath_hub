@@ -2,7 +2,7 @@
 // O 1º passo continua nos campos de sempre (<tipo>_animation, _color, _fps), como no Godot; os
 // seguintes ficam em <tipo>_animation_extra e tocam um depois do outro, cada um com folha, cor e FPS.
 
-export type AnimKind = 'summon' | 'effect' | 'attack'
+export type AnimKind = 'summon' | 'effect' | 'attack' | 'activation'
 
 /** Um passo: a folha (res://… ; null = a padrão do jogo, só no 1º passo), a linha de cor e o FPS. */
 export interface AnimStep {
@@ -34,7 +34,7 @@ export const ANIM_MODES: { value: AnimMode; label: string; hint: string }[] = [
 ]
 export const animModeLabel = (m: AnimMode): string => ANIM_MODES.find(x => x.value === m)?.label ?? m
 
-export const ANIM_KINDS: AnimKind[] = ['summon', 'effect', 'attack']
+export const ANIM_KINDS: AnimKind[] = ['summon', 'activation', 'effect', 'attack']
 
 /** Os passos da carta, na ordem. O 1º sempre existe (pode ser a padrão); os extras sem folha são ignorados. */
 export function animChain(card: Record<string, any> | null | undefined, kind: AnimKind): AnimStep[] {

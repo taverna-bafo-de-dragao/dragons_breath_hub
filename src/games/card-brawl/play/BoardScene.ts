@@ -16,10 +16,10 @@ import { statusLabel } from '../engine/statuses'
 import { cardType } from '../engine/cards'
 import { gameIcon, statusElement } from '../icons'
 import { WHITE_ROW, animChain, tintNumber, type AnimKind, type AnimMode, type AnimStep } from './animChain'
-import { EFFECT_ANIMS, defaultAnim, effectAnim } from './animDefaults'
-import { autoMode, autoModeNow, createPixelFx, isPixelFx, pixelFxId } from './pixelfx'
+import { DAMAGE_ANIM_ID, EFFECT_ANIMS, defaultAnim, defaultChain, effectAnim } from './animDefaults'
+import { autoMode, autoModeNow, createPixelFx, isPixelFx, loadPixelFx, pixelFxId } from './pixelfx'
 import type { Cell } from '../engine/types'
-import type { Highlight, MatchController } from './controller'
+import type { Highlight, MatchController, SummonerFx } from './controller'
 import { CARDS } from './setup'
 import { ELEMENT_BOARD_TINT, hexColor, mixColor, weatherOf } from './scenarioLook'
 
@@ -844,6 +844,12 @@ export class BoardScene {
     for (const e of events) {
       if (e.type === Ev.CREATURE_SUMMONED) this.pendingReveal.add(e.data.creature_id)
       if (e.type === Ev.CREATURE_DIED && this.tokenMap.has(e.data.creature_id)) this.pendingDeath.add(e.data.creature_id)
+      // vida e DEF ficam como estavam até a animação do evento tocar
+      const d = e.data, ui = this.ctl.ui
+      if (e.type === Ev.CREATURE_DAMAGED && !(d.creature_id in ui.defShown)) ui.defShown[d.creature_id] = d.current_def + (d.amount ?? 0)
+      if (e.type === Ev.CREATURE_HEALED && !(d.creature_id in ui.defShown)) ui.defShown[d.creature_id] = d.current_def - (d.amount ?? 0)
+      if (e.type === Ev.SUMMONER_DAMAGED && !(d.player in ui.hpShown)) ui.hpShown[d.player] = d.hp + (d.amount ?? 0)
+      if (e.type === Ev.SUMMONER_HEALED && !(d.player in ui.hpShown)) ui.hpShown[d.player] = d.hp - (d.amount ?? 0)
     }
     this.queue.push(...events)
     if (!this.running) void this.runQueue()
@@ -857,6 +863,9 @@ export class BoardScene {
     } finally {
       this.running = false
       this.ctl.ui.animating = false
+      // fila vazia: o painel e as fichas mostram o estado de verdade
+      for (const k of Object.keys(this.ctl.ui.defShown)) delete this.ctl.ui.defShown[Number(k)]
+      for (const k of Object.keys(this.ctl.ui.hpShown)) delete this.ctl.ui.hpShown[Number(k)]
       // nada fica preso se a cena acabou no meio
       this.pendingReveal.clear()
       if (this.ready) this.sync()
@@ -874,11 +883,22 @@ export class BoardScene {
   private async play(e: MatchEvent): Promise<void> {
     const d = e.data
     switch (e.type) {
-      case Ev.CREATURE_DAMAGED:
-        if (d.amount > 0) await this.badge(d.creature_id, [{ icon: 'Dano', text: `−${d.amount}`, color: BADGE_DOWN }])
-        else if (d.source === 'resisted') await this.badge(d.creature_id, [{ icon: 'Resistência Elemental', text: '0', color: BADGE_NEUTRAL }])
+      case Ev.CREATURE_DAMAGED: {
+        if (d.amount > 0) {
+          // Dano (Mestre › Animações › Condições): toca no alvo; o dano só aparece depois dela
+          const step = effectAnim('statuses', DAMAGE_ANIM_ID)
+          const at = this.where(d.creature_id)
+          if (step && at && !this.tokenMap.get(d.creature_id)?.hidden) await this.playStep({ ...step, mode: step.mode ?? 'target' }, [at])
+          this.ctl.ui.defShown[d.creature_id] = d.current_def
+          await this.badge(d.creature_id, [{ icon: 'Dano', text: `−${d.amount}`, color: BADGE_DOWN }])
+        } else if (d.source === 'resisted') await this.badge(d.creature_id, [{ icon: 'Resistência Elemental', text: '0', color: BADGE_NEUTRAL }])
+        this.ctl.ui.defShown[d.creature_id] = d.current_def
         return
-      case Ev.CREATURE_HEALED: if (d.amount > 0) await this.badge(d.creature_id, [{ icon: 'Cura', text: `+${d.amount}`, color: BADGE_UP }]); return
+      }
+      case Ev.CREATURE_HEALED:
+        this.ctl.ui.defShown[d.creature_id] = d.current_def
+        if (d.amount > 0) await this.badge(d.creature_id, [{ icon: 'Cura', text: `+${d.amount}`, color: BADGE_UP }])
+        return
       case Ev.STATUS_APPLIED: {
         // a animação da condição (Mestre › Animações › Condições) e, depois dela, o selo
         const step = d.status ? effectAnim('statuses', d.status) : null
@@ -898,7 +918,7 @@ export class BoardScene {
         return
       }
       case Ev.STATUS_REMOVED: this.refreshStatus(d.creature_id); return
-      case Ev.SUMMONER_HEALED: await this.summonerBadge(d.player, { icon: 'Cura', text: `+${d.amount}`, tone: 'up' }); return
+      case Ev.SUMMONER_HEALED: this.ctl.ui.hpShown[d.player] = d.hp; await this.summonerBadge(d.player, { icon: 'Cura', text: `+${d.amount}`, tone: 'up' }); return
       case Ev.CARD_PLAYED:
         // equipamento ou habilidade presos a uma criatura: a marca do tipo sobre ela
         if (d.creature_id) {
@@ -925,7 +945,7 @@ export class BoardScene {
         if (at && card?.summon_animation_enabled !== false) {
           // a sequência da carta (folha própria ou a invocação padrão na cor do elemento); o token
           // surge no meio do 1º passo
-          await this.playChain(card, 'summon', [at], defaultAnim('summon', card?.element), 0, reveal)
+          await this.playChain(card, 'summon', [at], defaultChain('summon', card?.element), 0, reveal)
         }
         reveal()
         // efeitos de classe passivos (sem um momento em que agem): a animação deles ao entrar,
@@ -946,15 +966,19 @@ export class BoardScene {
         let sheet: Promise<unknown> = Promise.resolve()
         // sem folha ou cor escolhida, o ataque usa o padrão do elemento (Mestre > Animações)
         const fallback = defaultAnim('attack', el)
-        if (at && card?.attack_animation_enabled !== false) sheet = this.playChain(card, 'attack', [at], fallback, fallback.color ?? RED_ROW, undefined, this.creatureOrigin(d.attacker_id))
+        if (at && card?.attack_animation_enabled !== false) sheet = this.playChain(card, 'attack', [at], defaultChain('attack', el), fallback.color ?? RED_ROW, undefined, this.creatureOrigin(d.attacker_id))
         await Promise.all([this.wait(CONFIG.anim_attack_wait), sheet])
         return
       }
-      case Ev.SUMMONER_DAMAGED: await this.hitSummoner(d.player, d.amount, d.attacker_id); return
+      case Ev.SUMMONER_DAMAGED:
+        // criatura morta: o Dano (Invocador) do elemento dela voa de onde ela estava até o avatar
+        if (d.death_of) await this.deathToSummoner(d)
+        else await this.hitSummoner(d.player, d.amount, d.attacker_id, d.hp)
+        return
       case Ev.CREATURE_DIED: {
         // o token fica até a animação de morte acabar, e só então some
         const at = this.where(d.creature_id)
-        if (at) await this.playStep(defaultAnim('death', (CARDS.get(d.card_id) as any)?.element), [at])
+        if (at) await this.playSteps(defaultChain('death', (CARDS.get(d.card_id) as any)?.element), [at])
         this.pendingDeath.delete(d.creature_id)
         this.sync()
         return
@@ -986,7 +1010,10 @@ export class BoardScene {
           const cells = (d.cells as number[][]).slice(0, 8).map(([x, y]) => ({ x: x * WORLD, y: y * WORLD, extent: 1 }))
           // Ataque, Área e Projétil partem de quem ativou; numa magia, do avatar do invocador
           const origin = d.region ? null : d.source_id ? this.creatureOrigin(d.source_id) : typeof d.owner === 'number' ? this.summonerOrigin(d.owner) : null
-          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultAnim('effect', card?.element), 0, undefined, origin, d.hit !== false) : 0
+          // Ativação: quando o gatilho do efeito especial dispara, na origem (ou no avatar, numa magia);
+          // o efeito só toca depois dela
+          if (!d.region && d.trigger !== undefined && card) await this.playActivation(card, d.source_id ? this.creatureOrigin(d.source_id) : null, typeof d.owner === 'number' ? d.owner : -1)
+          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultChain('effect', card?.element), 0, undefined, origin, d.hit !== false) : 0
           if (!played) await this.wait(CONFIG.anim_effect_wait)
         }
         return
@@ -999,32 +1026,101 @@ export class BoardScene {
    * `defaultRow`. `reveal` dispara no meio do 1º passo. `origin` é de onde partem Ataque, Área e
    * Projétil (a criatura que agiu, ou o avatar numa magia). Devolve quantos passos tocaram.
    */
-  private async playChain(card: any, kind: AnimKind, spots: Spot[], fallback: AnimStep | null, defaultRow: number, reveal?: () => void, origin: Origin | null = null, perTarget = true): Promise<number> {
+  private async playChain(card: any, kind: AnimKind, spots: Spot[], defaults: AnimStep[], defaultRow: number, reveal?: () => void, origin: Origin | null = null, perTarget = true): Promise<number> {
+    // a sequência da carta; o 1º passo sem folha própria vira a sequência padrão do elemento (a cor,
+    // a cor livre e o tipo que a carta escolheu nele valem para o 1º passo padrão)
+    const own = animChain(card, kind)
+    const steps: AnimStep[] = []
+    if (own[0]?.animation) steps.push(own[0])
+    else if (defaults.length) {
+      const first = own[0]
+      steps.push({ ...defaults[0], color: first?.color ?? defaults[0].color, tint: first?.tint ?? defaults[0].tint, mode: first?.mode ?? defaults[0].mode }, ...defaults.slice(1))
+    }
+    steps.push(...own.slice(1))
     let played = 0
-    for (const [i, step] of animChain(card, kind).entries()) {
-      const useDefault = i === 0 && !step.animation && !!fallback?.animation
-      const path = step.animation ?? (useDefault ? fallback!.animation : null)
+    for (const [i, step] of steps.entries()) {
+      const path = step.animation
       if (!path) continue
-      // cor livre e tipo: os do passo; no 1º passo sem folha própria, os do padrão
-      const tint = step.tint ?? (useDefault ? fallback?.tint ?? null : null)
-      const color = step.animation ? step.color : step.color ?? fallback?.color ?? null
-      const fps = step.animation ? step.fps ?? CONFIG.anim_fps : fallback?.fps ?? CONFIG.anim_fps
-      const visual = await this.visualOf(path, isPixelFx(path) ? color : color ?? defaultRow, fps, tint)
+      const visual = await this.visualOf(path, isPixelFx(path) ? step.color : step.color ?? defaultRow, step.fps ?? CONFIG.anim_fps, step.tint ?? null)
       if (!visual) continue
-      const mode = (step.mode ?? (useDefault ? fallback?.mode : null)) ?? await autoMode(path)
+      const mode = step.mode ?? await autoMode(path)
       await this.playVisual(visual, mode, spots, origin, i === 0 && reveal ? 0.5 : -1, i === 0 ? reveal : undefined, perTarget)
       played++
     }
     return played
   }
 
-  /** Toca um passo avulso (morte, efeito de classe, condição…) nos pontos. Sem folha, não toca nada. */
+  /** Toca um passo avulso (efeito de classe, condição…) nos pontos. Sem folha, não toca nada. */
   private async playStep(step: AnimStep, spots: Spot[], origin: Origin | null = null): Promise<void> {
     if (!step.animation) return
     const visual = await this.visualOf(step.animation, step.color ?? (isPixelFx(step.animation) ? null : 0), step.fps ?? CONFIG.anim_fps, step.tint ?? null)
     if (!visual) return
     const mode = step.mode ?? await autoMode(step.animation)
     await this.playVisual(visual, mode, spots, origin)
+  }
+
+  /** Uma sequência de passos (a morte padrão, por exemplo), um depois do outro. */
+  private async playSteps(steps: AnimStep[], spots: Spot[], origin: Origin | null = null): Promise<void> {
+    for (const step of steps) await this.playStep(step, spots, origin)
+  }
+
+  /**
+   * Ativação do efeito especial: na criatura que ativou ou, numa magia (sem criatura), no avatar do
+   * invocador. A sequência da carta, ou a padrão do elemento.
+   */
+  private async playActivation(card: any, origin: Origin | null, owner: number): Promise<void> {
+    if (card?.activation_animation_enabled === false) return
+    const own = animChain(card, 'activation')
+    const defaults = defaultChain('activation', card?.element)
+    const steps = own[0]?.animation ? own : [...(defaults.length ? [{ ...defaults[0], color: own[0]?.color ?? defaults[0].color, tint: own[0]?.tint ?? defaults[0].tint }, ...defaults.slice(1)] : []), ...own.slice(1)]
+    if (!steps.some(s => s.animation)) return
+    if (origin?.spot) {
+      // na própria criatura (sempre sobre ela, qualquer que seja o tipo)
+      for (const s of steps) if (s.animation) await this.playStep({ ...s, mode: 'target' }, [origin.spot])
+      return
+    }
+    if (owner >= 0) await this.playOnAvatar(owner, steps)
+  }
+
+  /** Toca passos no avatar de um invocador (no painel), um depois do outro, e espera cada um. */
+  private async playOnAvatar(player: number, steps: AnimStep[], badge?: SummonerFx['badge']): Promise<void> {
+    for (const [i, step] of steps.entries()) {
+      if (!step.animation) continue
+      const last = i === steps.length - 1
+      if (isPixelFx(step.animation)) {
+        const mod = await loadPixelFx(pixelFxId(step.animation))
+        const secs = (mod?.meta?.duration ?? 1) / Math.max(0.1, CONFIG.anim_pixelfx_speed)
+        this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, pixel: { id: pixelFxId(step.animation), color: step.color }, tint: step.tint ?? null, ...(last && badge ? { badge } : {}) }
+        await this.wait(secs * 1000)
+      } else {
+        const rows = await this.sheetByPath(step.animation)
+        const tinted = tintNumber(step.tint) !== null
+        const row = tinted ? WHITE_ROW : step.color ?? 0
+        const fps = Math.max(1, step.fps ?? CONFIG.anim_fps)
+        const name = step.animation.split('/').pop()?.replace(/\.png$/i, '')
+        this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, src: `${FX_BASE}all/${name}.webp`, row, fps, tint: step.tint ?? null, ...(last && badge ? { badge } : {}) }
+        await this.wait(((rows?.[row]?.length ?? 8) / fps) * 1000)
+      }
+    }
+  }
+
+  /**
+   * Dano ao invocador por uma criatura morta: o Dano (Invocador) do elemento dela parte de onde ela
+   * estava e vai até o avatar; só então a vida cai (e o selo aparece).
+   */
+  private async deathToSummoner(d: Record<string, any>): Promise<void> {
+    const ext = Number(d.extent) || 1
+    const spot = Array.isArray(d.cell) ? { x: d.cell[0] * WORLD, y: d.cell[1] * WORLD, extent: ext } : this.where(d.death_of)
+    const steps = defaultChain('summoner_damage', d.element)
+    if (spot && steps.length) {
+      const origin: Origin = { spot, point: this.centerOf(spot) }
+      const to = this.summonerOrigin(d.player).point
+      const target = { x: to.x - WORLD / 2, y: to.y - WORLD / 2, extent: 1 }
+      for (const step of steps) await this.playStep(step, [target], origin)
+    }
+    this.ctl.ui.hpShown[d.player] = d.hp
+    this.ctl.ui.summonerFx[d.player] = { key: ++this.fxKey, badge: { icon: 'Dano', text: `−${d.amount}`, tone: 'down' } }
+    await this.wait(CONFIG.anim_summoner_hit)
   }
 
   /** O que tocar para uma animação: o efeito pixelfx ou a linha da folha (a cor livre tinge a Branca). */
@@ -1305,7 +1401,7 @@ export class BoardScene {
    * Golpe no invocador: ele fica fora do tabuleiro, então a animação toca no avatar dele (no painel)
    * e o atacante investe para além da borda.
    */
-  private async hitSummoner(player: number, amount: number, attackerId?: number): Promise<void> {
+  private async hitSummoner(player: number, amount: number, attackerId?: number, hp?: number): Promise<void> {
     const s = WORLD
     const beyond = player === 0 ? HEIGHT : -1
     const attacker = attackerId ? this.tokenMap.get(attackerId) : null
@@ -1324,6 +1420,7 @@ export class BoardScene {
       const visual = await this.visualOf(step.animation, step.color, step.fps ?? CONFIG.anim_fps, step.tint ?? null)
       const to = this.summonerOrigin(player).point
       if (from && visual) await this.playVisual(visual, 'projectile', [{ x: to.x - WORLD / 2, y: to.y - WORLD / 2, extent: 1 }], from)
+      if (hp !== undefined) this.ctl.ui.hpShown[player] = hp
       this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, badge: { icon: 'Dano', text: `−${amount}`, tone: 'down' } }
       await this.wait(CONFIG.anim_summoner_hit)
       return
@@ -1332,7 +1429,9 @@ export class BoardScene {
     const name = pixel ? undefined : step.animation?.split('/').pop()?.replace(/\.png$/i, '')
     const tinted = tintNumber(step.tint) !== null
     this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, src: name ? `${FX_BASE}all/${name}.webp` : undefined, pixel, tint: step.tint ?? null, row: tinted ? WHITE_ROW : row, fps, badge: { icon: 'Dano', text: `−${amount}`, tone: 'down' } }
+    // a vida só cai quando o golpe termina
     await this.wait(Math.max(CONFIG.anim_summoner_hit, frames ? (frames / fps) * 1000 : 0))
+    if (hp !== undefined) this.ctl.ui.hpShown[player] = hp
   }
 
   private async summonerBadge(player: number, badge: { icon: string; text: string; tone: 'up' | 'down' }): Promise<void> {

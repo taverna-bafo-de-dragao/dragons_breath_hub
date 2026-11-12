@@ -168,6 +168,7 @@ const setMedia = (key: string, v: string) => { if (draft.value) (draft.value as 
 const ELEMENT_ROW: Record<number, number> = { 0: 5, 1: 0, 2: 2, 3: 3, 4: 5, 5: 2, 6: 2, 7: 4, 8: 8, 9: 7, 10: 1, 11: 6, 12: 3 }
 const ANIMS: { prefix: AnimKind; title: string; icon: string; note: string; creatureOnly?: boolean }[] = [
   { prefix: 'summon', title: 'Animação de invocação', icon: 'Invocar', note: 'Toca quando a carta entra em jogo, depois da Splash Art. Sem folha própria, criaturas usam a invocação padrão na cor do elemento.' },
+  { prefix: 'activation', title: 'Animação de ativação', icon: 'Manual', note: 'Toca quando o gatilho do efeito especial dispara, na criatura que ativou (no avatar do invocador, numa magia); a animação de efeito só toca depois dela. Sem folha própria, usa a ativação padrão do elemento.' },
   { prefix: 'effect', title: 'Animação de efeito', icon: 'Magia', note: 'Toca nas casas atingidas quando o efeito especial resolve. Sem folha, o jogo só realça as casas.' },
   { prefix: 'attack', title: 'Animação de ataque', icon: 'Atacar', note: 'Toca no alvo de cada golpe. Sem cor escolhida, usa a cor do elemento da criatura (vermelho sem elemento).', creatureOnly: true },
 ]

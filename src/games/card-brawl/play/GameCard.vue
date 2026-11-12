@@ -39,7 +39,9 @@ const props = withDefaults(defineProps<{
   cardData?: CardData | null
   /** Aparência (sprite, linhas de efeito) no lugar da da Wiki. */
   lookData?: Record<string, any> | null
-}>(), { playable: false, selected: false, size: 'hand', creature: null, version: 0, cardData: null, lookData: null })
+  /** DEF a mostrar no lugar da atual (enquanto a animação do dano não acabou). */
+  shownDef?: number | null
+}>(), { playable: false, selected: false, size: 'hand', creature: null, version: 0, cardData: null, lookData: null, shownDef: null })
 
 const card = computed(() => props.cardData ?? CARDS.get(props.id))
 const look = computed(() => props.lookData ?? (wiki.byId as Record<string, any>)[props.id] ?? null)
@@ -83,7 +85,7 @@ const view = computed(() => {
     const atkIcon = ranged ? 'ATK à distância' : 'ATK corpo a corpo'
     const v = live ? live.getMoveBudget() : c.vel
     const a = live ? live.getAtk() : c.atk
-    const d = live ? Math.max(0, live.currentDef) : c.def
+    const d = live ? Math.max(0, props.shownDef ?? live.currentDef) : c.def
     vel = { icon: 'VEL', value: String(v), mood: mood(v, c.vel), tip: { icon: 'VEL', title: `Velocidade ${v}`, text: `Casas que a criatura anda por turno (impresso: ${c.vel}).` } }
     atk = { icon: atkIcon, value: String(a), mood: mood(a, c.atk), tip: { icon: atkIcon, title: `Ataque ${a}`, text: `${ranged ? `Ataque à distância, alcance ${range}` : 'Ataque corpo a corpo, alcance 1'}. Dano de cada golpe (impresso: ${c.atk}).` } }
     def = { icon: 'DEF', value: String(d), mood: mood(d, c.def), tip: { icon: 'DEF', title: `Defesa ${d}${live ? ` de ${live.getMaxDef()}` : ''}`, text: `A vida da criatura: chega a 0, ela morre (impresso: ${c.def}).` } }

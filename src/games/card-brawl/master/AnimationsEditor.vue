@@ -7,10 +7,11 @@
 // na hora no jogo; o patch grava os arquivos.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Save, Undo2, FileDown, Search } from 'lucide-vue-next'
+import { ArrowLeft, Save, Undo2, FileDown, Search, Plus, Trash2 } from 'lucide-vue-next'
 import { CLASS_EFFECT_LABELS, ELEMENT_LABELS, StatusId } from '../engine/enums'
 import { statusLabel } from '../engine/statuses'
-import { ANIM_DEFAULTS, BASE_DEFAULTS, BASE_EFFECT_ANIMS, DEFAULT_KINDS, EFFECT_ANIMS, type DefaultKind, type EffectGroup, type ElementDefaults } from '../play/animDefaults'
+import { ANIM_DEFAULTS, BASE_DEFAULTS, BASE_EFFECT_ANIMS, DAMAGE_ANIM_ID, DEFAULT_KINDS, EFFECT_ANIMS, type DefaultKind, type EffectGroup, type ElementDefaults } from '../play/animDefaults'
+import { newStep } from '../play/animChain'
 import type { AnimStep } from '../play/animChain'
 import GameIcon from '../GameIcon.vue'
 import AnimStepForm from './AnimStepForm.vue'
@@ -44,13 +45,16 @@ const KINDS: Record<DefaultKind, { title: string; icon: string; note: string }> 
   effect: { title: 'Efeito', icon: 'Magia', note: 'Nas casas atingidas quando um efeito especial do elemento resolve.' },
   attack: { title: 'Ataque', icon: 'Atacar', note: 'No alvo de cada golpe (e no avatar, no ataque direto).' },
   death: { title: 'Morte', icon: 'Cemitério', note: 'Antes de o token sumir.' },
+  activation: { title: 'Ativação', icon: 'Manual', note: 'Quando o gatilho do efeito especial dispara: na criatura que ativou, ou no avatar do invocador numa magia. O efeito só toca depois dela.' },
+  summoner_damage: { title: 'Dano (Invocador)', icon: 'Dano', note: 'Logo depois que uma criatura morre: parte de onde ela estava até o avatar do invocador. A vida só cai depois dela.' },
 }
 
 /** Os itens da aba: elementos, efeitos de classe ou condições (id e nome, que também é o ícone). */
 const ITEMS: Record<Tab, { id: number; label: string }[]> = {
   elements: Object.entries(ELEMENT_LABELS).map(([v, label]) => ({ id: Number(v), label })),
   classEffects: Object.entries(CLASS_EFFECT_LABELS).map(([v, label]) => ({ id: Number(v), label })),
-  statuses: (Object.values(StatusId) as number[]).filter(id => id !== StatusId.NONE).map(id => ({ id, label: statusLabel(id) })),
+  // Dano (o golpe que toda criatura sofre) vem antes das condições
+  statuses: [{ id: DAMAGE_ANIM_ID, label: 'Dano' }, ...(Object.values(StatusId) as number[]).filter(id => id !== StatusId.NONE).map(id => ({ id, label: statusLabel(id) }))],
 }
 const q = ref('')
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -91,6 +95,17 @@ function revert(): void {
   draft.value = clone(live())
   message.value = 'Animação original.'
 }
+/** Mais uma animação na sequência padrão do tipo (toca depois das anteriores). */
+function addExtra(kind: DefaultKind): void {
+  const d = elementDraft.value[kind]
+  d.extra = [...(d.extra ?? []), newStep()]
+}
+function removeExtra(kind: DefaultKind, j: number): void {
+  const d = elementDraft.value[kind]
+  const list = [...(d.extra ?? [])]
+  list.splice(j, 1)
+  if (list.length) d.extra = list; else delete d.extra
+}
 const changedFromBase = (kind: DefaultKind) => JSON.stringify(elementDraft.value[kind]) !== JSON.stringify((base() as ElementDefaults | undefined)?.[kind])
 
 const pending = computed(() => changedCount())
@@ -129,7 +144,7 @@ async function patch(): Promise<void> {
           <GameIcon :name="current.label" :size="30" />
           <div>
             <h2>{{ current.label }}</h2>
-            <small>{{ tab === 'elements' ? 'Animações padrão do elemento' : tab === 'classEffects' ? 'Animação do efeito de classe' : 'Animação da condição' }}</small>
+            <small>{{ tab === 'elements' ? 'Animações padrão do elemento' : tab === 'classEffects' ? 'Animação do efeito de classe' : current.id === DAMAGE_ANIM_ID ? 'Dano sofrido por qualquer criatura, depois da animação do ataque ou do efeito; a DEF só cai depois dela' : 'Animação da condição' }}</small>
           </div>
           <span v-if="message" class="ms-notice">{{ message }}</span>
           <button class="cb-btn" :disabled="!isChanged(tab, current.id)" @click="revert"><Undo2 :size="15" /> Original</button>
@@ -139,6 +154,13 @@ async function patch(): Promise<void> {
           <section v-for="kind in DEFAULT_KINDS" :key="kind" class="mst-box" :class="{ 'ma-changed': changedFromBase(kind) }">
             <h3><GameIcon :name="KINDS[kind].icon" :size="20" /> {{ KINDS[kind].title }} <small>{{ KINDS[kind].note }}</small></h3>
             <AnimStepForm :step="elementDraft[kind]" :empty="kind === 'effect' ? 'Sem animação: só as casas acendem.' : 'Sem animação.'" />
+            <div v-for="(x, j) in elementDraft[kind].extra ?? []" :key="kind + j" class="ma-extra">
+              <header><b>{{ j + 2 }}ª animação</b><small>toca depois da anterior</small>
+                <button class="cb-btn ghost" title="Remover esta animação" @click="removeExtra(kind, j)"><Trash2 :size="14" /></button>
+              </header>
+              <AnimStepForm :step="x" />
+            </div>
+            <button class="cb-btn ma-add" @click="addExtra(kind)"><Plus :size="14" /> Mais uma animação</button>
           </section>
         </div>
         <div v-else class="mst-form ma-grid">
@@ -154,4 +176,8 @@ async function patch(): Promise<void> {
 
 <style scoped>
 .ma-tabs { margin: 6px 0; flex-wrap: wrap; }
+.ma-extra { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, 0.14); }
+.ma-extra header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ma-extra header small { opacity: 0.6; flex: 1; }
+.ma-add { margin-top: 10px; }
 </style>

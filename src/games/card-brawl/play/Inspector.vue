@@ -38,7 +38,7 @@ const hasManual = computed(() => {
   <aside class="ins">
     <template v-if="cardId">
       <div v-if="who" class="ins-who" :class="creature?.ownerIndex === ctl.human ? 'mine' : 'theirs'">{{ who }}</div>
-      <GameCard :id="cardId" size="big" :creature="creature" :version="ctl.version.value" />
+      <GameCard :id="cardId" size="big" :creature="creature" :version="ctl.version.value" :shown-def="creature ? ctl.ui.defShown[creature.instanceId] ?? null : null" />
       <div v-if="selectedMine" class="ins-actions">
         <button v-if="hasManual" class="cb-btn" @click="ctl.activateSelected()">Ativar efeito</button>
       </div>

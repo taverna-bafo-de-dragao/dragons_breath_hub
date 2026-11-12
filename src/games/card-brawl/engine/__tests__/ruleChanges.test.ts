@@ -413,3 +413,15 @@ describe('efeitos de classe que agem viram evento (animação padrão do efeito)
     expect(i).toBeGreaterThan(events.findIndex(e => e.type === Ev.CREATURE_SUMMONED))
   })
 })
+
+describe('animação do dano ao invocador', () => {
+  it('o dano ao invocador de uma criatura morta leva a criatura, o elemento e a casa', () => {
+    const c = place(m, 'lizardfolk_gladiator', 1, at(4, 3))
+    const events = m.destroyCreature(c, null)
+    const hit = events.find(e => e.type === Ev.SUMMONER_DAMAGED)!
+    expect(hit.data.death_of).toBe(c.instanceId)
+    expect(hit.data.element).toBe(c.getElement())
+    expect(hit.data.cell).toEqual([4, 3])
+    expect(events.findIndex(e => e.type === Ev.CREATURE_DIED)).toBeLessThan(events.indexOf(hit))
+  })
+})

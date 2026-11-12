@@ -17,7 +17,7 @@ const info = computed(() => {
   if (!tip || !c) return null
   const card = c.card
   const range = c.getAttackRange()
-  const lvl = c.getLvl(), atk = c.getAtk(), vel = c.getMoveBudget(), def = Math.max(0, c.currentDef), maxDef = c.getMaxDef()
+  const lvl = c.getLvl(), atk = c.getAtk(), vel = c.getMoveBudget(), def = Math.max(0, props.ctl.ui.defShown[c.instanceId] ?? c.currentDef), maxDef = c.getMaxDef()
   const { x, y, size } = tip
   const cx = x + size / 2, cy = y + size / 2
   const gap = 4
