@@ -1,16 +1,27 @@
 <script setup lang="ts">
 // Página do Mestre (#/jogos/card-brawl/mestre): escolhe o que editar. Sem link no jogo nem na Wiki.
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Layers, Swords, FileDown, ChevronRight, Library, SlidersHorizontal, Film, BookText, Shapes } from 'lucide-vue-next'
 import { PROFILES } from '../engine/ai/personality'
-import { allIds, changedCount, collectionIds, downloadPatch, master } from './store'
+import { PATCH_RESULT_KEY, allIds, applyPatchNow, changedCount, collectionIds, master } from './store'
 import { CONFIG_SPECS } from '../engine/config'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
 
 const router = useRouter()
+// o relatório do último "Aplicar patch" (a página recarregou com a base nova)
+const lastRun = ref<{ file: string; changed: string[]; lines: string[] } | null>(null)
+try {
+  const raw = sessionStorage.getItem(PATCH_RESULT_KEY)
+  if (raw) { lastRun.value = JSON.parse(raw); sessionStorage.removeItem(PATCH_RESULT_KEY) }
+} catch { /* sem armazenamento */ }
+const notice = ref('')
+async function patch(): Promise<void> {
+  notice.value = 'Aplicando o patch…'
+  notice.value = (await applyPatchNow()).message
+}
 onMounted(() => { document.title = 'Card Brawl Tactics · Mestre' })
 
 const cards = computed(() => Object.keys(master.saved).length)
@@ -37,8 +48,13 @@ const ITEMS = computed(() => [
         <span class="op-kicker">Card Brawl Tactics</span>
         <h1>Mestre</h1>
       </div>
-      <button class="cb-btn primary" :disabled="!pending" @click="downloadPatch"><FileDown :size="15" /> Patch ({{ pending }})</button>
+      <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
     </header>
+    <p v-if="notice" class="ms-notice mh-sub">{{ notice }}</p>
+    <section v-if="lastRun" class="mh-run">
+      <b>Patch aplicado</b> <small>{{ lastRun.file }} · arquivos: {{ lastRun.changed.join(', ') || 'nenhum' }}</small>
+      <ul><li v-for="(l, i) in lastRun.lines" :key="i" :class="{ warn: l.startsWith('!') }">{{ l }}</li></ul>
+    </section>
     <p class="mh-sub">Salvar guarda as mudanças nesta sessão (o jogo já usa a versão salva). O Patch baixa um .md com tudo o que mudou, para atualizar a base.</p>
     <nav class="mh-grid">
       <button v-for="it in ITEMS" :key="it.to" class="mh-item" @click="router.push(it.to)">

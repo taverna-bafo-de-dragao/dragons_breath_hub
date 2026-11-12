@@ -17,7 +17,7 @@ import GameIcon from '../GameIcon.vue'
 import { OPTIONS } from './schema'
 import { ARCHETYPES, fitSprite, rosterInfo } from './roster'
 import {
-  PARAMS, PARAM_GROUPS, addCollection, changedCount, collectionLabel, currentOpponent, diff, downloadPatch, isOpponentChanged, master,
+  PARAMS, PARAM_GROUPS, addCollection, changedCount, collectionLabel, currentOpponent, diff, applyPatchNow, isOpponentChanged, master,
   opponentDraft, opponentIds, originalOpponent, revertOpponent, saveOpponent, setArchetype, validateOpponent,
 } from './store'
 import '../play/play.css'
@@ -135,10 +135,9 @@ const changes = computed(() => {
 })
 
 const pending = computed(() => { void Object.keys(master.saved).length; void Object.keys(master.newCollections).length; void Object.keys(master.opponents).length; return changedCount() })
-function patch(): void {
-  if (!pending.value) { message.value = 'Nada salvo para o patch.'; return }
-  downloadPatch()
-  message.value = 'Patch gerado.'
+async function patch(): Promise<void> {
+  message.value = 'Aplicando o patch…'
+  message.value = (await applyPatchNow()).message
 }
 const PATH_LABELS: Record<string, string> = { display_name: 'Nome', collections: 'Coleções', 'personality.id': 'Arquétipo', ...Object.fromEntries(PARAMS.map(s => ['personality.' + s.key, s.label])) }
 const showPath = (path: string) => PATH_LABELS[path] ?? path
@@ -153,7 +152,7 @@ const showVal = (v: unknown) => (v === undefined ? '—' : Array.isArray(v) ? v.
         <header class="mst-head">
           <button class="cb-btn ghost" title="Mestre" @click="router.push('/jogos/card-brawl/mestre')"><ArrowLeft :size="15" /></button>
           <h1>Oponentes</h1>
-          <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Patch ({{ pending }})</button>
+          <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
         </header>
         <label class="cbx-search"><Search :size="15" /><input v-model="q" type="search" placeholder="Buscar oponente…" /></label>
         <div class="mst-filters">

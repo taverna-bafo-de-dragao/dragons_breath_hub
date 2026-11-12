@@ -12,7 +12,7 @@ import { CARDS } from '../play/setup'
 import { GAME_ICON_NAMES, gameIcon } from '../icons'
 import GameIcon from '../GameIcon.vue'
 import {
-  addCollection, changedCount, collectionDraft, collectionIds, collectionLabel, currentCollection, diff, downloadPatch, isCollectionChanged,
+  addCollection, changedCount, collectionDraft, collectionIds, collectionLabel, currentCollection, diff, applyPatchNow, isCollectionChanged,
   isNewCollection, master, newPack, originalCollection, removeNewCollection, revertCollection, saveCollection, validateCollection,
   type CollectionData,
 } from './store'
@@ -168,10 +168,9 @@ const changes = computed(() => {
 })
 
 const pending = computed(() => changedCount())
-function patch(): void {
-  if (!pending.value) { message.value = 'Nada salvo para o patch.'; return }
-  downloadPatch()
-  message.value = 'Patch gerado.'
+async function patch(): Promise<void> {
+  message.value = 'Aplicando o patch…'
+  message.value = (await applyPatchNow()).message
 }
 const PATH_LABELS: Record<string, string> = {
   label: 'Nome', icon: 'Ícone', description: 'Descrição', pack: 'Pacote', 'pack.id': 'Id do pacote', 'pack.display_name': 'Nome do pacote',
@@ -188,7 +187,7 @@ const showVal = (v: unknown) => (v === undefined || v === null ? '—' : typeof 
         <header class="mst-head">
           <button class="cb-btn ghost" title="Mestre" @click="router.push('/jogos/card-brawl/mestre')"><ArrowLeft :size="15" /></button>
           <h1>Coleções</h1>
-          <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Patch ({{ pending }})</button>
+          <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
         </header>
         <label class="cbx-search"><Search :size="15" /><input v-model="q" type="search" placeholder="Buscar coleção…" /></label>
         <div class="mst-filters">

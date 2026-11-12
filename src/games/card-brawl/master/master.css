@@ -255,3 +255,10 @@ figcaption { font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--i
 .mi-tools .cb-btn { height: 30px; padding: 0 8px; font-size: 12px; }
 .mi-grid { max-height: none; }
 .mi-empty { align-self: center; justify-self: center; }
+
+/* início do Mestre: relatório do último patch aplicado */
+.mh-run { max-width: 960px; margin: 0 0 16px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--cb); border-radius: 4px; font: 500 13px var(--font-ui); color: var(--ink-2); }
+.mh-run b { color: var(--cb); font: 700 14px var(--font-ui); }
+.mh-run small { color: var(--ink-3); }
+.mh-run ul { margin: 6px 0 0; padding-left: 18px; }
+.mh-run li.warn { color: #f2c230; }

@@ -9,7 +9,7 @@ import { loadWiki } from '../data.js'
 import GameIcon from '../GameIcon.vue'
 import { GAME_ICON_NAMES, baseGameIcon, gameIcon, type GameIconDef, type IconChoice } from '../icons'
 import { TERM_GROUPS } from './iconTerms'
-import { changedCount, downloadPatch, isIconChanged, master, revertTermIcon, saveTermIcon, termIconChoice } from './store'
+import { changedCount, applyPatchNow, isIconChanged, master, revertTermIcon, saveTermIcon, termIconChoice } from './store'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
@@ -83,10 +83,9 @@ function revert(): void {
   message.value = `${term.value}: ícone original.`
 }
 const pending = computed(() => changedCount())
-function patch(): void {
-  if (!pending.value) { message.value = 'Nada salvo para o patch.'; return }
-  downloadPatch()
-  message.value = 'Patch gerado.'
+async function patch(): Promise<void> {
+  message.value = 'Aplicando o patch…'
+  message.value = (await applyPatchNow()).message
 }
 </script>
 
@@ -98,7 +97,7 @@ function patch(): void {
         <header class="mst-head">
           <button class="cb-btn ghost" title="Mestre" @click="router.push('/jogos/card-brawl/mestre')"><ArrowLeft :size="15" /></button>
           <h1>Ícones</h1>
-          <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Patch ({{ pending }})</button>
+          <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
         </header>
         <p v-if="message" class="ms-notice">{{ message }}</p>
         <ul class="mst-items">

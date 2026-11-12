@@ -11,7 +11,7 @@ import GameIcon from '../GameIcon.vue'
 import AnimPreview from './AnimPreview.vue'
 import { OPTIONS } from './schema'
 import { loadSheets, sheetFor, sheets } from './media'
-import { changedCount, clone, downloadPatch, isAnimationsChanged, master, revertAnimations, saveAnimations } from './store'
+import { changedCount, clone, applyPatchNow, isAnimationsChanged, master, revertAnimations, saveAnimations } from './store'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
@@ -55,10 +55,9 @@ const sheetLabel = (s: { name: string; frames: number }) => `${s.name} · ${s.fr
 const changedFromBase = (kind: DefaultKind) => JSON.stringify(draft.value[kind]) !== JSON.stringify(BASE_DEFAULTS[String(element.value)]?.[kind])
 
 const pending = computed(() => changedCount())
-function patch(): void {
-  if (!pending.value) { message.value = 'Nada salvo para o patch.'; return }
-  downloadPatch()
-  message.value = 'Patch gerado.'
+async function patch(): Promise<void> {
+  message.value = 'Aplicando o patch…'
+  message.value = (await applyPatchNow()).message
 }
 </script>
 
@@ -70,7 +69,7 @@ function patch(): void {
         <header class="mst-head">
           <button class="cb-btn ghost" title="Mestre" @click="router.push('/jogos/card-brawl/mestre')"><ArrowLeft :size="15" /></button>
           <h1>Animações</h1>
-          <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Patch ({{ pending }})</button>
+          <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
         </header>
         <p class="ms-note">As animações que cada elemento usa quando a carta não tem a sua.</p>
         <ul class="mst-items">

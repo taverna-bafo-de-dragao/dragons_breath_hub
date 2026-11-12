@@ -6,7 +6,7 @@ import { computed, onMounted, ref } from 'vue'
 import { Save, FileDown, ArrowLeft, RotateCcw, Search, Swords, Brain, Coins, Film, Timer, Layers, Gauge, AlertTriangle } from 'lucide-vue-next'
 import { CONFIG, CONFIG_DEFAULTS, CONFIG_GROUPS, type ConfigKey, type EngineConfig } from '../engine/config'
 import { useRouter } from 'vue-router'
-import { changedCount, clone, downloadPatch, isConfigChanged, master, resetConfig, saveConfig, validateConfig } from './store'
+import { changedCount, clone, applyPatchNow, isConfigChanged, master, resetConfig, saveConfig, validateConfig } from './store'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
@@ -46,10 +46,9 @@ function resetAll(): void {
 }
 const changed = computed(() => Object.keys(master.config).length)
 const pending = computed(() => changedCount())
-function patch(): void {
-  if (!pending.value) { message.value = 'Nada salvo para o patch.'; return }
-  downloadPatch()
-  message.value = 'Patch gerado.'
+async function patch(): Promise<void> {
+  message.value = 'Aplicando o patch…'
+  message.value = (await applyPatchNow()).message
 }
 </script>
 
@@ -66,7 +65,7 @@ function patch(): void {
       <button class="cb-btn" :disabled="!changed" @click="resetAll"><RotateCcw :size="15" /> Tudo no padrão</button>
       <button class="cb-btn" :disabled="!dirtyKeys.length" @click="discard">Descartar</button>
       <button class="cb-btn primary" :disabled="!dirtyKeys.length || !!errors.length" @click="save"><Save :size="15" /> Salvar</button>
-      <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Patch ({{ pending }})</button>
+      <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
     </header>
     <ul v-if="errors.length" class="mst-issues mcfg-errors"><li v-for="e in errors" :key="e" class="erro"><AlertTriangle :size="14" /> {{ e }}</li></ul>
 

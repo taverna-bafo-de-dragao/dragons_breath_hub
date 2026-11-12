@@ -25,7 +25,7 @@ import { EFFECT_ALLOWANCE, OPTIONS, derivedCollections, fieldsFor, newDefinition
 import {
   DEFAULT_SHEETS, THEME_OPTIONS, VOICE_OPTIONS, audioFor, loadSheets, lookFor, sheetFor, sheets, splashFor, splashOptions, spriteFor, spriteOptions,
 } from './media'
-import { addCollection, allIds, changedCount, clone, collectionLabel, currentOf, diff, downloadPatch, draftOf, isChanged, master, originalOf, revertCard, saveCard } from './store'
+import { addCollection, allIds, changedCount, clone, collectionLabel, currentOf, diff, applyPatchNow, draftOf, isChanged, master, originalOf, revertCard, saveCard } from './store'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
@@ -230,10 +230,9 @@ function revert(): void {
   message.value = 'Carta restaurada.'
 }
 const pending = computed(() => { void Object.keys(master.saved).length; void Object.keys(master.newCollections).length; void Object.keys(master.opponents).length; return changedCount() })
-function patch(): void {
-  if (!pending.value) { message.value = 'Nada salvo para o patch.'; return }
-  downloadPatch()
-  message.value = 'Patch gerado.'
+async function patch(): Promise<void> {
+  message.value = 'Aplicando o patch…'
+  message.value = (await applyPatchNow()).message
 }
 
 // CardCost em uma faixa
@@ -253,7 +252,7 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
         <header class="mst-head">
           <button class="cb-btn ghost" title="Mestre" @click="router.push('/jogos/card-brawl/mestre')"><ArrowLeft :size="15" /></button>
           <h1>Cartas</h1>
-          <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Patch ({{ pending }})</button>
+          <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
         </header>
         <label class="cbx-search"><Search :size="15" /><input v-model="q" type="search" placeholder="Buscar carta…" /></label>
         <div class="mst-filters">

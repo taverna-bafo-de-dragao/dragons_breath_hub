@@ -454,6 +454,38 @@ const opponentView = (p: OpponentProfile): Record<string, unknown> => ({
   ...Object.fromEntries(PARAMS.map(s => [s.key, p.personality[s.key]])),
 })
 
+/** O resultado do botão "Aplicar patch". */
+export interface PatchRun { applied: boolean; message: string }
+export const PATCH_RESULT_KEY = 'card-brawl/patch-result'
+
+/**
+ * "Aplicar patch": no servidor local (npm run dev), manda o patch para ser gravado em
+ * patches/card-brawl/aplicados/ e aplicado aos dados (o mesmo que npm run patch); a página volta
+ * ao início do Mestre já com a base nova e mostra o relatório. Sem o servidor (o site publicado),
+ * baixa o .md para aplicar depois com npm run patch.
+ */
+export async function applyPatchNow(): Promise<PatchRun> {
+  if (!changedCount()) return { applied: false, message: 'Nada salvo para o patch.' }
+  const markdown = patchMarkdown()
+  const name = `patch-card-brawl-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.md`
+  if (import.meta.env.DEV) {
+    try {
+      const res = await fetch('/__card-brawl/patch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, markdown }) })
+      const data = await res.json()
+      if (!res.ok || !data.ok) return { applied: false, message: `O patch não foi aplicado: ${data.error ?? res.statusText}` }
+      const lines: string[] = (data.results ?? []).flatMap((r: { report: string[]; warnings: string[] }) => [...r.report.map(l => `✓ ${l}`), ...r.warnings.map(l => `! ${l}`)])
+      try { sessionStorage.setItem(PATCH_RESULT_KEY, JSON.stringify({ file: data.file, changed: data.changed, lines })) } catch { /* sem armazenamento */ }
+      // a base mudou: o Mestre recomeça dela (o Vite também recarrega ao ver os arquivos novos)
+      setTimeout(() => { location.hash = '#/jogos/card-brawl/mestre'; location.reload() }, 1200)
+      return { applied: true, message: `Patch aplicado (${data.file}). Recarregando com a base nova…` }
+    } catch {
+      // sem o servidor de desenvolvimento: baixa o arquivo
+    }
+  }
+  downloadPatch()
+  return { applied: false, message: 'Sem o servidor local: o patch foi baixado. Aplique com npm run patch.' }
+}
+
 /** Baixa o patch como .md. */
 export function downloadPatch(): void {
   const blob = new Blob([patchMarkdown()], { type: 'text/markdown;charset=utf-8' })
