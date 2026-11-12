@@ -3,7 +3,8 @@
 // em laço (uma passada, uma pausa curta, de novo). O botão recomeça com outra semente.
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { RotateCcw, Play, Pause } from 'lucide-vue-next'
-import { createPixelFx, type PixelFxRun } from '../play/pixelfx'
+import { createPixelFx, spriteFrame, type ActorSprite, type PixelFxRun } from '../play/pixelfx'
+import { img, loadWiki, wiki } from '../data.js'
 import { CONFIG } from '../engine/config'
 
 const props = withDefaults(defineProps<{ id: string; color?: number | null; size?: number; tint?: string | null }>(), { color: null, size: 160, tint: null })
@@ -15,6 +16,10 @@ let raf = 0
 let last = 0
 let pauseUntil = 0
 let token = 0
+// efeitos sobre um personagem tocam sobre uma criatura de exemplo (no jogo, a do token)
+const EXAMPLE = 'halfling_bard'
+let actor: ActorSprite | null = null
+let actorImage: HTMLCanvasElement | null = null
 
 function draw(): void {
   const c = canvas.value
@@ -24,11 +29,27 @@ function draw(): void {
   ctx.clearRect(0, 0, c.width, c.height)
   const k = Math.min(c.width / run.width, c.height / run.height)
   const w = run.width * k, h = run.height * k
-  ctx.drawImage(run.canvas, (c.width - w) / 2, (c.height - h) / 2, w, h)
+  const x = (c.width - w) / 2, y = (c.height - h) / 2
+  if (run.actorSize && actorImage) {
+    const side = run.actorSize * k
+    ctx.drawImage(actorImage, x + run.anchor.x * w - side / 2, y + run.anchor.y * h - side, side, side)
+  }
+  ctx.drawImage(run.canvas, x, y, w, h)
 }
 async function start(): Promise<void> {
   const mine = ++token
-  const r = await createPixelFx(props.id, props.color ?? null, { tint: props.tint })
+  if (!actor) {
+    await loadWiki()
+    const sp = (wiki.byId as Record<string, any>)[EXAMPLE]?.sprite as ActorSprite | undefined
+    actor = sp ? { ...sp, src: img(sp.src) } : null
+    const frame = actor ? await spriteFrame(actor, 64) : null
+    if (frame) {
+      actorImage = document.createElement('canvas')
+      actorImage.width = actorImage.height = 64
+      actorImage.getContext('2d')!.putImageData(frame, 0, 0)
+    }
+  }
+  const r = await createPixelFx(props.id, props.color ?? null, { tint: props.tint, actor })
   if (mine !== token) return
   run = r
   last = performance.now()

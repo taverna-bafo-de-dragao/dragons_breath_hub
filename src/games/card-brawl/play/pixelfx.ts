@@ -65,7 +65,7 @@ export function rampFromHex(hex: string): string[] {
   return steps.map(c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''))
 }
 
-type FxModule = { meta?: { size?: [number, number]; origin?: [number, number]; duration?: number; loop?: boolean } }
+type FxModule = { meta?: { size?: [number, number]; origin?: [number, number]; duration?: number; loop?: boolean; actor?: number } }
 type Core = typeof import('pixelfx')
 
 let corePromise: Promise<Core> | null = null
@@ -83,6 +83,76 @@ export function loadPixelFx(id: string): Promise<FxModule | null> {
   return p
 }
 
+// --- o personagem do efeito --------------------------------------------------------------------
+// Muitos efeitos (condições, cura, congelar, clarão do golpe…) são desenhados sobre um personagem:
+// pintam a silhueta dele, espalham fagulhas pelo corpo. O pixelfx usa um boneco próprio; aqui ele
+// vira a criatura do token (o sprite dela, do tamanho do boneco), ou um corpo invisível quando não
+// há criatura. Assim nunca aparece o boneco do pixelfx.
+
+/** O sprite de uma carta (como a Wiki exporta): folha com quadros lado a lado. */
+export interface ActorSprite { src: string; frames: number; w: number; h: number }
+
+type Actor = Record<string, unknown> & { mask: { w: number; h: number; data: Uint8Array }; pixels: Uint32Array; w: number; h: number }
+
+const images = new Map<string, Promise<HTMLImageElement | null>>()
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  let p = images.get(src)
+  if (!p) {
+    p = new Promise(resolve => {
+      const img = new Image()
+      img.onload = () => resolve(img)
+      img.onerror = () => resolve(null)
+      img.src = src
+    })
+    images.set(src, p)
+  }
+  return p
+}
+
+/** O 1º quadro do sprite, centrado num quadrado de lado n, ocupando `fill` dele (como o token). */
+export async function spriteFrame(sprite: ActorSprite, n: number, fill = 1): Promise<ImageData | null> {
+  const img = await loadImage(sprite.src)
+  if (!img) return null
+  const fw = sprite.frames > 1 ? sprite.w : img.width
+  const fh = sprite.frames > 1 ? sprite.h : img.height
+  const c = document.createElement('canvas')
+  c.width = c.height = n
+  const ctx = c.getContext('2d')!
+  ctx.imageSmoothingEnabled = false
+  const k = (n * fill) / Math.max(fw, fh)
+  const dw = Math.round(fw * k), dh = Math.round(fh * k)
+  ctx.drawImage(img, 0, 0, fw, fh, Math.floor((n - dw) / 2), Math.floor((n - dh) / 2), dw, dh)
+  return ctx.getImageData(0, 0, n, n)
+}
+
+/** O personagem: a criatura (sprite) no tamanho do boneco do pixelfx, ou um corpo invisível. */
+async function actorFor(core: Core, size: 1 | 2, sprite: ActorSprite | null | undefined, fill: number): Promise<Actor> {
+  const stock = core.stockActor(size) as unknown as Actor & { x: number; y: number; eyes?: number[][] }
+  const n = stock.h
+  const mask = new Uint8Array(n * n), pixels = new Uint32Array(n * n)
+  const frame = sprite ? await spriteFrame(sprite, n, fill) : null
+  if (frame) {
+    const d = frame.data
+    for (let i = 0; i < n * n; i++) {
+      if (d[i * 4 + 3] < 128) continue
+      mask[i] = 1
+      pixels[i] = ((255 << 24) | (d[i * 4 + 2] << 16) | (d[i * 4 + 1] << 8) | d[i * 4]) >>> 0
+    }
+  }
+  // sem criatura: o corpo fica vazio (o efeito some onde pintaria o boneco)
+  const shift = Math.floor((n - stock.w) / 2)
+  return {
+    ...stock,
+    mask: { w: n, h: n, data: mask },
+    pixels,
+    x: -Math.floor(n / 2),
+    y: -n,
+    w: n,
+    h: n,
+    ...(stock.eyes ? { eyes: stock.eyes.map(([x, y]) => [x + shift, y]) } : {}),
+  }
+}
+
 /** Um efeito tocando num canvas do tamanho dele: avance com step(dt) e desenhe o canvas onde quiser. */
 export interface PixelFxRun {
   canvas: HTMLCanvasElement
@@ -92,6 +162,12 @@ export interface PixelFxRun {
   height: number
   /** Duração de uma passada, em segundos (laços tocam uma vez e somem). */
   duration: number
+  /**
+   * Efeito sobre um personagem: o lado (em pixels do efeito) do quadrado que é a criatura, com os
+   * pés no `anchor`. Para casar com o token, escale o canvas para esse quadrado cobrir o token.
+   * null: o efeito não tem personagem (centralize como quiser).
+   */
+  actorSize: number | null
   /** Avança e redesenha; devolve true quando terminou. */
   step(dt: number): boolean
 }
@@ -100,10 +176,15 @@ export interface PixelFxRun {
  * Prepara um efeito: canvas, quadro e paleta. `color` é a linha de cor (null = a paleta do efeito);
  * `flip` vira efeitos direcionais (que olham para a direita) para a esquerda.
  */
-export async function createPixelFx(id: string, color: number | null, opts: { flip?: boolean; seed?: number; tint?: string | null } = {}): Promise<PixelFxRun | null> {
+export async function createPixelFx(
+  id: string,
+  color: number | null,
+  opts: { flip?: boolean; seed?: number; tint?: string | null; actor?: ActorSprite | null; actorFill?: number } = {},
+): Promise<PixelFxRun | null> {
   const [core, mod] = await Promise.all([loadCore(), loadPixelFx(id)])
   if (!mod) return null
   const meta = mod.meta ?? {}
+  const actor = meta.actor ? await actorFor(core, meta.actor === 2 ? 2 : 1, opts.actor, opts.actorFill ?? 1) : null
   const [w, h] = meta.size ?? [96, 96]
   const [ox, oy] = meta.origin ?? [w / 2, h / 2]
   const ramp = opts.tint && /^#[0-9a-f]{6}$/i.test(opts.tint) ? rampFromHex(opts.tint) : color != null ? PIXELFX_RAMPS[color] : undefined
@@ -113,6 +194,7 @@ export async function createPixelFx(id: string, color: number | null, opts: { fl
     flip: !!opts.flip,
     seed: opts.seed ?? Math.floor(Math.random() * 1e6),
     ...(ramp ? { palette: ramp } : {}),
+    ...(actor ? { actor } : {}),
   })
   const frame = core.createFrame(w, h)
   const canvas = document.createElement('canvas')
@@ -121,25 +203,34 @@ export async function createPixelFx(id: string, color: number | null, opts: { fl
   const ctx = canvas.getContext('2d')!
   const image = ctx.createImageData(w, h)
   const duration = meta.duration ?? 1
+  // alguns efeitos dependem de um corpo para se espalhar; sem ele (casa vazia) podem falhar: o
+  // efeito então só termina, sem quebrar a fila de animações
+  let broken = false
   const render = () => {
-    core.clearFrame(frame)
-    fx.draw(frame, 'both')
-    core.composite(frame, image.data)
-    ctx.putImageData(image, 0, 0)
+    if (broken) return
+    try {
+      core.clearFrame(frame)
+      fx.draw(frame, 'both')
+      core.composite(frame, image.data)
+      ctx.putImageData(image, 0, 0)
+    } catch { broken = true; ctx.clearRect(0, 0, w, h) }
   }
   render()
+  if (broken) return null
   return {
     canvas,
     anchor: { x: (opts.flip ? w - ox : ox) / w, y: oy / h },
     width: w,
     height: h,
     duration,
+    actorSize: actor ? actor.h : null,
     step(dt: number): boolean {
-      fx.update(Math.min(dt, 0.1))
+      if (broken) return true
+      try { fx.update(Math.min(dt, 0.1)) } catch { broken = true; ctx.clearRect(0, 0, w, h); return true }
       // laços (sopro, nuvem): uma passada e depois somem devagar
       if (meta.loop && fx.t >= duration) fx.stop()
       render()
-      return fx.done()
+      return broken || fx.done()
     },
   }
 }

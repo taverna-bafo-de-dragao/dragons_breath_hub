@@ -11,5 +11,7 @@ declare module 'pixelfx' {
   export function createFrame(w: number, h: number, ox?: number, oy?: number): PixelFrame
   export function clearFrame(f: PixelFrame): PixelFrame
   export function createFx(mod: unknown, o?: Record<string, unknown>): PixelFxInstance
+  /** O boneco padrão do pixelfx (1: 12x19 px, 2: 24x38 px), com os pés em (0, 0). */
+  export function stockActor(k?: number): { mask: { w: number; h: number; data: Uint8Array }; pixels: Uint32Array; x: number; y: number; w: number; h: number; k: number; head: number[]; chest: number[]; eyes?: number[][] }
   export function composite(f: PixelFrame, out: Uint8ClampedArray, bg?: number | Uint32Array | null, lightK?: number): Uint8ClampedArray
 }

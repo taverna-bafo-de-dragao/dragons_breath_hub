@@ -921,16 +921,26 @@ export class BoardScene {
    * vira a textura de um Sprite. `color` é a linha de cor (null = a paleta do próprio efeito).
    */
   private async playPixelFx(id: string, color: number | null, at: { x: number; y: number; extent: number }, midAt = -1, onMid?: () => void, flip = false, tint: string | null = null): Promise<void> {
-    const run = await createPixelFx(id, color, { flip, tint }).catch(() => null)
+    // a criatura nesta casa vira o personagem do efeito (ocupando o token como o sprite dela)
+    const size = WORLD * at.extent
+    const look = this.creatureLookAt(at)
+    const run = await createPixelFx(id, color, { flip, tint, actor: look?.sprite ?? null, actorFill: look?.fill ?? 1 }).catch(() => null)
     if (!run || this.app.renderer == null) { onMid?.(); return }
     const texture = Texture.from(run.canvas)
     texture.source.scaleMode = 'nearest'
     const sprite = new Sprite(texture)
-    sprite.anchor.set(0.5)
-    const size = WORLD * at.extent
-    sprite.scale.set((size * CONFIG.anim_sheet_scale * CONFIG.anim_pixelfx_size) / Math.max(run.width, run.height))
-    sprite.x = at.x + size / 2
-    sprite.y = at.y + size / 2
+    if (run.actorSize) {
+      // efeito sobre o personagem: o quadrado dele cobre o token, pés na base da casa
+      sprite.anchor.set(run.anchor.x, run.anchor.y)
+      sprite.scale.set(size / run.actorSize)
+      sprite.x = at.x + size / 2
+      sprite.y = at.y + size
+    } else {
+      sprite.anchor.set(0.5)
+      sprite.scale.set((size * CONFIG.anim_sheet_scale * CONFIG.anim_pixelfx_size) / Math.max(run.width, run.height))
+      sprite.x = at.x + size / 2
+      sprite.y = at.y + size / 2
+    }
     this.fx.addChild(sprite)
     return new Promise(resolve => {
       let elapsed = 0, midDone = false, done = false
@@ -959,6 +969,20 @@ export class BoardScene {
       if (onMid) setTimeout(fireMid, ms * Math.max(0, midAt) + 150)
       setTimeout(finish, ms + 800)
     })
+  }
+
+  /** O sprite da criatura que ocupa exatamente esta área (e quanto do token ele ocupa). */
+  private creatureLookAt(at: { x: number; y: number; extent: number }): { sprite: SpriteInfo; fill: number } | null {
+    for (const [id, t] of this.tokenMap) {
+      if (t.target.x !== at.x || t.target.y !== at.y || t.extent !== at.extent) continue
+      const c = this.ctl.state.getCreature(id)
+      const sprite = c ? this.spriteFor(c.card.id) : null
+      if (!sprite) return null
+      // o token desenha o sprite em escala inteira, centrado: o mesmo aqui
+      const s = WORLD * t.extent, native = Math.max(sprite.w, sprite.h)
+      return { sprite, fill: Math.min(1, (native * Math.max(1, Math.floor(s / native))) / s) }
+    }
+    return null
   }
 
   /** Toca uma folha de efeito centrada numa área do tabuleiro (em unidades de mundo). */

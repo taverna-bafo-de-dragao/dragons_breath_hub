@@ -3,6 +3,7 @@
 // no invocador acontecem aqui: a folha de efeito toca por cima (uma vez) e a marca com ícone e
 // valor aparece enquanto o avatar escurece.
 import { createPixelFx } from './pixelfx'
+import { img } from '../data.js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { CONFIG } from '../engine/config'
 import SpriteAnim from '../SpriteAnim.vue'
@@ -58,7 +59,9 @@ function play(src: string, row: number, fps: number, tint: string | null = null)
 /** Toca um efeito pixelfx uma vez no canvas por cima do avatar. */
 async function playPixel(id: string, color: number | null, tint: string | null): Promise<void> {
   stop()
-  const run = await createPixelFx(id, color, { tint })
+  // o avatar é o personagem do efeito (cura, clarão…), não o boneco do pixelfx
+  const sp = sprite.value
+  const run = await createPixelFx(id, color, { tint, actor: sp ? { ...sp, src: img(sp.src) } : null, actorFill: 0.85 })
   const c = canvas.value
   if (!run || !c) return
   const ctx = c.getContext('2d')!
@@ -69,9 +72,15 @@ async function playPixel(id: string, color: number | null, tint: string | null):
   const draw = () => {
     const ended = run.step((step / 1000) * speed)
     ctx.clearRect(0, 0, c.width, c.height)
-    const k = Math.min(c.width / run.width, c.height / run.height)
-    const w = run.width * k, h = run.height * k
-    ctx.drawImage(run.canvas, (c.width - w) / 2, (c.height - h) / 2, w, h)
+    if (run.actorSize) {
+      // o canvas tem o dobro do avatar: o avatar ocupa o meio; os pés dele na base desse meio
+      const k = props.size / run.actorSize
+      ctx.drawImage(run.canvas, c.width / 2 - run.anchor.x * run.width * k, c.height * 0.75 - run.anchor.y * run.height * k, run.width * k, run.height * k)
+    } else {
+      const k = Math.min(c.width / run.width, c.height / run.height)
+      const w = run.width * k, h = run.height * k
+      ctx.drawImage(run.canvas, (c.width - w) / 2, (c.height - h) / 2, w, h)
+    }
     if (ended) stop()
   }
   draw()
