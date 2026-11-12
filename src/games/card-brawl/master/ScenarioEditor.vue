@@ -114,12 +114,7 @@ const REGION_SHAPES = OPTIONS.shape.filter(o => o.value !== TargetShape.SINGLE &
             <option v-for="o in OPTIONS.effectColor" :key="o.value" :value="o.value">{{ o.label }}</option>
           </select>
         </label>
-        <div class="mf sc-color">
-          <TintField :value="card.weather_tint" @update="setWeatherTint" />
-          <span class="sc-swatches">
-            <button v-for="e in ELEMENT_COLORS" :key="e.label" type="button" :class="{ on: (card.weather_tint || '').toLowerCase() === e.hex }" :title="`Cor de ${e.label}`" @click="setWeatherTint(e.hex)"><GameIcon :name="e.label" :size="14" :style="{ color: e.hex }" /></button>
-          </span>
-        </div>
+        <TintField :value="card.weather_tint" @update="setWeatherTint" />
       </template>
       <PixelFxPreview v-if="weatherPreview" :id="weatherPreview.id" :color="weatherPreview.color" :tint="weatherPreview.tint" :size="140" />
     </div>
