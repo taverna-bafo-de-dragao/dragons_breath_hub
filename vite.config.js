@@ -3,6 +3,56 @@ import vue from '@vitejs/plugin-vue'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { applyPatches } from './scripts/card-brawl-patch-core.mjs'
+import JavaScriptObfuscator from 'javascript-obfuscator'
+
+/**
+ * Build publicado: os arquivos .ts do Card Brawl (motor, IA, partida) saem ofuscados — nomes trocados,
+ * textos numa tabela, sem comentários — antes de o build juntar e minificar tudo. Vue, Pixi e as
+ * outras bibliotecas ficam como estão (já são públicas, e ofuscá-las as quebra).
+ *
+ * Por que arquivo a arquivo, e não o chunk final: o minificador reaproveita nomes de uma letra entre
+ * escopos, e o ofuscador confunde a referência de uma classe a si mesma (Board.index virava outra
+ * coisa e a partida quebrava). No código antes de minificar isso não acontece.
+ * Os textos ficam sem codificação base64: os mesmos arquivos vão para o Worker da IA, que não tem
+ * `window`. Caminhos de import ficam de fora da tabela, para o build continuar achando os arquivos.
+ */
+const OBFUSCATION = {
+  compact: true,
+  identifierNamesGenerator: 'hexadecimal',
+  renameGlobals: false,
+  stringArray: true,
+  stringArrayEncoding: [],
+  stringArrayThreshold: 0.75,
+  stringArrayRotate: false,
+  stringArrayShuffle: false,
+  splitStrings: false,
+  controlFlowFlattening: false,
+  deadCodeInjection: false,
+  selfDefending: false,
+  debugProtection: false,
+  numbersToExpressions: false,
+  transformObjectKeys: false,
+  unicodeEscapeSequence: false,
+  simplify: false,
+  sourceMap: false,
+  target: 'browser-no-eval',
+  // caminhos de import (relativos ou de pacote) e a URL do Worker continuam texto puro
+  reservedStrings: ['^\\.{1,2}/', '\\.(ts|js|vue|json|webp|png|mp3)$', '^@?[a-z][\\w.-]*/'],
+}
+const GAME_SOURCE = /\/src\/games\/card-brawl\/(?!.*__tests__).*\.ts$/
+function obfuscateGame() {
+  return {
+    name: 'card-brawl-obfuscate',
+    apply: 'build',
+    enforce: 'post',
+    transform(code, id) {
+      if (process.env.CB_NO_OBFUSCATE) return null
+      const file = id.replace(/\\/g, '/').split('?')[0]
+      if (id.includes('?') || !GAME_SOURCE.test(file)) return null
+      return { code: JavaScriptObfuscator.obfuscate(code, OBFUSCATION).getObfuscatedCode(), map: null }
+    },
+  }
+}
 
 /**
  * Botão "Aplicar patch" do Mestre (Card Brawl Tactics): só no servidor de desenvolvimento.
@@ -45,10 +95,28 @@ function cardBrawlPatch() {
 }
 
 export default defineConfig({
-  plugins: [vue(), cardBrawlPatch()],
+  plugins: [vue(), cardBrawlPatch(), obfuscateGame()],
   base: './',
   build: {
-    chunkSizeWarningLimit: 1500
+    chunkSizeWarningLimit: 1500,
+    // sem mapas de código no site publicado (eles devolveriam o fonte original)
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        // bibliotecas em chunks próprios: assim os chunks do jogo só têm código do jogo (e são ofuscados)
+        manualChunks(id) {
+          const p = id.replace(/\\/g, '/')
+          if (!p.includes('/node_modules/')) return undefined
+          if (/\/node_modules\/(pixi\.js|@pixi|earcut|eventemitter3|parse-svg-path|ismobilejs|tiny-lru|gifuct-js)\//.test(p)) return 'pixi'
+          if (p.includes('/node_modules/@mdi/')) return 'mdi'
+          return 'vendor'
+        },
+      },
+    },
+  },
+  worker: {
+    format: 'es',
+    plugins: () => [obfuscateGame()],
   },
   // Testes do motor do Card Brawl (TypeScript puro, sem DOM)
   test: {

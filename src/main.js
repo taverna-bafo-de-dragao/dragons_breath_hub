@@ -8,15 +8,20 @@ import SheetHost from './components/SheetHost.vue'
 import BuilderHost from './components/BuilderHost.vue'
 import WikiHost from './games/WikiHost.vue'
 const GameHost = () => import('./games/card-brawl/play/GameHost.vue')
-// Página do Mestre: editor de cartas. Sem link no jogo nem na Wiki; só pelo endereço.
-const MasterEditor = () => import('./games/card-brawl/master/MasterEditor.vue')
-const MasterHome = () => import('./games/card-brawl/master/MasterHome.vue')
-const OpponentsEditor = () => import('./games/card-brawl/master/OpponentsEditor.vue')
-const CollectionsEditor = () => import('./games/card-brawl/master/CollectionsEditor.vue')
-const ConfigEditor = () => import('./games/card-brawl/master/ConfigEditor.vue')
-const AnimationsEditor = () => import('./games/card-brawl/master/AnimationsEditor.vue')
-const TextsEditor = () => import('./games/card-brawl/master/TextsEditor.vue')
-const IconsEditor = () => import('./games/card-brawl/master/IconsEditor.vue')
+// Mestre (editor do jogo): só no servidor local (npm run dev). No build publicado esta lista é vazia,
+// e o Vite deixa de fora todo o código do Mestre (editor, regras de carta, patch).
+const masterRoutes = import.meta.env.DEV
+  ? [
+      { path: '/jogos/card-brawl/mestre', name: 'mestre', component: () => import('./games/card-brawl/master/MasterHome.vue') },
+      { path: '/jogos/card-brawl/mestre/cartas', name: 'mestre-cartas', component: () => import('./games/card-brawl/master/MasterEditor.vue') },
+      { path: '/jogos/card-brawl/mestre/oponentes/:id?', name: 'mestre-oponentes', component: () => import('./games/card-brawl/master/OpponentsEditor.vue') },
+      { path: '/jogos/card-brawl/mestre/colecoes/:id?', name: 'mestre-colecoes', component: () => import('./games/card-brawl/master/CollectionsEditor.vue') },
+      { path: '/jogos/card-brawl/mestre/animacoes', name: 'mestre-animacoes', component: () => import('./games/card-brawl/master/AnimationsEditor.vue') },
+      { path: '/jogos/card-brawl/mestre/descricao', name: 'mestre-descricao', component: () => import('./games/card-brawl/master/TextsEditor.vue') },
+      { path: '/jogos/card-brawl/mestre/icones', name: 'mestre-icones', component: () => import('./games/card-brawl/master/IconsEditor.vue') },
+      { path: '/jogos/card-brawl/mestre/configuracoes', name: 'mestre-configuracoes', component: () => import('./games/card-brawl/master/ConfigEditor.vue') },
+    ]
+  : []
 import './styles/main.css'
 import './styles/sheet.css'
 import './styles/wizard.css'
@@ -31,14 +36,7 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'hub', component: HubView },
     { path: '/jogos/card-brawl/jogar/:screen?', name: 'jogar', component: GameHost },
-    { path: '/jogos/card-brawl/mestre', name: 'mestre', component: MasterHome },
-    { path: '/jogos/card-brawl/mestre/cartas', name: 'mestre-cartas', component: MasterEditor },
-    { path: '/jogos/card-brawl/mestre/oponentes/:id?', name: 'mestre-oponentes', component: OpponentsEditor },
-    { path: '/jogos/card-brawl/mestre/colecoes/:id?', name: 'mestre-colecoes', component: CollectionsEditor },
-    { path: '/jogos/card-brawl/mestre/animacoes', name: 'mestre-animacoes', component: AnimationsEditor },
-    { path: '/jogos/card-brawl/mestre/descricao', name: 'mestre-descricao', component: TextsEditor },
-    { path: '/jogos/card-brawl/mestre/icones', name: 'mestre-icones', component: IconsEditor },
-    { path: '/jogos/card-brawl/mestre/configuracoes', name: 'mestre-configuracoes', component: ConfigEditor },
+    ...masterRoutes,
     { path: '/jogos/:g/wiki/:sec?/:id?', name: 'jogo', component: WikiHost },
     { path: '/jogos/:g', redirect: to => `/jogos/${to.params.g}/wiki` },
     { path: '/:u', name: 'home', component: UniverseHome },

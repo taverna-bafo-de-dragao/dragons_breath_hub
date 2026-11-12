@@ -126,3 +126,7 @@
   .cbw-filters { position: static; }
 }
 .cbw .gc-type-art { filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 45%, transparent)); }
+
+/* sem a barra do topo: o caminho de volta ao Hub fica no topo da lateral */
+.cbw-side-hub { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; padding: 4px 10px; border: 1px solid var(--line-2); border-radius: 3px; font: 700 12px var(--font-ui); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); text-decoration: none !important; }
+.cbw-side-hub:hover { color: var(--accent, #8be04e); border-color: currentColor; }

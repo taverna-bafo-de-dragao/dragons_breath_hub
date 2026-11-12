@@ -2,7 +2,7 @@
 // Página do Mestre (#/jogos/card-brawl/mestre): escolhe o que editar. Sem link no jogo nem na Wiki.
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Layers, Swords, FileDown, ChevronRight, Library, SlidersHorizontal, Film, BookText, Shapes } from 'lucide-vue-next'
+import { Layers, Swords, FileDown, ChevronRight, Library, SlidersHorizontal, Film, BookText, Shapes, LayoutGrid } from 'lucide-vue-next'
 import { PROFILES } from '../engine/ai/personality'
 import { PATCH_RESULT_KEY, allIds, applyPatchNow, changedCount, collectionIds, master } from './store'
 import { CONFIG_SPECS } from '../engine/config'
@@ -44,6 +44,7 @@ const ITEMS = computed(() => [
 <template>
   <div class="mh">
     <header class="mh-head">
+      <button class="cb-btn ghost" title="Voltar ao Hub" @click="router.push('/')"><LayoutGrid :size="15" /> Hub</button>
       <div>
         <span class="op-kicker">Card Brawl Tactics</span>
         <h1>Mestre</h1>

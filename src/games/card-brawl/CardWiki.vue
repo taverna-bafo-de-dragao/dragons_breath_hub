@@ -5,7 +5,7 @@
 //        #/jogos/card-brawl/wiki/carta/<id> página da carta
 import { computed, reactive, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Search, Gamepad2, BookOpen, Layers, X } from 'lucide-vue-next'
+import { Search, Gamepad2, BookOpen, Layers, X, LayoutGrid } from 'lucide-vue-next'
 import { wiki, loadWiki, img, CREATURE_GROUPS, OTHER_KINDS, slug, sectionCards, sectionInfo, haystack } from './data.js'
 import CardTile from './CardTile.vue'
 import CardDetail from './CardDetail.vue'
@@ -71,6 +71,8 @@ watch([card, info, () => props.game], () => {
 <template>
   <div class="cbw">
     <aside class="cbw-side">
+      <!-- a Wiki não tem a barra do topo: a volta ao Hub fica aqui -->
+      <RouterLink to="/" class="cbw-side-hub"><LayoutGrid :size="15" /> Hub</RouterLink>
       <RouterLink :to="base" class="cbw-side-title"><BookOpen :size="18" /> {{ game.name }}</RouterLink>
       <a :href="game.src" target="_blank" rel="noopener" class="cbw-play"><Gamepad2 :size="16" /> Jogar</a>
       <div class="cbw-side-h">Criaturas</div>

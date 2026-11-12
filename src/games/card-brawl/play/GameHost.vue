@@ -66,7 +66,18 @@ const onFullscreenChange = () => {
   window.removeEventListener('pointerdown', onFirstClick, { capture: true })
   document.removeEventListener('fullscreenchange', onFullscreenChange)
 }
+// no jogo publicado: sem botão direito (acima), sem arrastar imagens e sem os atalhos de ver o
+// código, salvar a página ou abrir as ferramentas do navegador
+const blockKeys = (e: KeyboardEvent) => {
+  const k = e.key.toLowerCase()
+  const ctrl = e.ctrlKey || e.metaKey
+  if (k === 'f12' || (ctrl && (k === 'u' || k === 's' || k === 'p')) || (ctrl && e.shiftKey && (k === 'i' || k === 'j' || k === 'c'))) {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+}
 onMounted(async () => {
+  if (import.meta.env.PROD) window.addEventListener('keydown', blockKeys, true)
   enterFullscreen()
   window.addEventListener('pointerdown', onFirstClick, { capture: true })
   document.addEventListener('fullscreenchange', onFullscreenChange)
@@ -75,6 +86,7 @@ onMounted(async () => {
   ready.value = true
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', blockKeys, true)
   window.removeEventListener('pointerdown', onFirstClick, { capture: true })
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   leaveFullscreen()
@@ -85,7 +97,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="cb-game">
+  <div class="cb-game" @contextmenu.prevent @dragstart.prevent>
     <p v-if="wiki.error" class="cb-loading">Não foi possível carregar o jogo ({{ wiki.error }}).</p>
     <p v-else-if="!ready" class="cb-loading">Carregando…</p>
     <template v-else-if="screen === 'jogar'">

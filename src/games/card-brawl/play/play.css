@@ -235,3 +235,8 @@
 .gc-en { display: inline-flex; align-items: center; gap: 1px; }
 .gc-en b { font: 13px/1 var(--font-display); color: var(--ink); text-shadow: 1px 1px 0 #000; }
 .gc-big .gc-en b { font-size: 18px; }
+
+/* o jogo não seleciona texto nem arrasta imagens (campos de texto continuam editáveis) */
+.cb-game { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cb-game input, .cb-game textarea { -webkit-user-select: text; user-select: text; }
+.cb-game img { -webkit-user-drag: none; }

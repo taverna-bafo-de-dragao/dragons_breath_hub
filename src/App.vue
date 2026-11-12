@@ -12,6 +12,8 @@ import { U, active, asset } from './core/universe.js'
 const route = useRoute()
 const router = useRouter()
 const inHub = computed(() => !active.id)
+// páginas do Card Brawl (jogo, Wiki e Mestre): sem a barra do topo nem a bandeja de dados
+const cardBrawl = computed(() => route.name === 'jogar' || String(route.name ?? '').startsWith('mestre') || (route.name === 'jogo' && route.params.g === 'card-brawl'))
 const pageKey = computed(() => {
   if (route.name === 'jogo') return 'jogo/' + route.params.g
   if (route.name === 'jogar') return 'jogar'
@@ -102,9 +104,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app" :class="{ 'nav-open': store.nav.open, 'in-hub': inHub, 'nav-mini': store.navMini, 'in-game': route.name === 'jogo' || route.name === 'jogar', 'full-game': route.name === 'jogar' }">
-    <!-- O jogo ocupa a tela inteira: sem a barra do topo nem a bandeja de dados -->
-    <TopBar v-if="route.name !== 'jogar'" />
+  <div class="app" :class="{ 'nav-open': store.nav.open, 'in-hub': inHub, 'nav-mini': store.navMini, 'in-game': route.name === 'jogo' || route.name === 'jogar', 'full-game': route.name === 'jogar', 'no-topbar': cardBrawl }">
+    <!-- O Card Brawl (jogo, Wiki, Mestre) ocupa a tela inteira: sem a barra do topo nem a bandeja de dados -->
+    <TopBar v-if="!cardBrawl" />
     <div class="shell">
       <SideNav v-if="!inHub" />
       <main class="main" id="conteudo">
@@ -114,7 +116,7 @@ onBeforeUnmount(() => {
       </main>
     </div>
     <div class="scrim" v-if="store.nav.open" @click="store.nav.open = false"></div>
-    <DiceTray v-if="route.name !== 'jogar'" />
+    <DiceTray v-if="!cardBrawl" />
     <component v-if="U()?.powers?.drawer" :is="U().powers.drawer" />
     <SearchPalette v-if="!inHub" />
     <TipLayer />
