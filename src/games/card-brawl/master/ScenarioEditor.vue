@@ -6,7 +6,8 @@ import { Plus, Trash2, Mountain, Shapes, CloudRain } from 'lucide-vue-next'
 import { ELEMENT_LABELS, TARGET_SHAPE_LABELS, TargetShape } from '../engine/enums'
 import { scenarioElements, scenarioEnergy } from '../engine/cards'
 import type { EnvironmentObjectData, EnvironmentRegionData, ScenarioCardData } from '../engine/types'
-import { DEFAULT_WEATHER, ELEMENT_BOARD_TINT, WEATHER_OPTIONS } from '../play/scenarioLook'
+import { DEFAULT_WEATHER, ELEMENT_BOARD_TINT, WEATHER_OPTIONS, weatherOf } from '../play/scenarioLook'
+import TintField from './TintField.vue'
 import GameIcon from '../GameIcon.vue'
 import EffectList from './EffectList.vue'
 import PixelFxPreview from './PixelFxPreview.vue'
@@ -48,12 +49,10 @@ const defaultLabel = computed(() => {
   return d ? `Padrão do elemento (${WEATHER_OPTIONS.find(o => o.value === 'pixelfx:' + d.fx)?.label ?? d.fx})` : 'Padrão do elemento (nenhum)'
 })
 const setWeather = (v: string) => { if (v) c.value.weather = v; else delete c.value.weather }
-const weatherPreview = computed(() => {
-  if (c.value.weather === 'none') return null
-  if (c.value.weather) return { id: c.value.weather.replace(/^pixelfx:/, ''), color: null }
-  const d = defaultWeather.value
-  return d ? { id: d.fx, color: d.color } : null
-})
+const weatherPreview = computed(() => weatherOf(c.value))
+const setWeatherColor = (v: string) => { if (v === '') delete c.value.weather_color; else c.value.weather_color = Number(v) }
+const setWeatherTint = (v: string | null) => { if (v) c.value.weather_tint = v; else delete c.value.weather_tint }
+const weatherColorNull = computed(() => (c.value.weather || defaultWeather.value?.color == null ? 'Paleta do clima' : 'Padrão do elemento'))
 
 // --- Ambiente --------------------------------------------------------------------------------
 const env = computed(() => c.value.environment ?? null)
@@ -107,7 +106,22 @@ const REGION_SHAPES = OPTIONS.shape.filter(o => o.value !== TargetShape.SINGLE &
           <option v-for="o in WEATHER_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>
       </label>
-      <PixelFxPreview v-if="weatherPreview" :id="weatherPreview.id" :color="weatherPreview.color" :size="140" />
+      <template v-if="weatherPreview">
+        <label class="mf">
+          <span class="mf-label">Cor (paleta)</span>
+          <select :value="card.weather_color ?? ''" :disabled="!!card.weather_tint" @change="setWeatherColor(($event.target as HTMLSelectElement).value)">
+            <option value="">{{ weatherColorNull }}</option>
+            <option v-for="o in OPTIONS.effectColor" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+        </label>
+        <div class="mf sc-color">
+          <TintField :value="card.weather_tint" @update="setWeatherTint" />
+          <span class="sc-swatches">
+            <button v-for="e in ELEMENT_COLORS" :key="e.label" type="button" :class="{ on: (card.weather_tint || '').toLowerCase() === e.hex }" :title="`Cor de ${e.label}`" @click="setWeatherTint(e.hex)"><GameIcon :name="e.label" :size="14" :style="{ color: e.hex }" /></button>
+          </span>
+        </div>
+      </template>
+      <PixelFxPreview v-if="weatherPreview" :id="weatherPreview.id" :color="weatherPreview.color" :tint="weatherPreview.tint" :size="140" />
     </div>
   </section>
 

@@ -118,6 +118,10 @@ export interface ScenarioCardData extends CardBase {
   elemental_energy?: Record<string, number>
   /** Animação de clima no fundo do tabuleiro ("pixelfx:weather/rain"); vazio = a padrão do elemento. */
   weather?: string | null
+  /** Cor do clima: a linha de cor (Laranja, Roxo…) vira a paleta; vazio = a do clima (ou a padrão do elemento). */
+  weather_color?: number | null
+  /** Cor livre do clima (#rrggbb): por cima da linha de cor. */
+  weather_tint?: string | null
   /** Efeito especial Ambiente: objetos e regiões que o cenário põe no tabuleiro. */
   environment?: EnvironmentData | null
 }

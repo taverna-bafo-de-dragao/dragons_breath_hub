@@ -764,7 +764,7 @@ export class BoardScene {
     this.weatherMask.clear().rect(0, 0, WIDTH * s, HEIGHT * s).fill(0xffffff)
     if (!want) return
     const key = this.scenarioKey
-    const live = await this.makeLive({ pixel: { id: want.id, color: want.color, tint: null } }, { repeat: true })
+    const live = await this.makeLive({ pixel: { id: want.id, color: want.color, tint: want.tint } }, { repeat: true })
     if (!live) return
     // outro cenário entrou enquanto carregava
     if (key !== this.scenarioKey || this.weather) { live.destroy(); return }

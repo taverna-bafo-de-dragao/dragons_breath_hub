@@ -29,12 +29,15 @@ export const WEATHER_OPTIONS: { value: string; label: string }[] = [
 ].map(([id, label]) => ({ value: `pixelfx:weather/${id}`, label }))
 
 /** O clima de um cenário (null = nenhum). */
-export function weatherOf(card: ScenarioCardData | null): { id: string; color: number | null } | null {
+export function weatherOf(card: ScenarioCardData | null): { id: string; color: number | null; tint: string | null } | null {
   if (!card) return null
   if (card.weather === 'none') return null
-  if (isPixelFx(card.weather)) return { id: pixelFxId(card.weather!), color: null }
+  // a cor escolhida no cenário vale para qualquer clima; sem ela, a do padrão do elemento (ou a do efeito)
+  const tint = card.weather_tint && /^#[0-9a-f]{6}$/i.test(card.weather_tint) ? card.weather_tint : null
+  const own = card.weather_color ?? null
+  if (isPixelFx(card.weather)) return { id: pixelFxId(card.weather!), color: own, tint }
   const d = DEFAULT_WEATHER[card.element]
-  return d ? { id: d.fx, color: d.color } : null
+  return d ? { id: d.fx, color: own ?? d.color, tint } : null
 }
 
 /** Cor do elemento para as casas (GameEnums.ELEMENT_TINTS). */
