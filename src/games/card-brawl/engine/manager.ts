@@ -2,24 +2,24 @@
 // Toda mudança de estado passa por submit(ação) → {ok, reason, events}. Determinístico: a mesma
 // semente e as mesmas ações produzem a mesma partida.
 import { CONFIG, CONFIG_DEFAULTS } from './config'
-import { ActionType, CardType, ClassEffect, Element, MatchPhase, StatusId, TriggerType, ELEMENT_STATUS_LADDER } from './enums'
+import { ActionType, CardType, ClassEffect, Element, MatchPhase, Size, StatusId, TargetShape, TriggerType, ELEMENT_STATUS_LADDER } from './enums'
 import { Ev, event, failure, hasEffectAim, success, type ActionResult, type MatchAction, type MatchEvent } from './actions'
-import { HEIGHT, WIDTH, UNAIMED, footprint, footprintReach, isInside, isUnaimed, sameCell } from './board'
+import { HEIGHT, WIDTH, UNAIMED, cellKey, footprint, footprintReach, isInside, isUnaimed, sameCell } from './board'
 import {
   CardRegistry, abilityFits, cardType, equipmentFits, expCost, isCreature, isQuest, isSpell, printedClassEffects, sizeExtent,
 } from './cards'
 import { CreatureInstance, NO_OVERRIDE } from './creature'
-import { MatchState } from './state'
+import { MatchState, type RegionInstance } from './state'
 import { type PlayerState } from './player'
 import { Rng } from './rng'
 import * as Status from './statuses'
 import { STATUS_TABLE, StatusEffect, statusLabel } from './statuses'
-import { EffectContext, directionTo, resolveTargets } from './targeting'
+import { EffectContext, allCells, blastCells, coneCells, crossCells, directionTo, lineCells, personalCells, resolveTargets, squareCells } from './targeting'
 import { TriggerBus, type TriggerOpts } from './triggers'
-import { isAuraEffect } from './effects'
+import { applyEffect, isAuraEffect } from './effects'
 import { QuestCondition } from './types'
 import type {
-  AbilityCardData, CardData, Cell, CreatureCardData, EquipmentCardData, QuestCardData, ScenarioCardData, SpellCardData,
+  AbilityCardData, CardData, CardEffectData, Cell, CreatureCardData, EquipmentCardData, QuestCardData, ScenarioCardData, SpellCardData,
 } from './types'
 
 export const DEPLOYMENT_ROWS = CONFIG_DEFAULTS.deployment_rows
@@ -124,7 +124,7 @@ export class MatchManager {
     if (this.state.phase !== MatchPhase.PLAYING) return failure('match_not_started')
     if (action.type === ActionType.CHOOSE_TARGET) {
       const r = this.handleChooseTarget(action)
-      if (r.ok) { this.refreshAuras(); this.publish(r.events) }
+      if (r.ok) { this.refreshAuras(); r.events.push(...this.regionEntries()); this.publish(r.events) }
       return r
     }
     if (this.triggers.isAwaitingChoice()) return failure('awaiting_target')
@@ -145,6 +145,9 @@ export class MatchManager {
     }
     if (result.ok) {
       this.refreshAuras()
+      // quem entrou numa região do Ambiente sofre os efeitos dela (e o que mudou recalcula as auras)
+      const entries = this.regionEntries()
+      if (entries.length) { result.events.push(...entries); this.refreshAuras() }
       this.publish(result.events)
     }
     return result
@@ -175,6 +178,12 @@ export class MatchManager {
       c.beginTurn()
       events.push(...this.applyTurnStartConditions(c))
     }
+    // regiões do Ambiente: quem continua dentro sofre os efeitos de novo no começo do turno do dono
+    for (const c of this.state.getCreatures(index)) {
+      if (!c.isAlive()) continue
+      for (const region of this.state.regions) if (c.regions.has(region.id)) events.push(...this.applyRegion(region, c))
+    }
+    events.push(...this.collectDeaths())
     events.push(event(Ev.TURN_STARTED, { player: index, turn: this.state.turnNumber }))
     events.push(...this.triggers.fire(TriggerType.FOCUS, { owner_index: index }))
     events.push(...this.advanceQuests(index, QuestCondition.TURNS_SURVIVED, 1))
@@ -221,8 +230,10 @@ export class MatchManager {
     return success(events)
   }
 
+  /** RULE_CHANGES #19: o cenário fica até outro substituí-lo; a duração não conta mais. */
   private tickScenarios(index: number): MatchEvent[] {
     const events: MatchEvent[] = []
+    if (this.state.scenario) return events
     const p = this.state.getPlayer(index)
     for (let i = p.scenarios.length - 1; i >= 0; i--) {
       const entry = p.scenarios[i]
@@ -401,17 +412,172 @@ export class MatchManager {
     return success(events)
   }
 
+  /**
+   * Cenário (RULE_CHANGES #19): só um em jogo. O novo destrói o atual (de qualquer invocador), com
+   * os objetos e as regiões dele, concede energia aos dois invocadores e monta o Ambiente.
+   */
   private playScenario(p: PlayerState, card: ScenarioCardData): ActionResult {
     const cost = expCost(card)
     if (!p.canAfford(cost)) return failure('not_enough_exp')
     p.spendExp(cost)
     p.removeFromHand(card.id)
-    if (card.replaces_previous) {
-      for (const e of p.scenarios) p.graveyard.push(e.card_id)
-      p.scenarios = []
+    const events: MatchEvent[] = [event(Ev.CARD_PLAYED, { player: p.index, card_id: card.id, cost })]
+    events.push(...this.clearScenario())
+    p.scenarios.push({ card_id: card.id, turns_left: -1 })
+    this.state.scenario = { card, owner: p.index }
+    events.push(event(Ev.EFFECT_RESOLVED, { effect: 'scenario_changed', card_id: card.id, owner: p.index }))
+    events.push(...this.placeEnvironment(card, p.index))
+    events.push(...this.collectDeaths())
+    return success(events)
+  }
+
+  /** Tira o cenário em jogo: vai para o cemitério do dono; os objetos e as regiões dele somem. */
+  private clearScenario(): MatchEvent[] {
+    const events: MatchEvent[] = []
+    for (const pl of this.state.players) {
+      for (const e of pl.scenarios) {
+        pl.graveyard.push(e.card_id)
+        events.push(event(Ev.EFFECT_RESOLVED, { effect: 'scenario_expired', card_id: e.card_id, owner: pl.index }))
+      }
+      pl.scenarios = []
     }
-    p.scenarios.push({ card_id: card.id, turns_left: card.duration_turns })
-    return success([event(Ev.CARD_PLAYED, { player: p.index, card_id: card.id, cost })])
+    for (const o of this.state.getObjects()) events.push(...this.removeObject(o, true))
+    this.state.regions = []
+    for (const c of this.state.creatures.values()) c.regions.clear()
+    this.state.scenario = null
+    return events
+  }
+
+  // --- Ambiente: objetos e regiões (RULE_CHANGES #19) -------------------------------------
+
+  /** Monta o Ambiente do cenário: objetos em casas vazias e regiões onde couberem, ao acaso (rng da partida). */
+  private placeEnvironment(card: ScenarioCardData, owner: number): MatchEvent[] {
+    const events: MatchEvent[] = []
+    const env = card.environment
+    if (!env) return events
+    for (const [i, def] of (env.objects ?? []).entries()) {
+      const objCard = this.objectCard(card, i)
+      const extent = sizeExtent(objCard.size)
+      for (let n = 0; n < Math.max(0, def.count); n++) {
+        const spots: { x: number; y: number }[] = []
+        for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) if (this.state.board.canPlace({ x, y }, extent)) spots.push({ x, y })
+        if (!spots.length) break
+        const at = spots[this.rng.randiRange(0, spots.length - 1)]
+        const o = new CreatureInstance(this.state.nextInstanceId(), objCard, -1)
+        o.isObject = true
+        o.summonedThisTurn = false
+        o.anchor = { ...at }
+        this.state.board.place(o.instanceId, at, extent)
+        this.state.creatures.set(o.instanceId, o)
+        events.push(event(Ev.CREATURE_SUMMONED, { creature_id: o.instanceId, card_id: objCard.id, player: -1, cell: cellArr(at), extent, object: true }))
+      }
+    }
+    let regionId = 1
+    for (const def of env.regions ?? []) {
+      for (let n = 0; n < Math.max(0, def.count); n++) {
+        const lo = Math.max(0, Math.min(def.min_radius, def.max_radius)), hi = Math.max(def.min_radius, def.max_radius)
+        const radius = this.rng.randiRange(lo, hi)
+        const cells = this.regionCells(def.shape, radius)
+        if (!cells) continue
+        const region: RegionInstance = { id: regionId++, cells: cells.map(cellKey), color: def.color ?? null, effects: def.effects ?? [], cardId: card.id, owner }
+        this.state.regions.push(region)
+        events.push(event(Ev.EFFECT_RESOLVED, { effect: 'region_placed', region: region.id, cells: cells.map(cellArr), color: region.color, card_id: card.id, owner }))
+      }
+    }
+    return events
+  }
+
+  /** Casas de uma região: um lugar (e direção) ao acaso onde o formato caiba inteiro no tabuleiro. */
+  private regionCells(shape: number, radius: number): Cell[] | null {
+    const r = Math.max(1, radius)
+    const dirs = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }]
+    const options: Cell[][] = []
+    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+      const c = { x, y }
+      const shapes: Cell[][] = []
+      switch (shape) {
+        case TargetShape.ALL: if (x === 0 && y === 0) shapes.push(allCells()); break
+        case TargetShape.SELF: case TargetShape.SINGLE: shapes.push([c]); break
+        case TargetShape.PERSONAL: shapes.push(personalCells(c, r)); break
+        case TargetShape.LINE: for (const d of dirs) shapes.push(lineCells(c, d, r)); break
+        case TargetShape.CONE: for (const d of dirs) shapes.push(coneCells(c, d, r)); break
+        case TargetShape.CROSS: shapes.push(crossCells(c, r)); break
+        case TargetShape.SQUARE: shapes.push(squareCells(c, r)); break
+        default: shapes.push(blastCells(c, r))
+      }
+      // só o que cabe inteiro (sem cortar na borda)
+      for (const cells of shapes) if (cells.length && cells.every(isInside)) options.push(cells)
+    }
+    return options.length ? options[this.rng.randiRange(0, options.length - 1)] : null
+  }
+
+  /** A carta de um objeto do Ambiente (montada a partir do cenário e registrada na partida). */
+  private objectCard(card: ScenarioCardData, index: number): CreatureCardData {
+    const id = `${card.id}~obj${index}`
+    const def = card.environment!.objects[index]
+    const existing = this.cards.get(id) as CreatureCardData | null
+    const built: CreatureCardData = {
+      $class: 'CreatureCard', id, display_name: def.name || 'Objeto', description: '', art: def.sprite ?? null, lvl: 0,
+      special_effect: null, collections: [], rarity: 0, splash_art: null,
+      atk: 0, def: Math.max(1, def.hp), vel: 0, size: def.size >= 2 ? Size.LARGE : Size.MEDIUM,
+      creature_class: 0, alignment: 0, creature_type: 0, element: card.element, class_effects: [], immune_to: [],
+      sprite_frame_count: 1, sprite_frame_size: [16, 16],
+      object: { color: def.color ?? null, scenario: card.id },
+    }
+    if (!existing || JSON.stringify(existing) !== JSON.stringify(built)) this.cards.add(built)
+    return built
+  }
+
+  /** Objeto sai do jogo (destruído ou o cenário acabou): sem cemitério, gatilhos nem dano ao invocador. */
+  private removeObject(o: CreatureInstance, banished = false): MatchEvent[] {
+    if (!this.state.creatures.has(o.instanceId)) return []
+    this.state.board.remove(o.instanceId)
+    this.state.creatures.delete(o.instanceId)
+    return [event(Ev.CREATURE_DIED, { creature_id: o.instanceId, card_id: o.card.id, player: -1, lvl: 0, object: true, banished })]
+  }
+
+  /**
+   * Quem entrou numa região desde a última conta sofre os efeitos únicos dela (dano, cura,
+   * condições). Os de atributo e efeito de classe valem como aura (refreshAuras).
+   */
+  private regionEntries(): MatchEvent[] {
+    const events: MatchEvent[] = []
+    if (!this.state.regions.length) return events
+    for (const c of this.state.getCreatures()) {
+      if (c.isObject || !c.isAlive()) continue
+      const inside = this.regionsOf(c)
+      for (const id of [...c.regions]) if (!inside.has(id)) c.regions.delete(id)
+      for (const region of this.state.regions) {
+        if (!inside.has(region.id) || c.regions.has(region.id)) continue
+        c.regions.add(region.id)
+        events.push(...this.applyRegion(region, c))
+      }
+    }
+    if (events.length) events.push(...this.collectDeaths())
+    return events
+  }
+
+  /** Regiões em que alguma casa do corpo da criatura está. */
+  regionsOf(c: CreatureInstance): Set<number> {
+    const keys = new Set(c.getFootprint().map(cellKey))
+    const out = new Set<number>()
+    for (const r of this.state.regions) if (r.cells.some(k => keys.has(k))) out.add(r.id)
+    return out
+  }
+
+  /** Os efeitos únicos de uma região numa criatura (os de aura ficam para refreshAuras). */
+  private applyRegion(region: RegionInstance, c: CreatureInstance): MatchEvent[] {
+    const once = region.effects.filter((fx): fx is CardEffectData => !!fx && !isAuraEffect(fx))
+    if (!once.length || !c.isAlive()) return []
+    const ctx = new EffectContext(this, this.state)
+    ctx.sourcePlayer = region.owner
+    ctx.sourceCard = this.cards.get(region.cardId)
+    ctx.originCell = { ...c.anchor }
+    ctx.aimCell = { ...c.anchor }
+    ctx.targets = [c]
+    const events: MatchEvent[] = [event(Ev.EFFECT_RESOLVED, { effect: 'region_effect', region: region.id, creature_id: c.instanceId, card_id: region.cardId, owner: region.owner, cells: [cellArr(c.anchor)] })]
+    for (const fx of once) events.push(...applyEffect(fx, ctx))
+    return events
   }
 
   private playQuest(p: PlayerState, card: QuestCardData): ActionResult {
@@ -519,6 +685,11 @@ export class MatchManager {
       c.auraGranted = []; c.auraRevoked = []
     }
     for (const p of this.state.players) for (const e of p.scenarios) this.applyAura(this.cards.get(e.card_id), p.index, null)
+    // regiões do Ambiente: atributos e efeitos de classe valem para quem está dentro
+    for (const region of this.state.regions) {
+      const inside = this.state.getCreatures().filter(c => !c.isObject && this.regionsOf(c).has(region.id))
+      for (const fx of region.effects) if (fx && isAuraEffect(fx)) this.applyAuraEffect(fx, inside)
+    }
     for (const c of this.state.getCreatures()) {
       for (const card of this.auraCardsOf(c)) this.applyAura(card, c.ownerIndex, c)
     }
@@ -549,21 +720,23 @@ export class MatchManager {
     ctx.originCell = source ? { ...source.anchor } : { x: Math.floor(WIDTH / 2), y: Math.floor(HEIGHT / 2) }
     ctx.aimCell = { ...ctx.originCell }
     resolveTargets(this.state, def.pattern, ctx)
-    for (const fx of def.effects) {
-      if (!fx || !isAuraEffect(fx)) continue
-      if (fx.$class === 'StatModifierEffect') {
-        for (const t of ctx.targets) {
-          t.auraAtk += Number(fx.atk_delta ?? 0)
-          t.auraDef += Number(fx.def_delta ?? 0)
-          t.auraVel += Number(fx.vel_delta ?? 0)
-          t.auraRange += Number(fx.range_delta ?? 0)
-        }
-      } else {
-        const e = Number(fx.class_effect)
-        for (const t of ctx.targets) {
-          const list = fx.revoke ? t.auraRevoked : t.auraGranted
-          if (!list.includes(e)) list.push(e)
-        }
+    for (const fx of def.effects) if (fx && isAuraEffect(fx)) this.applyAuraEffect(fx, ctx.targets)
+  }
+
+  /** Um efeito de aura (atributo ou efeito de classe) nas criaturas. */
+  private applyAuraEffect(fx: CardEffectData, targets: CreatureInstance[]): void {
+    if (fx.$class === 'StatModifierEffect') {
+      for (const t of targets) {
+        t.auraAtk += Number(fx.atk_delta ?? 0)
+        t.auraDef += Number(fx.def_delta ?? 0)
+        t.auraVel += Number(fx.vel_delta ?? 0)
+        t.auraRange += Number(fx.range_delta ?? 0)
+      }
+    } else {
+      const e = Number(fx.class_effect)
+      for (const t of targets) {
+        const list = fx.revoke ? t.auraRevoked : t.auraGranted
+        if (!list.includes(e)) list.push(e)
       }
     }
   }
@@ -689,7 +862,7 @@ export class MatchManager {
     if (defender.ownerIndex === attacker.ownerIndex) return failure('cannot_attack_ally')
     if (!defender.canBeAttacked()) return failure('target_not_targetable')
     if (this.isCharmedBy(attacker, defender)) return failure('charmed')
-    if (this.reachableDefenders(attacker, defender.ownerIndex).length && !defender.hasClassEffect(ClassEffect.DEFENDER)) return failure('must_attack_defender')
+    if (!defender.isObject && this.reachableDefenders(attacker, defender.ownerIndex).length && !defender.hasClassEffect(ClassEffect.DEFENDER)) return failure('must_attack_defender')
     const distance = footprintReach(attacker.getFootprint(), defender.getFootprint())
     if (distance < 0 || distance > attacker.getAttackRange()) return failure('out_of_range')
 
@@ -713,7 +886,7 @@ export class MatchManager {
     }
     events.push(...this.applyAttackReactions(attacker, defender))
     events.push(...this.triggers.fire(TriggerType.DISCIPLINE, MatchManager.reactionAim(attacker.instanceId, defender.anchor)))
-    if (attacker.hasClassEffect(ClassEffect.CRUSH) && dealt > 0) {
+    if (attacker.hasClassEffect(ClassEffect.CRUSH) && dealt > 0 && !defender.isObject) {
       const excess = dealt - before
       if (excess > 0) events.push(this.classFx(attacker, ClassEffect.CRUSH), ...this.damageSummoner(defender.ownerIndex, excess, attacker.instanceId))
     }
@@ -838,6 +1011,8 @@ export class MatchManager {
 
   /** Sobe o combo do elemento um nível (com `duration` turnos), até o teto da escada. */
   advanceElementCombo(target: CreatureInstance, element: number, duration: number, sourceCreatureId: number, sourcePlayer: number, origin: Cell, source = 'combo'): MatchEvent[] {
+    // objetos não têm condições (nem combo)
+    if (target.isObject) return []
     const ladder = ELEMENT_STATUS_LADDER[element]
     if (!ladder || !target.isAlive()) return []
     const level = this.comboLevel(target, element)
@@ -917,7 +1092,7 @@ export class MatchManager {
 
   damageSummoner(index: number, amount: number, attackerId = 0, direct = false): MatchEvent[] {
     const events: MatchEvent[] = []
-    if (amount <= 0) return events
+    if (amount <= 0 || index < 0) return events
     const p = this.state.getPlayer(index)
     p.hp -= amount
     events.push(event(Ev.SUMMONER_DAMAGED, { player: index, amount, hp: p.hp, attacker_id: attackerId, direct }))
@@ -936,6 +1111,7 @@ export class MatchManager {
   destroyCreature(c: CreatureInstance | null, killer: CreatureInstance | null = null): MatchEvent[] {
     const events: MatchEvent[] = []
     if (!c || this.dying.has(c.instanceId) || !this.state.creatures.has(c.instanceId)) return events
+    if (c.isObject) return this.removeObject(c)
     if (Status.cannotDie(c.statuses)) return events
     this.dying.add(c.instanceId)
     events.push(...this.triggers.fire(TriggerType.SACRIFICE, MatchManager.reactionAim(c.instanceId, killer ? killer.anchor : c.anchor)))

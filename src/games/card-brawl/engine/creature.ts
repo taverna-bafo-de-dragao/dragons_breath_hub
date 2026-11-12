@@ -44,6 +44,10 @@ export class CreatureInstance {
   attackElementFrom = ''
   /** Dono de verdade enquanto está sob Controle Mental (-1 = não está). RULE_CHANGES #6. */
   originalOwner = -1
+  /** Objeto do Ambiente de um cenário: sem dono (-1), não age, ocupa o terreno, pode ser alvo. */
+  isObject = false
+  /** Regiões do Ambiente em que está agora (para saber quando entra numa). */
+  regions = new Set<number>()
 
   constructor(public instanceId: number, public card: CreatureCardData, public ownerIndex: number) {
     this.currentDef = card.def
@@ -139,6 +143,7 @@ export class CreatureInstance {
   remainingActs(): number { return CE.actActions(this.getClassEffects()) - this.actsUsed }
 
   canMove(): boolean {
+    if (this.isObject) return false
     if (!this.isAlive()) return false
     if (this.summonedThisTurn && !this.hasClassEffect(ClassEffect.INITIATIVE)) return false
     if (Status.blocksMove(this.statuses)) return false
@@ -146,6 +151,7 @@ export class CreatureInstance {
   }
 
   canAttack(): boolean {
+    if (this.isObject) return false
     if (!this.isAlive()) return false
     if (this.summonedThisTurn && !this.hasClassEffect(ClassEffect.INITIATIVE)) return false
     if (Status.blocksAttack(this.statuses)) return false
@@ -224,6 +230,8 @@ export class CreatureInstance {
 
   /** Reaplicar soma acúmulos; permanente vence; senão fica a maior duração. */
   addStatus(status: StatusEffect): void {
+    // objetos não ficam com condições
+    if (this.isObject) return
     const existing = this.getStatus(status.id)
     if (existing) {
       existing.stacks += status.stacks
@@ -277,6 +285,8 @@ export class CreatureInstance {
     c.attackElementTurns = this.attackElementTurns
     c.attackElementFrom = this.attackElementFrom
     c.originalOwner = this.originalOwner
+    c.isObject = this.isObject
+    c.regions = new Set(this.regions)
     return c
   }
 }

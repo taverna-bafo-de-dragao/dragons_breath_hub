@@ -3,7 +3,18 @@ import { ClassEffect, Element, MatchPhase, StatusId } from './enums'
 import { Board, EMPTY, NEIGHBOURS, add, cellKey, footprintReach, isInside } from './board'
 import { PlayerState } from './player'
 import type { CreatureInstance } from './creature'
-import type { Cell } from './types'
+import type { Cell, CardEffectData, ScenarioCardData } from './types'
+import { scenarioEnergy } from './cards'
+
+/** Uma região no tabuleiro: as casas dela (chaves), a cor e os efeitos. */
+export interface RegionInstance {
+  id: number
+  cells: number[]
+  color: string | null
+  effects: (CardEffectData | null)[]
+  cardId: string
+  owner: number
+}
 
 export class MatchState {
   phase: number = MatchPhase.SETUP
@@ -15,6 +26,10 @@ export class MatchState {
   turnNumber = 0
   winner = -1
   nextId = 1
+  /** O cenário em jogo (só um por vez, RULE_CHANGES #19) e quem o jogou. */
+  scenario: { card: ScenarioCardData; owner: number } | null = null
+  /** Regiões do Ambiente do cenário em jogo. */
+  regions: RegionInstance[] = []
 
   getPlayer(i: number): PlayerState { return this.players[i] }
   getActivePlayer(): PlayerState { return this.players[this.activePlayer] }
@@ -35,6 +50,8 @@ export class MatchState {
     for (const c of this.creatures.values()) {
       if (!c.isAlive()) continue
       if (owner >= 0 && c.ownerIndex !== owner) continue
+      // objetos do Ambiente não são criaturas de ninguém (getObjects)
+      if (c.isObject && owner >= 0) continue
       out.push(c)
     }
     return out
@@ -47,6 +64,8 @@ export class MatchState {
     for (const c of this.getCreatures(owner)) count += c.getEnergyGrants().get(element) ?? 0
     const p = this.getPlayer(owner)
     if (p && p.focusElement === element) count += p.focusEnergy
+    // o cenário em jogo concede energia aos dois invocadores (RULE_CHANGES #19)
+    if (this.scenario) count += scenarioEnergy(this.scenario.card).get(element) ?? 0
     return count
   }
 
@@ -99,7 +118,11 @@ export class MatchState {
   }
 
   /** Defensores atacáveis de um dono. */
+  /** Objetos do Ambiente em jogo. */
+  getObjects(): CreatureInstance[] { return this.getCreatures().filter(c => c.isObject) }
+
   getDefenders(owner: number): CreatureInstance[] {
+    if (owner < 0) return []
     return this.getCreatures(owner).filter(c => c.hasClassEffect(ClassEffect.DEFENDER) && c.canBeAttacked())
   }
 
@@ -115,6 +138,8 @@ export class MatchState {
     s.players = this.players.map(p => p.clone())
     s.board = this.board.clone()
     s.creatures = new Map([...this.creatures].map(([id, c]) => [id, c.clone()]))
+    s.scenario = this.scenario ? { ...this.scenario } : null
+    s.regions = this.regions.map(r => ({ ...r }))
     return s
   }
 }

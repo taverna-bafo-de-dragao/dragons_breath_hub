@@ -161,6 +161,26 @@ export function energyBonus(card: CreatureCardData): number {
   return bonus
 }
 
+/** Elementos de um cenário: o principal e os extras (todos concedem energia). */
+export function scenarioElements(card: ScenarioCardData): number[] {
+  return [...new Set([card.element, ...(card.extra_elements ?? [])])].filter(e => e !== Element.NONE)
+}
+/** Energia que o cenário concede a cada invocador, por elemento (padrão 1). RULE_CHANGES #19. */
+export function scenarioEnergy(card: ScenarioCardData): Map<number, number> {
+  const out = new Map<number, number>()
+  for (const e of scenarioElements(card)) {
+    const custom = card.elemental_energy?.[String(e)]
+    out.set(e, Math.max(0, typeof custom === 'number' ? custom : 1))
+  }
+  return out
+}
+/** Pontos de energia acima de 1 por elemento (cada um soma 1 ao CardCost). */
+export function scenarioEnergyBonus(card: ScenarioCardData): number {
+  let bonus = 0
+  for (const n of scenarioEnergy(card).values()) bonus += Math.max(0, n - 1)
+  return bonus
+}
+
 /** Posição na escala do menor ao maior (a ordem do enum não é a do tamanho). */
 export const sizeRank = (size: number): number => SIZE_ORDER[size] ?? 0
 

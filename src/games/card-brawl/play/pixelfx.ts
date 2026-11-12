@@ -12,7 +12,7 @@ export const PIXELFX_PREFIX = 'pixelfx:'
 
 /** Só as categorias que servem a um jogo de cartas (sem bichos, ficção científica, interface…). */
 const MODULES = import.meta.glob([
-  '/node_modules/pixelfx/src/fx/{arcane,explosions,fire,holy,ice,impacts,lightning,melee,nature,projectiles,shadow,spawn,status,water}/*.js',
+  '/node_modules/pixelfx/src/fx/{arcane,explosions,fire,holy,ice,impacts,lightning,melee,nature,projectiles,shadow,spawn,status,water,weather}/*.js',
   '!/node_modules/pixelfx/src/fx/**/_*.js',
 ])
 
@@ -24,7 +24,7 @@ export const PIXELFX_IDS: string[] = Object.keys(MODULES)
 const CATEGORY_LABELS: Record<string, string> = {
   arcane: 'Arcano', explosions: 'Explosões', fire: 'Fogo', holy: 'Sagrado', ice: 'Gelo', impacts: 'Impactos',
   lightning: 'Raio', melee: 'Corpo a corpo', nature: 'Natureza', projectiles: 'Projéteis', shadow: 'Sombra',
-  spawn: 'Surgir e morrer', status: 'Condições', water: 'Água',
+  spawn: 'Surgir e morrer', status: 'Condições', water: 'Água', weather: 'Clima',
 }
 export const pixelFxCategory = (id: string): string => CATEGORY_LABELS[id.split('/')[0]] ?? id.split('/')[0]
 export const pixelFxLabel = (id: string): string => id.split('/')[1]?.replace(/-/g, ' ') ?? id

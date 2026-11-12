@@ -108,8 +108,52 @@ export interface QuestCardData extends CardBase {
 export interface ScenarioCardData extends CardBase {
   $class: 'ScenarioCard'
   element: number
+  /** Sem efeito desde RULE_CHANGES #19: o cenário fica até outro substituí-lo. */
   duration_turns: number
+  /** Sem efeito desde RULE_CHANGES #19: só um cenário fica em jogo (sempre substitui). */
   replaces_previous: boolean
+  /** Elementos além de element: o cenário concede energia de todos (cada um soma 1 ao CardCost). */
+  extra_elements?: number[]
+  /** Energia Elemental que o cenário concede a cada invocador, por elemento (padrão 1; acima disso, +1 no CardCost). */
+  elemental_energy?: Record<string, number>
+  /** Animação de clima no fundo do tabuleiro ("pixelfx:weather/rain"); vazio = a padrão do elemento. */
+  weather?: string | null
+  /** Efeito especial Ambiente: objetos e regiões que o cenário põe no tabuleiro. */
+  environment?: EnvironmentData | null
+}
+
+/** Objeto do Ambiente: um token que não age, ocupa o terreno, pode ser alvo e tem pontos de vida. */
+export interface EnvironmentObjectData {
+  name: string
+  /** Quantos surgem (em casas vazias, ao acaso). */
+  count: number
+  /** Casas por lado: 1 (1x1) ou 2 (2x2). */
+  size: number
+  hp: number
+  /** Sprite (res:// da arte de uma carta) ou, sem ele, a cor (#rrggbb). */
+  sprite?: string | null
+  color?: string | null
+}
+
+/** Região do Ambiente: uma área do tabuleiro onde os efeitos valem para as criaturas dentro dela. */
+export interface EnvironmentRegionData {
+  count: number
+  /** Raio/alcance sorteado entre o mínimo e o máximo. */
+  min_radius: number
+  max_radius: number
+  /** Formato (TargetShape): Explosão, Quadrado, Cruz, Linha, Cone, Pessoal… */
+  shape: number
+  color?: string | null
+  /**
+   * Efeitos para as criaturas na região: os de atributo/efeito de classe valem enquanto ela estiver
+   * dentro; os outros (dano, cura, condições) ao entrar e no começo de cada turno do dono.
+   */
+  effects: (CardEffectData | null)[]
+}
+
+export interface EnvironmentData {
+  objects: EnvironmentObjectData[]
+  regions: EnvironmentRegionData[]
 }
 
 export type CardData =

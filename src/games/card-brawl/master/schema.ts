@@ -125,8 +125,6 @@ export const CLASS_FIELDS: Record<string, FieldSpec[]> = {
   ],
   ScenarioCard: [
     { key: 'element', label: 'Elemento', kind: 'select', options: OPTIONS.element, icon: lab(ELEMENT_LABELS) },
-    { key: 'duration_turns', label: 'Duração (turnos, -1 = sempre)', kind: 'number', min: -1 },
-    { key: 'replaces_previous', label: 'Substitui o cenário anterior', kind: 'bool' },
   ],
   QuestCard: [
     { key: 'condition', label: 'Condição', kind: 'select', options: OPTIONS.quest },

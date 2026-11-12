@@ -9,9 +9,9 @@
 // Com `creature`, mostra os valores atuais (bônus em verde, penalidades em vermelho).
 import { computed } from 'vue'
 import {
-  ALIGNMENT_LABELS, CARD_TYPE_LABELS, CREATURE_CLASS_LABELS, CREATURE_TYPE_LABELS, ELEMENT_LABELS, RARITY_LABELS, SIZE_LABELS,
+  ALIGNMENT_LABELS, CARD_TYPE_LABELS, CREATURE_CLASS_LABELS, CREATURE_TYPE_LABELS, ELEMENT_LABELS, RARITY_LABELS, SIZE_LABELS, TARGET_SHAPE_LABELS,
 } from '../engine/enums'
-import { cardElement, cardType, elementAffinity, headerCost, isAbility, isCreature, isEquipment, isSpell, printedClassEffects, sizeExtent, creatureClasses, energyGrants } from '../engine/cards'
+import { cardElement, cardType, elementAffinity, headerCost, isAbility, isCreature, isEquipment, isScenario, isSpell, printedClassEffects, sizeExtent, creatureClasses, energyGrants, scenarioEnergy } from '../engine/cards'
 import { attackRange, classEffectDescription, classEffectLabel } from '../engine/classEffects'
 import { statusDescription, statusLabel } from '../engine/statuses'
 import { describeDefinition, describeEffect } from '../engine/effects'
@@ -111,6 +111,24 @@ const view = computed(() => {
     const name = describeDefinition(c.special_effect, lookup)
     const text = c.special_effect.effects.filter(Boolean).map(e => describeEffect(e!, lookup)).join(', ')
     specialParts = [{ icon: 'Buff', tip: { icon: 'Buff', title: name || 'Efeito especial', text }, text }]
+  }
+  // cenário (RULE_CHANGES #19): a energia que dá aos dois invocadores e o Ambiente
+  if (isScenario(c)) {
+    const energy = [...scenarioEnergy(c)].filter(([, n]) => n > 0).map(([e, n]) => `${ELEMENT_LABELS[e]} ${n}`)
+    if (energy.length) {
+      const text = `Concede Energia Elemental aos dois invocadores: ${energy.join(', ')}. Só um cenário fica em jogo; o novo substitui o atual.`
+      specialParts.push({ icon: 'Energia Elemental', tip: { icon: 'Energia Elemental', title: 'Energia do cenário', text }, text })
+    }
+    for (const o of c.environment?.objects ?? []) {
+      const text = `${o.count}× ${o.name || 'Objeto'} (${o.size}x${o.size}, ${o.hp} de vida): ocupa o terreno, não age e pode ser atacado.`
+      specialParts.push({ icon: 'Cenário', tip: { icon: 'Cenário', title: 'Ambiente · Objeto', text }, text })
+    }
+    for (const r of c.environment?.regions ?? []) {
+      const fx = r.effects.filter(Boolean).map(e => describeEffect(e!, lookup)).join(', ')
+      const shape = TARGET_SHAPE_LABELS[r.shape] ?? 'Área'
+      const text = `${r.count}× região (${shape}, raio ${r.min_radius === r.max_radius ? r.min_radius : `${r.min_radius}–${r.max_radius}`})${fx ? `: ${fx}` : ''}.`
+      specialParts.push({ icon: shape, tip: { icon: shape, title: 'Ambiente · Região', text }, text })
+    }
   }
   const statusParts: Part[] = (live?.statuses ?? []).map(s => {
     const name = statusLabel(s.id)

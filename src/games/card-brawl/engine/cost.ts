@@ -3,7 +3,7 @@
 // Criaturas: corpo (ATK+DEF)/6 + metade (para cima) dos efeitos de classe e do efeito especial.
 // Demais cartas: o efeito especial a peso cheio.
 import { Rarity, Size, TargetFilter, TargetShape, TargetSide } from './enums'
-import { creatureClasses, creatureElements, energyBonus, isCreature, printedClassEffects } from './cards'
+import { creatureClasses, creatureElements, energyBonus, isCreature, isScenario, printedClassEffects, scenarioElements, scenarioEnergyBonus } from './cards'
 import type { CardData, CardEffectData, TargetPatternData } from './types'
 
 export const VEL_BY_SIZE: Record<number, number> = {
@@ -76,6 +76,11 @@ export function breakdown(card: CardData): CostBreakdown {
     t.classes = creatureClasses(card).length - 1
     t.elements = creatureElements(card).length - 1
     t.energy = energyBonus(card)
+  }
+  if (isScenario(card)) {
+    // RULE_CHANGES #19: cenários concedem energia como criaturas; extras e pontos acima de 1 custam
+    t.elements = Math.max(0, scenarioElements(card).length - 1)
+    t.energy = scenarioEnergyBonus(card)
   }
   t.raw = t.body + t.size + t.class_effects + t.special_effect + t.targets + t.side + t.filter + t.summoner + t.effects + t.creature_discount
     + t.classes + t.elements + t.energy

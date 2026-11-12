@@ -21,6 +21,7 @@ import { autoMode, autoModeNow, createPixelFx, isPixelFx, pixelFxId } from './pi
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController } from './controller'
 import { CARDS } from './setup'
+import { ELEMENT_BOARD_TINT, hexColor, mixColor, weatherOf } from './scenarioLook'
 
 export interface SpriteInfo { src: string; frames: number; w: number; h: number }
 
@@ -178,6 +179,13 @@ export interface HoverTip { id: number; x: number; y: number; size: number }
 export class BoardScene {
   app = new Application()
   private grid = new Graphics()
+  /** Clima do cenário no fundo do tabuleiro (pixelfx, em laço) e as regiões do Ambiente. */
+  private weatherLayer = new Container()
+  private weatherMask = new Graphics()
+  private weather: Live | null = null
+  private regionsG = new Graphics()
+  /** O que já está desenhado do cenário (para só refazer quando muda). */
+  private scenarioKey = ''
   private marks = new Graphics()
   private hover = new Graphics()
   private tokens = new Container()
@@ -213,7 +221,8 @@ export class BoardScene {
   async init(): Promise<void> {
     await this.app.init({ background: COLORS.bg, antialias: false, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, width: 800, height: 600 })
     this.host.appendChild(this.app.canvas)
-    this.board.addChild(this.grid, this.marks, this.hover, this.tokens, this.fx)
+    this.board.addChild(this.grid, this.weatherLayer, this.weatherMask, this.regionsG, this.marks, this.hover, this.tokens, this.fx)
+    this.weatherLayer.mask = this.weatherMask
     this.app.stage.addChild(this.board)
     this.bindGestures(this.app.canvas)
     void this.loadSheets()
@@ -440,8 +449,13 @@ export class BoardScene {
   private drawGrid(): void {
     const g = this.grid, s = WORLD
     g.clear()
+    // sob um cenário, as casas puxam para a cor do elemento dele (RULE_CHANGES #19)
+    const sc = this.ctl.state.scenario?.card
+    const tint = sc ? ELEMENT_BOARD_TINT[sc.element] ?? null : null
+    const cellA = tint !== null ? mixColor(COLORS.cellA, tint, 0.16) : COLORS.cellA
+    const cellB = tint !== null ? mixColor(COLORS.cellB, tint, 0.2) : COLORS.cellB
     for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
-      g.rect(x * s + 1, y * s + 1, s - 2, s - 2).fill((x + y) % 2 ? COLORS.cellA : COLORS.cellB)
+      g.rect(x * s + 1, y * s + 1, s - 2, s - 2).fill((x + y) % 2 ? cellA : cellB)
     }
     // zonas de invocação: as 4 linhas de cada lado, com uma borda discreta na cor do dono
     const mineTop = (this.ctl.human === 0 ? HEIGHT - CONFIG.deployment_rows : 0) * s
@@ -505,7 +519,21 @@ export class BoardScene {
     this.tokens.addChild(root)
     const t: Token = { lunge: null, root, body, sprite: null, fade: 1, statusBar, statusKey: '', statusIcons: new Map(), statusFx: new Map(), glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
     void this.framesFor(c.card.id).then(frames => {
-      if (!frames || root.destroyed) return
+      if (root.destroyed) return
+      if (!frames) {
+        // objeto do Ambiente sem sprite: um bloco na cor dele
+        const obj = (c.card as any).object as { color?: string | null } | undefined
+        if (c.isObject) {
+          const s = WORLD * t.extent
+          const color = hexColor(obj?.color) ?? 0x6b6f78
+          const block = new Graphics()
+            .roundRect(6, 6, s - 12, s - 12, 8).fill(color)
+            .roundRect(6, 6, s - 12, s - 12, 8).stroke({ width: 3, color: mixColor(color, 0x000000, 0.45) })
+            .roundRect(12, 12, s - 24, (s - 24) * 0.35, 5).fill({ color: 0xffffff, alpha: 0.12 })
+          body.addChild(block)
+        }
+        return
+      }
       const sprite = frames.length > 1 ? new AnimatedSprite(frames) : new Sprite(frames[0])
       if (sprite instanceof AnimatedSprite) { sprite.animationSpeed = 0.09; sprite.play() }
       body.addChild(sprite)
@@ -697,9 +725,62 @@ export class BoardScene {
     }
   }
 
+  /**
+   * O cenário em jogo no tabuleiro: casas na cor do elemento, o clima no fundo e as regiões do
+   * Ambiente. Só refaz quando o cenário ou as regiões mudam.
+   */
+  private syncScenario(): void {
+    const st = this.ctl.state
+    const key = `${st.scenario?.card.id ?? ''}|${st.regions.map(r => r.id + ':' + r.cells.join('.')).join(',')}`
+    if (key === this.scenarioKey) return
+    const cardChanged = key.split('|')[0] !== this.scenarioKey.split('|')[0]
+    this.scenarioKey = key
+    this.drawGrid()
+    this.drawRegions()
+    if (cardChanged) void this.setWeather()
+  }
+
+  /** Regiões: as casas na cor da região (ou do elemento do cenário), com a borda marcada. */
+  private drawRegions(): void {
+    const g = this.regionsG, s = WORLD
+    g.clear()
+    const st = this.ctl.state
+    for (const r of st.regions) {
+      const color = hexColor(r.color) ?? ELEMENT_BOARD_TINT[st.scenario?.card.element ?? 0] ?? 0xffffff
+      for (const k of r.cells) {
+        const x = k % 1000, y = Math.floor(k / 1000)
+        g.rect(x * s + 1, y * s + 1, s - 2, s - 2).fill({ color, alpha: 0.2 })
+        g.rect(x * s + 4, y * s + 4, s - 8, s - 8).stroke({ width: 2, color, alpha: 0.45 })
+      }
+    }
+  }
+
+  /** O clima do cenário: um efeito pixelfx em laço cobrindo o tabuleiro, por trás de tudo. */
+  private async setWeather(): Promise<void> {
+    this.weather?.destroy()
+    this.weather = null
+    const want = weatherOf(this.ctl.state.scenario?.card ?? null)
+    const s = WORLD
+    this.weatherMask.clear().rect(0, 0, WIDTH * s, HEIGHT * s).fill(0xffffff)
+    if (!want) return
+    const key = this.scenarioKey
+    const live = await this.makeLive({ pixel: { id: want.id, color: want.color, tint: null } }, { repeat: true })
+    if (!live) return
+    // outro cenário entrou enquanto carregava
+    if (key !== this.scenarioKey || this.weather) { live.destroy(); return }
+    const n = live.node
+    n.anchor.set(0.5)
+    n.position.set((WIDTH * s) / 2, (HEIGHT * s) / 2)
+    n.scale.set(Math.max((WIDTH * s) / n.texture.width, (HEIGHT * s) / n.texture.height))
+    n.alpha = CONFIG.anim_weather_alpha
+    this.weatherLayer.addChild(n)
+    this.weather = live
+  }
+
   /** Relê o estado do motor: cria, move e remove tokens; repinta realces. */
   sync(instant = false): void {
     if (!this.ready) return
+    this.syncScenario()
     // os eventos novos entram na fila antes: eles dizem que tokens ainda não podem aparecer
     // (invocação) e quais não podem sumir (morte) até a animação deles
     this.enqueue(this.ctl.pendingFx.splice(0))
@@ -828,6 +909,12 @@ export class BoardScene {
         await this.afterEntrance(d.card_id)
         return
       case Ev.CREATURE_SUMMONED: {
+        if (d.object) {
+          // objeto do Ambiente: surge junto com o cenário, sem Splash Art nem animação de invocação
+          this.pendingReveal.delete(d.creature_id)
+          this.sync(true)
+          return
+        }
         this.showWide()
         await this.afterEntrance(d.card_id)
         const cell = Array.isArray(d.cell) ? { x: d.cell[0] * WORLD, y: d.cell[1] * WORLD } : null
@@ -873,6 +960,12 @@ export class BoardScene {
         return
       }
       case Ev.EFFECT_RESOLVED:
+        if (d.effect === 'scenario_changed' || d.effect === 'scenario_expired') { this.syncScenario(); return }
+        if (d.effect === 'region_placed') {
+          this.syncScenario()
+          if (Array.isArray(d.cells)) this.flashCells(d.cells, hexColor(d.color) ?? 0xffffff)
+          return
+        }
         if (d.effect === 'stat_modifier' && d.creature_id) {
           const stats: [string, number][] = [['ATK corpo a corpo', d.atk], ['DEF', d.def], ['VEL', d.vel], ['Alcance', d.range]]
           const items = stats.filter(([, v]) => v).map(([icon, v]) => ({ icon, text: v > 0 ? `+${v}` : `−${-v}`, color: v > 0 ? BADGE_UP : BADGE_DOWN }))
@@ -892,7 +985,7 @@ export class BoardScene {
           // sequência toca em todas elas e o próximo espera
           const cells = (d.cells as number[][]).slice(0, 8).map(([x, y]) => ({ x: x * WORLD, y: y * WORLD, extent: 1 }))
           // Ataque, Área e Projétil partem de quem ativou; numa magia, do avatar do invocador
-          const origin = d.source_id ? this.creatureOrigin(d.source_id) : typeof d.owner === 'number' ? this.summonerOrigin(d.owner) : null
+          const origin = d.region ? null : d.source_id ? this.creatureOrigin(d.source_id) : typeof d.owner === 'number' ? this.summonerOrigin(d.owner) : null
           const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultAnim('effect', card?.element), 0, undefined, origin) : 0
           if (!played) await this.wait(CONFIG.anim_effect_wait)
         }
@@ -1322,6 +1415,7 @@ export class BoardScene {
     this.stepCamera(dt)
     this.auraClock += dt
     this.stepStatusIcons(dt)
+    this.weather?.step(dt / 1000)
     for (const t of this.tokenMap.values()) {
       for (const live of t.statusFx.values()) live?.step(dt / 1000)
       this.paintToken(t)

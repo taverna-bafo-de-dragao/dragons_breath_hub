@@ -10,7 +10,7 @@ import { useRouter } from 'vue-router'
 import { loadWiki } from '../data.js'
 import { breakdown } from '../engine/cost'
 import { CARD_TYPE_LABELS, CLASS_EFFECT_LABELS, CREATURE_CLASS_LABELS, ELEMENT_LABELS } from '../engine/enums'
-import { cardType, isCreature, creatureClasses, creatureElements, energyGrants, defaultEnergy } from '../engine/cards'
+import { cardType, isCreature, isScenario, creatureClasses, creatureElements, energyGrants, defaultEnergy } from '../engine/cards'
 import { effectsOfClass } from '../engine/classEffects'
 import { FILTER_AXES, queryCards, type FilterAxis } from '../engine/economy/query'
 import type { CardData } from '../engine/types'
@@ -20,6 +20,7 @@ import GameCard from '../play/GameCard.vue'
 import CardTipLayer from '../play/CardTipLayer.vue'
 import Field from './Field.vue'
 import EffectEditor from './EffectEditor.vue'
+import ScenarioEditor from './ScenarioEditor.vue'
 import AnimPreview from './AnimPreview.vue'
 import PixelFxPreview from './PixelFxPreview.vue'
 import TintField from './TintField.vue'
@@ -316,6 +317,8 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
                 <Field v-for="s in fieldsFor(draft)" :key="s.key" :obj="(draft as any)" :spec="s" />
               </div>
             </section>
+
+            <ScenarioEditor v-if="isScenario(draft)" :card="draft" />
 
             <section v-if="creature" class="mst-box">
               <h3><GameIcon name="Conjurador" :size="20" /> Classes e elementos <small>cada classe ou elemento além do principal soma 1 ao CardCost</small></h3>

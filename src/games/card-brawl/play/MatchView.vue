@@ -35,7 +35,12 @@ watch(hud, k => scene?.setHudScale(k))
 
 const spriteFor = (cardId: string): SpriteInfo | null => {
   const w = (wiki.byId as Record<string, any>)[cardId]
-  if (!w) return null
+  if (!w) {
+    // objeto do Ambiente: o sprite da carta cuja arte ele usa
+    const art = (ctl.card(cardId) as any)?.object ? (ctl.card(cardId) as any).art : null
+    const look = art ? (wiki.cards as any[]).find(l => l.artPath === art) : null
+    return look?.sprite ? { src: img(look.sprite.src), frames: look.sprite.frames, w: look.sprite.w, h: look.sprite.h } : null
+  }
   if (w.sprite) return { src: img(w.sprite.src), frames: w.sprite.frames, w: w.sprite.w, h: w.sprite.h }
   return w.art ? { src: img(w.art), frames: 1, w: 16, h: 16 } : null
 }

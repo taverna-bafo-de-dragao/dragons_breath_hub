@@ -419,7 +419,7 @@ export class MatchController {
   /** Inimigos que a criatura pode atacar agora. */
   attackTargets(me: CreatureInstance): CreatureInstance[] {
     if (!me.canAttack()) return []
-    return this.state.getCreatures(this.opponent).filter(enemy => {
+    return [...this.state.getCreatures(this.opponent), ...this.state.getObjects()].filter(enemy => {
       if (!enemy.canBeAttacked()) return false
       const d = footprintReach(me.getFootprint(), enemy.getFootprint())
       return d >= 0 && d <= me.getAttackRange()
