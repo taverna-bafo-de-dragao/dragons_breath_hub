@@ -134,7 +134,6 @@ export function soundsFor(events: MatchEvent[], human: number): void {
         break
       }
       case Ev.CREATURE_ATTACKED: playSfx('attack'); break
-      case Ev.CREATURE_DAMAGED: case Ev.SUMMONER_DAMAGED: if (d.amount > 0) playSfx('hit'); break
     }
   }
 }

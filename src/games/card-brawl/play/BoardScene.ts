@@ -22,6 +22,7 @@ import type { Cell } from '../engine/types'
 import type { Highlight, MatchController, SummonerFx } from './controller'
 import { CARDS } from './setup'
 import { playSound } from './audio'
+import { ScreenFx } from './screenFx'
 import { ELEMENT_BOARD_TINT, hexColor, mixColor, weatherOf } from './scenarioLook'
 
 export interface SpriteInfo { src: string; frames: number; w: number; h: number }
@@ -180,6 +181,8 @@ export interface HoverTip { id: number; x: number; y: number; size: number }
 export class BoardScene {
   app = new Application()
   private grid = new Graphics()
+  /** Animações que saem do tabuleiro (até o avatar no painel), numa camada por cima da tela. */
+  private screen = new ScreenFx()
   /** Clima do cenário no fundo do tabuleiro (pixelfx, em laço) e as regiões do Ambiente. */
   private weatherLayer = new Container()
   private weatherMask = new Graphics()
@@ -238,6 +241,7 @@ export class BoardScene {
   }
 
   destroy(): void {
+    this.screen.destroy()
     for (const [type, fn] of this.listeners) this.app.canvas.removeEventListener(type, fn)
     this.resizeObserver?.disconnect()
     this.ready = false
@@ -1118,14 +1122,42 @@ export class BoardScene {
     const spot = Array.isArray(d.cell) ? { x: d.cell[0] * WORLD, y: d.cell[1] * WORLD, extent: ext } : this.where(d.death_of)
     const steps = defaultChain('summoner_damage', d.element)
     if (spot && steps.length) {
-      const origin: Origin = { spot, point: this.centerOf(spot) }
-      const to = this.summonerOrigin(d.player).point
-      const target = { x: to.x - WORLD / 2, y: to.y - WORLD / 2, extent: 1 }
-      for (const step of steps) await this.playStep(step, [target], origin)
+      // por cima do tabuleiro e dos painéis, da casa da criatura até o avatar
+      const from = this.screenPoint(this.centerOf(spot)), to = this.avatarScreen(d.player)
+      for (const step of steps) { playSound(step.sound); await this.screen.fly(step, from, to, this.cellOnScreen()) }
     }
-    this.ctl.ui.hpShown[d.player] = d.hp
-    this.ctl.ui.summonerFx[d.player] = { key: ++this.fxKey, badge: { icon: 'Dano', text: `−${d.amount}`, tone: 'down' } }
-    await this.wait(CONFIG.anim_summoner_hit)
+    await this.avatarDamage(d.player, d.amount, d.hp)
+  }
+
+  /**
+   * O invocador sofreu dano: a animação de Dano padrão (Mestre › Animações › Condições › Dano) toca
+   * no avatar, com o selo; a vida só cai depois dela.
+   */
+  private async avatarDamage(player: number, amount: number, hp?: number): Promise<void> {
+    const badge = { icon: 'Dano', text: `−${amount}`, tone: 'down' as const }
+    const step = effectAnim('statuses', DAMAGE_ANIM_ID)
+    if (step) await this.playOnAvatar(player, [step], badge)
+    else { this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, badge }; await this.wait(CONFIG.anim_summoner_hit) }
+    if (hp !== undefined) this.ctl.ui.hpShown[player] = hp
+  }
+
+  /** Um ponto do tabuleiro (unidades de mundo) em px da tela. */
+  private screenPoint(p: Point): Point {
+    const g = this.board.toGlobal(p)
+    const r = (this.app.canvas as HTMLCanvasElement).getBoundingClientRect()
+    return { x: r.left + g.x, y: r.top + g.y }
+  }
+  /** O tamanho de uma casa na tela, em px. */
+  private cellOnScreen(): number {
+    const a = this.board.toGlobal({ x: 0, y: 0 }), b = this.board.toGlobal({ x: WORLD, y: 0 })
+    return Math.max(8, Math.abs(b.x - a.x))
+  }
+  /** O meio do avatar de um invocador na tela (ou além da borda do tabuleiro, se o painel não estiver lá). */
+  private avatarScreen(player: number): Point {
+    const el = document.querySelector(`.sa[data-seat="${player}"]`)
+    const r = el?.getBoundingClientRect()
+    if (r && r.width) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    return this.screenPoint(this.summonerOrigin(player).point)
   }
 
   /** O que tocar para uma animação: o efeito pixelfx ou a linha da folha (a cor livre tinge a Branca). */
@@ -1422,22 +1454,23 @@ export class BoardScene {
     const mode = step.animation ? step.mode ?? await autoMode(step.animation) : 'target'
     playSound(step.sound)
     if (mode === 'projectile' && attacker && step.animation) {
+      // o projétil voa por cima do tabuleiro e dos painéis até o avatar
       const from = this.creatureOrigin(attackerId!)
-      const visual = await this.visualOf(step.animation, step.color, step.fps ?? CONFIG.anim_fps, step.tint ?? null)
-      const to = this.summonerOrigin(player).point
-      if (from && visual) await this.playVisual(visual, 'projectile', [{ x: to.x - WORLD / 2, y: to.y - WORLD / 2, extent: 1 }], from)
-      if (hp !== undefined) this.ctl.ui.hpShown[player] = hp
-      this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, badge: { icon: 'Dano', text: `−${amount}`, tone: 'down' } }
-      await this.wait(CONFIG.anim_summoner_hit)
+      if (from) await this.screen.fly(step, this.screenPoint(from.point), this.avatarScreen(player), this.cellOnScreen())
+      await this.avatarDamage(player, amount, hp)
       return
     }
     const pixel = isPixelFx(step.animation) ? { id: pixelFxId(step.animation!), color: step.color } : undefined
     const name = pixel ? undefined : step.animation?.split('/').pop()?.replace(/\.png$/i, '')
     const tinted = tintNumber(step.tint) !== null
-    this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, src: name ? `${FX_BASE}all/${name}.webp` : undefined, pixel, tint: step.tint ?? null, row: tinted ? WHITE_ROW : row, fps, badge: { icon: 'Dano', text: `−${amount}`, tone: 'down' } }
-    // a vida só cai quando o golpe termina
-    await this.wait(Math.max(CONFIG.anim_summoner_hit, frames ? (frames / fps) * 1000 : 0))
-    if (hp !== undefined) this.ctl.ui.hpShown[player] = hp
+    if (step.animation) {
+      // o golpe no avatar; depois dele, o Dano (e só então a vida cai)
+      this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, src: name ? `${FX_BASE}all/${name}.webp` : undefined, pixel, tint: step.tint ?? null, row: tinted ? WHITE_ROW : row, fps }
+      let ms = frames ? (frames / fps) * 1000 : 0
+      if (pixel) ms = (((await loadPixelFx(pixel.id))?.meta?.duration ?? 1) / Math.max(0.1, CONFIG.anim_pixelfx_speed)) * 1000
+      await this.wait(Math.max(CONFIG.anim_summoner_hit, ms))
+    }
+    await this.avatarDamage(player, amount, hp)
   }
 
   private async summonerBadge(player: number, badge: { icon: string; text: string; tone: 'up' | 'down' }): Promise<void> {
