@@ -6,6 +6,7 @@ import { wiki } from '../data.js'
 import SpriteAnim from '../SpriteAnim.vue'
 import { CARDS } from './setup'
 import { useProgress } from './store'
+import { VERSION_LABEL } from '../version'
 
 const emit = defineEmits<{ (e: 'go', screen: string): void; (e: 'wiki'): void; (e: 'hub'): void }>()
 const progress = useProgress()
@@ -50,5 +51,6 @@ const ITEMS = [
         <span><b>Como jogar</b><small>Regras, mecânicas e todas as cartas na Wiki</small></span>
       </button>
     </nav>
+    <span class="mm-version" title="Versão do jogo">{{ VERSION_LABEL }}</span>
   </div>
 </template>

@@ -162,6 +162,9 @@
 }
 .mm { position: relative; }
 .mm-hub { position: absolute; top: 14px; left: var(--gutter); }
+/* versão do jogo: discreta, no canto do menu e no fim dos créditos */
+.mm-version { position: absolute; right: var(--gutter); bottom: 12px; font-size: 12px; letter-spacing: 0.04em; color: var(--cb-muted, rgba(255, 255, 255, 0.45)); user-select: text; }
+.cr-version { position: static; margin-top: 8px; }
 
 /* perfil: avatar (o sprite de uma carta da coleção) */
 .pf-avatar { display: flex; gap: 16px; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 12px; }

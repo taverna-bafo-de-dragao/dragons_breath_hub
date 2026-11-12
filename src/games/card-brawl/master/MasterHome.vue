@@ -9,6 +9,7 @@ import { CONFIG_SPECS } from '../engine/config'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
+import { VERSION_LABEL } from '../version'
 
 const router = useRouter()
 // o relatório do último "Aplicar patch" (a página recarregou com a base nova)
@@ -46,7 +47,7 @@ const ITEMS = computed(() => [
     <header class="mh-head">
       <button class="cb-btn ghost" title="Voltar ao Hub" @click="router.push('/')"><LayoutGrid :size="15" /> Hub</button>
       <div>
-        <span class="op-kicker">Card Brawl Tactics</span>
+        <span class="op-kicker">Card Brawl Tactics · {{ VERSION_LABEL }}</span>
         <h1>Mestre</h1>
       </div>
       <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>

@@ -14,6 +14,7 @@ import { CONFIG, CONFIG_DEFAULTS, CONFIG_SPECS, applyConfig, type ConfigKey, typ
 import { gameIcon, setIconOverride, setTermIcon, type IconChoice } from '../icons'
 import termIconsJson from '../data/term_icons.json'
 import { patchBlock } from '../patch/applyPatch'
+import { GAME_VERSION } from '../version'
 import { BASE_DEFAULTS, BASE_EFFECT_ANIMS, setEffectAnim, setElementDefaults, type EffectGroup, type ElementDefaults } from '../play/animDefaults'
 import type { AnimStep } from '../play/animChain'
 import { TEXT_GROUPS, applyText, originalText, type TextGroupId } from './texts'
@@ -553,7 +554,7 @@ export function patchMarkdown(): string {
   const lines: string[] = [
     '# Patch de cartas, oponentes, coleções e configurações — Card Brawl Tactics',
     '',
-    `Gerado em ${stamp} (UTC) pela página do Mestre. ${ids.length} carta(s), ${opps.length} oponente(s), ${cols.length} coleção(ões) alterada(s), ${newCols.length} coleção(ões) nova(s), ${cfg.length} configuração(ões).`,
+    `Gerado em ${stamp} (UTC) pela página do Mestre, versão do jogo ${GAME_VERSION}. ${ids.length} carta(s), ${opps.length} oponente(s), ${cols.length} coleção(ões) alterada(s), ${newCols.length} coleção(ões) nova(s), ${cfg.length} configuração(ões).`,
     '',
     'Cada seção traz as mudanças campo a campo e, no bloco `json`, a carta inteira como deve ficar em `src/games/card-brawl/data/cards.json` (a chave é o `id`).',
     '',

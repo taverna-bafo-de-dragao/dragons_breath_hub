@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { wiki } from '../data.js'
 import SpriteAnim from '../SpriteAnim.vue'
 import ScreenHead from './ScreenHead.vue'
+import { VERSION_LABEL } from '../version'
 
 const emit = defineEmits<{ (e: 'back'): void }>()
 const ROSTER: [string, string[]][] = [
@@ -28,5 +29,6 @@ const mascots = computed(() => ['halfling_bard', 'goblin_occultist', 'lizardfolk
         <dd v-for="n in names" :key="n">{{ n }}</dd>
       </div>
     </dl>
+    <p class="mm-version cr-version">Card Brawl Tactics {{ VERSION_LABEL }}</p>
   </div>
 </template>
