@@ -986,7 +986,7 @@ export class BoardScene {
           const cells = (d.cells as number[][]).slice(0, 8).map(([x, y]) => ({ x: x * WORLD, y: y * WORLD, extent: 1 }))
           // Ataque, Área e Projétil partem de quem ativou; numa magia, do avatar do invocador
           const origin = d.region ? null : d.source_id ? this.creatureOrigin(d.source_id) : typeof d.owner === 'number' ? this.summonerOrigin(d.owner) : null
-          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultAnim('effect', card?.element), 0, undefined, origin) : 0
+          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultAnim('effect', card?.element), 0, undefined, origin, d.hit !== false) : 0
           if (!played) await this.wait(CONFIG.anim_effect_wait)
         }
         return
@@ -999,7 +999,7 @@ export class BoardScene {
    * `defaultRow`. `reveal` dispara no meio do 1º passo. `origin` é de onde partem Ataque, Área e
    * Projétil (a criatura que agiu, ou o avatar numa magia). Devolve quantos passos tocaram.
    */
-  private async playChain(card: any, kind: AnimKind, spots: Spot[], fallback: AnimStep | null, defaultRow: number, reveal?: () => void, origin: Origin | null = null): Promise<number> {
+  private async playChain(card: any, kind: AnimKind, spots: Spot[], fallback: AnimStep | null, defaultRow: number, reveal?: () => void, origin: Origin | null = null, perTarget = true): Promise<number> {
     let played = 0
     for (const [i, step] of animChain(card, kind).entries()) {
       const useDefault = i === 0 && !step.animation && !!fallback?.animation
@@ -1012,7 +1012,7 @@ export class BoardScene {
       const visual = await this.visualOf(path, isPixelFx(path) ? color : color ?? defaultRow, fps, tint)
       if (!visual) continue
       const mode = (step.mode ?? (useDefault ? fallback?.mode : null)) ?? await autoMode(path)
-      await this.playVisual(visual, mode, spots, origin, i === 0 && reveal ? 0.5 : -1, i === 0 ? reveal : undefined)
+      await this.playVisual(visual, mode, spots, origin, i === 0 && reveal ? 0.5 : -1, i === 0 ? reveal : undefined, perTarget)
       played++
     }
     return played
@@ -1037,22 +1037,26 @@ export class BoardScene {
   }
 
   /**
-   * Toca uma animação conforme o tipo dela:
-   * - Ataque e Área: uma vez, partindo da origem, virada para o meio dos alvos;
+   * Toca uma animação conforme o tipo dela, em cada alvo (até 8), todos ao mesmo tempo:
+   * - Ataque e Área: partindo da origem, virada para cada alvo (sem alvo atingido, `perTarget`
+   *   falso: uma vez só, virada para o meio da área);
    * - Projétil: um por alvo (até 8), voando da origem até ele;
    * - Alvo (e Status num passo avulso): sobre cada alvo, como sempre.
    * Sem origem conhecida, tudo toca sobre os alvos.
    */
-  private async playVisual(v: Visual, mode: AnimMode, spots: Spot[], origin: Origin | null, midAt = -1, onMid?: () => void): Promise<void> {
+  private async playVisual(v: Visual, mode: AnimMode, spots: Spot[], origin: Origin | null, midAt = -1, onMid?: () => void, perTarget = true): Promise<void> {
     const targets = spots.slice(0, 8)
     if (origin && targets.length && (mode === 'attack' || mode === 'area')) {
-      const to = this.centroid(targets)
-      const aim = this.aimFrom(origin.point, to)
-      const live = await this.makeLive(v, { ...aim, look: mode === 'attack' && origin.spot ? this.creatureLookAt(origin.spot) : null })
-      if (!live) { onMid?.(); return }
-      this.placeAtOrigin(live, origin, to, aim.angle)
-      this.fx.addChild(live.node)
-      await this.runLive(live, { midAt, onMid })
+      const aims = perTarget ? targets.map(t => this.centerOf(t)) : [this.centroid(targets)]
+      await Promise.all(aims.map(async (to, j) => {
+        if (Math.hypot(to.x - origin.point.x, to.y - origin.point.y) < 1) return
+        const aim = this.aimFrom(origin.point, to)
+        const live = await this.makeLive(v, { ...aim, look: mode === 'attack' && origin.spot ? this.creatureLookAt(origin.spot) : null })
+        if (!live) { if (j === 0) onMid?.(); return }
+        this.placeAtOrigin(live, origin, to, aim.angle)
+        this.fx.addChild(live.node)
+        await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined })
+      }))
       return
     }
     if (origin && targets.length && mode === 'projectile') {

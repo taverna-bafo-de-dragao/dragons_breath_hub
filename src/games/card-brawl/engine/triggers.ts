@@ -254,6 +254,8 @@ export class TriggerBus {
         owner, cells: TriggerBus.cellsOf(ctx),
         // de onde a animação parte: a criatura que ativou (0 numa magia: o avatar do invocador)
         source_id: ctx.sourceCreature?.instanceId ?? 0,
+        // atingiu alguém (cells = os alvos) ou só a área vazia (cells = as casas dela)
+        hit: ctx.targets.length > 0,
       }))
     }
     return events

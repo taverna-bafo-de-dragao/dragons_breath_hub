@@ -283,6 +283,18 @@ describe('#15 área sempre pergunta a direção e aparece', () => {
     m.submit(Action.chooseTarget(0, choice.cells.find(c => c.y < choice.origin.y)!))
     expect(victim.currentDef).toBeLessThan(before)
   })
+  it('com vários alvos, o efeito lista a casa de cada um (a animação toca em todos)', () => {
+    m.triggers.interactiveSeats = [0]
+    const a = place(m, 'lizardfolk_gladiator', 1, at(7, 7))
+    const b = place(m, 'lizardfolk_gladiator', 1, at(7, 6))
+    m.summonCreature(0, card<CreatureCardData>('young_red_dragon'), at(7, 9))
+    const choice = m.pendingTargetChoice()!
+    const r = m.submit(Action.chooseTarget(0, choice.cells.find(c => c.y < choice.origin.y)!))
+    const resolved = r.events.find(e => e.type === Ev.EFFECT_RESOLVED && e.data.card_id === 'young_red_dragon')!
+    const cells = (resolved.data.cells as number[][]).map(([x, y]) => `${x},${y}`)
+    expect(resolved.data.hit).toBe(true)
+    expect(cells).toEqual(expect.arrayContaining([`${a.anchor.x},${a.anchor.y}`, `${b.anchor.x},${b.anchor.y}`]))
+  })
   it('o efeito vem antes do dano que ele causa (a animação toca antes do token sofrer)', () => {
     m.triggers.interactiveSeats = [0]
     const victim = place(m, 'lizardfolk_gladiator', 1, at(7, 6))
