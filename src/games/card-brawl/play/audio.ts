@@ -14,6 +14,8 @@ const SFX_FILE: Record<Sfx, string> = {
 }
 export type Track = 'menu' | 'match'
 const TRACK_FILE: Record<Track, string> = { menu: 'music/menu.mp3', match: 'music/match.mp3' }
+/** A música do menu toca uma vez só (não volta ao começo); a da partida fica em laço. */
+const TRACK_LOOP: Record<Track, boolean> = { menu: false, match: true }
 
 const hasAudio = typeof window !== 'undefined' && typeof Audio !== 'undefined'
 const effectsVolume = () => settings.volumes.master * settings.volumes.effects
@@ -21,7 +23,7 @@ const musicVolume = () => settings.volumes.master * settings.volumes.music
 
 let unlocked = false
 let music: HTMLAudioElement | null = null
-let wanted: { src: string; loop: boolean } | null = null
+let wanted: { src: string; loop: boolean; theme?: boolean } | null = null
 const lastPlayed = new Map<string, number>()
 
 /** Caminho público de um res:// do Godot (temas e vozes das cartas). */
@@ -76,12 +78,15 @@ export function playVoice(res: string | null | undefined): void {
 function startMusic(): void {
   if (!hasAudio || !unlocked || !wanted) return
   const full = new URL(wanted.src, location.href).href
+  // a mesma música já tocou até o fim (menu): não recomeça ao trocar de tela
+  if (music && music.src === full && music.ended) return
   if (music && music.src === full) { music.volume = Math.min(1, musicVolume()); if (music.paused && musicVolume() > 0) void music.play().catch(() => {}); return }
   music?.pause()
   music = new Audio(wanted.src)
   music.loop = wanted.loop
   music.volume = Math.min(1, musicVolume())
-  if (!wanted.loop) music.onended = () => { if (resumeTrack) playMusic(resumeTrack) }
+  // tema de carta: ao acabar, volta a música de fundo
+  if (wanted.theme) music.onended = () => { if (resumeTrack) playMusic(resumeTrack) }
   if (musicVolume() > 0) void music.play().catch(() => {})
 }
 
@@ -90,7 +95,7 @@ let resumeTrack: Track | null = null
 /** Música de fundo de uma tela (null = silêncio). */
 export function playMusic(track: Track | null): void {
   resumeTrack = track
-  wanted = track ? { src: BASE + TRACK_FILE[track], loop: true } : null
+  wanted = track ? { src: BASE + TRACK_FILE[track], loop: TRACK_LOOP[track] } : null
   if (!wanted) { music?.pause(); music = null; return }
   startMusic()
 }
@@ -99,7 +104,7 @@ export function playMusic(track: Track | null): void {
 export function playTheme(res: string | null | undefined): void {
   const src = cardAudio(res)
   if (!src) return
-  wanted = { src, loop: false }
+  wanted = { src, loop: false, theme: true }
   startMusic()
 }
 
@@ -117,7 +122,7 @@ if (hasAudio) {
     if (!music) return
     music.volume = Math.min(1, musicVolume())
     if (musicVolume() <= 0) music.pause()
-    else if (music.paused && unlocked) void music.play().catch(() => {})
+    else if (music.paused && !music.ended && unlocked) void music.play().catch(() => {})
   })
 }
 
