@@ -30,7 +30,7 @@ const setFps = (v: string) => { props.step.fps = Math.max(1, Math.min(60, Number
   <div class="ma-row">
     <div class="mst-step-form">
       <label class="mf">
-        <span class="mf-label"><Film :size="13" /> Folha</span>
+        <span class="mf-label"><Film :size="13" /> Animação</span>
         <select :value="step.animation ?? ''" @change="setSheet(($event.target as HTMLSelectElement).value)">
           <option value="">— nenhuma —</option>
           <optgroup label="Folhas do jogo">
@@ -42,13 +42,6 @@ const setFps = (v: string) => { props.step.fps = Math.max(1, Math.min(60, Number
         </select>
       </label>
       <label class="mf">
-        <span class="mf-label">{{ isPixelFx(step.animation) ? 'Cor (paleta)' : 'Cor (linha da folha)' }}</span>
-        <select :value="step.color ?? ''" :disabled="!!step.tint" @change="setColor(($event.target as HTMLSelectElement).value)">
-          <option v-if="isPixelFx(step.animation)" value="">Paleta do efeito</option>
-          <option v-for="o in OPTIONS.effectColor" :key="o.value" :value="o.value">{{ o.label }}</option>
-        </select>
-      </label>
-      <label class="mf">
         <span class="mf-label">Tipo</span>
         <select :value="step.mode ?? ''" :title="ANIM_MODES.find(m => m.value === modeNow())?.hint" @change="setMode(($event.target as HTMLSelectElement).value)">
           <option value="">{{ autoLabel() }}</option>
@@ -56,10 +49,17 @@ const setFps = (v: string) => { props.step.fps = Math.max(1, Math.min(60, Number
         </select>
       </label>
       <label class="mf">
-        <span class="mf-label">Atingir</span>
+        <span class="mf-label">Local</span>
         <select :value="step.aim ?? ''" title="Onde a animação atinge o alvo (Padrão: como sempre, sem mirar um ponto)" @change="setAim(($event.target as HTMLSelectElement).value)">
           <option value="">Padrão</option>
           <option v-for="a in ANIM_AIMS" :key="a.value" :value="a.value">{{ a.label }}</option>
+        </select>
+      </label>
+      <label class="mf">
+        <span class="mf-label">{{ isPixelFx(step.animation) ? 'Cor (paleta)' : 'Cor (linha da folha)' }}</span>
+        <select :value="step.color ?? ''" :disabled="!!step.tint" @change="setColor(($event.target as HTMLSelectElement).value)">
+          <option v-if="isPixelFx(step.animation)" value="">Paleta do efeito</option>
+          <option v-for="o in OPTIONS.effectColor" :key="o.value" :value="o.value">{{ o.label }}</option>
         </select>
       </label>
       <TintField :value="step.tint" @update="setTint" />

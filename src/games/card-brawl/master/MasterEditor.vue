@@ -444,7 +444,7 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
                     <b class="mst-step-n">{{ st.i + 1 }}</b>
                     <div class="mst-step-form">
                       <label class="mf">
-                        <span class="mf-label"><Film :size="13" /> Folha</span>
+                        <span class="mf-label"><Film :size="13" /> Animação</span>
                         <select :value="st.step.animation ?? ''" @change="setStep(a.prefix, st.i, 'animation', ($event.target as HTMLSelectElement).value || null)">
                           <option value="">{{ st.i === 0 ? (defaultAnim(a.prefix, (draft as any).element).animation ? 'Padrão do elemento' : '— nenhuma —') : '— escolha —' }}</option>
                           <optgroup label="Folhas do jogo">
@@ -456,13 +456,6 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
                         </select>
                       </label>
                       <label class="mf">
-                        <span class="mf-label">Cor (linha da folha)</span>
-                        <select :value="st.step.color ?? ''" @change="setStep(a.prefix, st.i, 'color', ($event.target as HTMLSelectElement).value === '' ? null : Number(($event.target as HTMLSelectElement).value))">
-                          <option value="">{{ st.pixel && !st.usesDefault ? 'Paleta do efeito' : colorNull(a.prefix, st.i) }}</option>
-                          <option v-for="o in OPTIONS.effectColor" :key="o.value" :value="o.value">{{ o.label }}</option>
-                        </select>
-                      </label>
-                      <label class="mf">
                         <span class="mf-label">Tipo</span>
                         <select :value="st.step.mode ?? ''" @change="setStep(a.prefix, st.i, 'mode', ($event.target as HTMLSelectElement).value || null)">
                           <option value="">{{ autoModeNow(st.path) ? `Automático (${animModeLabel(autoModeNow(st.path)!)})` : 'Automático' }}</option>
@@ -470,10 +463,17 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
                         </select>
                       </label>
                       <label class="mf">
-                        <span class="mf-label">Atingir</span>
+                        <span class="mf-label">Local</span>
                         <select :value="st.step.aim ?? ''" title="Onde a animação atinge o alvo (Padrão: como sempre, sem mirar um ponto)" @change="setStep(a.prefix, st.i, 'aim', ($event.target as HTMLSelectElement).value || null)">
                           <option value="">Padrão</option>
                           <option v-for="o in ANIM_AIMS" :key="o.value" :value="o.value">{{ o.label }}</option>
+                        </select>
+                      </label>
+                      <label class="mf">
+                        <span class="mf-label">Cor (linha da folha)</span>
+                        <select :value="st.step.color ?? ''" @change="setStep(a.prefix, st.i, 'color', ($event.target as HTMLSelectElement).value === '' ? null : Number(($event.target as HTMLSelectElement).value))">
+                          <option value="">{{ st.pixel && !st.usesDefault ? 'Paleta do efeito' : colorNull(a.prefix, st.i) }}</option>
+                          <option v-for="o in OPTIONS.effectColor" :key="o.value" :value="o.value">{{ o.label }}</option>
                         </select>
                       </label>
                       <TintField :value="st.step.tint" @update="v => setStep(a.prefix, st.i, 'tint', v)" />
