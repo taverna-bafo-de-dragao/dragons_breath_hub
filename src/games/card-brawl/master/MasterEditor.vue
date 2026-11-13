@@ -210,7 +210,7 @@ function setStep(prefix: AnimKind, i: number, field: keyof AnimStep, value: stri
   if (!d) return
   const key = field === 'animation' ? prefix + '_animation' : prefix + '_animation_' + field
   // cor livre vazia não fica gravada na carta
-  if ((field === 'tint' || field === 'mode' || field === 'sound' || field === 'aim') && (!value || (field === 'aim' && value === 'center'))) { if (i === 0) delete d[key]; else delete (extrasOf(prefix)[i - 1] as any)[field]; return }
+  if ((field === 'tint' || field === 'mode' || field === 'sound' || field === 'aim') && !value) { if (i === 0) delete d[key]; else delete (extrasOf(prefix)[i - 1] as any)[field]; return }
   if (i === 0) d[key] = value
   else (extrasOf(prefix)[i - 1] as any)[field] = value
 }
@@ -471,7 +471,8 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
                       </label>
                       <label class="mf">
                         <span class="mf-label">Atingir</span>
-                        <select :value="st.step.aim ?? 'center'" title="Onde a animação atinge o alvo" @change="setStep(a.prefix, st.i, 'aim', ($event.target as HTMLSelectElement).value)">
+                        <select :value="st.step.aim ?? ''" title="Onde a animação atinge o alvo (Padrão: como sempre, sem mirar um ponto)" @change="setStep(a.prefix, st.i, 'aim', ($event.target as HTMLSelectElement).value || null)">
+                          <option value="">Padrão</option>
                           <option v-for="o in ANIM_AIMS" :key="o.value" :value="o.value">{{ o.label }}</option>
                         </select>
                       </label>

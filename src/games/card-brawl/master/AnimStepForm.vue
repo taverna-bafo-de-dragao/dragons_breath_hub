@@ -22,7 +22,7 @@ const setMode = (v: string) => { if (v) props.step.mode = v as AnimMode; else de
 const autoLabel = () => { const m = autoModeNow(props.step.animation); return m ? `Automático (${animModeLabel(m)})` : 'Automático' }
 const modeNow = () => props.step.mode ?? autoModeNow(props.step.animation) ?? 'target'
 const setSound = (v: string | null) => { if (v) props.step.sound = v; else delete props.step.sound }
-const setAim = (v: string) => { if (v && v !== 'center') props.step.aim = v as AnimAim; else delete props.step.aim }
+const setAim = (v: string) => { if (v) props.step.aim = v as AnimAim; else delete props.step.aim }
 const setFps = (v: string) => { props.step.fps = Math.max(1, Math.min(60, Number(v) || 15)) }
 </script>
 
@@ -57,7 +57,8 @@ const setFps = (v: string) => { props.step.fps = Math.max(1, Math.min(60, Number
       </label>
       <label class="mf">
         <span class="mf-label">Atingir</span>
-        <select :value="step.aim ?? 'center'" title="Onde a animação atinge o alvo" @change="setAim(($event.target as HTMLSelectElement).value)">
+        <select :value="step.aim ?? ''" title="Onde a animação atinge o alvo (Padrão: como sempre, sem mirar um ponto)" @change="setAim(($event.target as HTMLSelectElement).value)">
+          <option value="">Padrão</option>
           <option v-for="a in ANIM_AIMS" :key="a.value" :value="a.value">{{ a.label }}</option>
         </select>
       </label>

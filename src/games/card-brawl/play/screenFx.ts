@@ -54,8 +54,8 @@ export class ScreenFx {
     if (!step.animation) return
     const full = Math.hypot(to.x - from.x, to.y - from.y)
     if (full < 1) return
-    // a ponta do efeito (o que ele desenha à frente da origem) para no centro do destino
-    if (isPixelFx(step.animation)) {
+    // com um ponto escolhido (Atingir), a ponta do efeito para nele; no Padrão, voa até o destino
+    if (step.aim && isPixelFx(step.animation)) {
       const tip = Math.min((await effectReach(pixelFxId(step.animation))) * (cellPx / PIXELFX_BODY), full * 0.9)
       to = { x: to.x - ((to.x - from.x) / full) * tip, y: to.y - ((to.y - from.y) / full) * tip }
     }

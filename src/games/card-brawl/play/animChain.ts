@@ -15,11 +15,14 @@ export interface AnimStep {
   mode?: AnimMode | null
   /** Som que toca junto com a animação ("sfx/hit.wav", de public/games/card-brawl-web/sfx); vazio = nenhum. */
   sound?: string | null
-  /** Onde a animação atinge o alvo: centro (padrão), cima, baixo, esquerda ou direita do token. */
+  /**
+   * Onde a animação atinge o alvo: vazio = Padrão (como sempre: sem mirar um ponto); ou o centro, ou
+   * cima, baixo, esquerda ou direita do token.
+   */
   aim?: AnimAim | null
 }
 
-/** O ponto do alvo que a animação atinge (a borda do token, ou o meio dele). */
+/** O ponto do alvo que a animação atinge (a borda do token, ou o meio dele). Sem escolha, o Padrão. */
 export type AnimAim = 'center' | 'top' | 'bottom' | 'left' | 'right'
 export const ANIM_AIMS: { value: AnimAim; label: string }[] = [
   { value: 'center', label: 'Centro' }, { value: 'top', label: 'Cima' }, { value: 'bottom', label: 'Baixo' },

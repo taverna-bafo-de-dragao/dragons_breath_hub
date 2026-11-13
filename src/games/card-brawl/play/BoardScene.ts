@@ -1212,9 +1212,9 @@ export class BoardScene {
         if (!live.pixel && aim.flip) live.node.scale.x *= -1
         live.node.position.set(origin.point.x, origin.point.y)
         this.fx.addChild(live.node)
-        // a ponta do projétil (o que ele desenha à frente da origem) para no ponto atingido
+        // com um ponto escolhido (Atingir), a ponta do projétil para nele; no Padrão, voa até o alvo como sempre
         const dist = Math.hypot(to.x - origin.point.x, to.y - origin.point.y)
-        const tip = 'pixel' in v ? Math.min((await effectReach(v.pixel.id)) * k, dist * 0.9) : 0
+        const tip = side && 'pixel' in v ? Math.min((await effectReach(v.pixel.id)) * k, dist * 0.9) : 0
         const end = { x: to.x - ((to.x - origin.point.x) / dist) * tip, y: to.y - ((to.y - origin.point.y) / dist) * tip }
         const time = Math.max(0.18, Math.hypot(end.x - origin.point.x, end.y - origin.point.y) / (WORLD * Math.max(0.5, CONFIG.anim_projectile_speed)))
         await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined, move: { from: origin.point, to: end, time } })
