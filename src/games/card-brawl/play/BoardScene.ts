@@ -217,6 +217,8 @@ export class BoardScene {
   private pan = { x: 0, y: 0 }
   private mouse: { x: number; y: number } | null = null
   private wideUntil = 0
+  /** Carta invocada ou efeito especial ativado: zoom mínimo até a fila de animações acabar. */
+  private holdWide = false
   private pointers = new Map<number, { x: number; y: number; type: string }>()
   private gesture: { moved: boolean; startDist: number; startZoom: number; last: { x: number; y: number } } | null = null
   private listeners: [string, EventListener][] = []
@@ -282,7 +284,7 @@ export class BoardScene {
   /** Para onde a câmera vai agora. */
   private cameraTarget(): { scale: number; x: number; y: number } {
     const w = this.host.clientWidth, h = this.host.clientHeight
-    const wide = this.ctl.wantsWideView() || performance.now() < this.wideUntil
+    const wide = this.ctl.wantsWideView() || this.holdWide || performance.now() < this.wideUntil
     // toque: zoom manual sobre o encaixe
     if (this.zoom > 1 && !wide) {
       const scale = this.fit.scale * this.zoom
@@ -904,6 +906,8 @@ export class BoardScene {
     } finally {
       this.running = false
       this.ctl.ui.animating = false
+      // a última animação da carta acabou: a câmera volta (depois do respiro de sempre)
+      if (this.holdWide) { this.holdWide = false; this.showWide() }
       // fila vazia: o painel e as fichas mostram o estado de verdade
       for (const k of Object.keys(this.ctl.ui.defShown)) delete this.ctl.ui.defShown[Number(k)]
       for (const k of Object.keys(this.ctl.ui.hpShown)) delete this.ctl.ui.hpShown[Number(k)]
@@ -976,6 +980,7 @@ export class BoardScene {
           this.sync(true)
           return
         }
+        this.holdWide = true
         this.showWide()
         await this.afterEntrance(d.card_id)
         const cell = Array.isArray(d.cell) ? { x: d.cell[0] * WORLD, y: d.cell[1] * WORLD } : null
@@ -1043,6 +1048,16 @@ export class BoardScene {
           return
         }
         this.showWide()
+        {
+          // efeito especial ativado (com ou sem casas atingidas): zoom mínimo até a última animação, a
+          // carta apresentada no centro e, depois, a Ativação na origem (ou no avatar, numa magia)
+          const activated = CARDS.get(d.card_id) as any
+          if (!d.region && d.trigger !== undefined && activated) {
+            this.holdWide = true
+            await this.ctl.presentCard(activated.id)
+            await this.playActivation(activated, d.source_id ? this.creatureOrigin(d.source_id) : null, typeof d.owner === 'number' ? d.owner : -1)
+          }
+        }
         if (Array.isArray(d.cells) && d.cells.length) {
           const card = CARDS.get(d.card_id) as any
           this.flashCells(d.cells, ELEMENT_TINT[card?.element ?? 0] ?? 0xffffff)
@@ -1051,9 +1066,6 @@ export class BoardScene {
           const cells = this.spotsOfCells(d.cells as number[][]).slice(0, 8)
           // Ataque, Área e Projétil partem de quem ativou; numa magia, do avatar do invocador
           const origin = d.region ? null : d.source_id ? this.creatureOrigin(d.source_id) : typeof d.owner === 'number' ? this.summonerOrigin(d.owner) : null
-          // Ativação: quando o gatilho do efeito especial dispara, na origem (ou no avatar, numa magia);
-          // o efeito só toca depois dela
-          if (!d.region && d.trigger !== undefined && card) await this.playActivation(card, d.source_id ? this.creatureOrigin(d.source_id) : null, typeof d.owner === 'number' ? d.owner : -1)
           const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultChain('effect', card?.element), 0, undefined, origin, d.hit !== false) : 0
           if (!played) await this.wait(CONFIG.anim_effect_wait)
         }

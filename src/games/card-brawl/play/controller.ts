@@ -212,7 +212,7 @@ export class MatchController {
       this.entranceChain = this.entranceChain
         .then(async () => {
           // criatura invocada (de qualquer invocador): primeiro a carta no centro da tela, com o inspetor nela
-          if (summoned) await this.present(card.id)
+          if (summoned) await this.presentCard(card.id)
           if (splash && settings.splashEntrance) {
             this.ui.entrance = { cardId: card.id, splash, key: ++this.logId }
             playSfx('splash_art')
@@ -238,7 +238,7 @@ export class MatchController {
   isEntering(cardId: string): boolean { return (this.entering.get(cardId) ?? 0) > 0 }
 
   /** A carta no centro da tela, no desenho da mão, por um instante; o inspetor mostra os detalhes dela. */
-  private async present(cardId: string): Promise<void> {
+  async presentCard(cardId: string): Promise<void> {
     if (CONFIG.ui_card_present <= 0) return
     const before = this.ui.inspect
     this.ui.presenting = { cardId, key: ++this.logId }
