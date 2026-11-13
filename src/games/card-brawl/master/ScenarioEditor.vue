@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Cartas de cenário (RULE_CHANGES #19): os elementos e a Energia Elemental que concede aos dois
 // invocadores, o clima no fundo do tabuleiro e o efeito Ambiente (objetos e regiões).
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { Plus, Trash2, Mountain, Shapes, CloudRain } from 'lucide-vue-next'
 import { ELEMENT_LABELS, TARGET_SHAPE_LABELS, TargetShape } from '../engine/enums'
 import { scenarioElements, scenarioEnergy } from '../engine/cards'
@@ -78,10 +78,30 @@ const iconsFor = (i: number) => {
   const q = norm((iconQuery[i] ?? '').trim())
   return GAME_ICON_NAMES.filter(n => !q || norm(n).includes(q)).slice(0, 60)
 }
+// Material Design: todos os ícones (carregados uma vez, quando a aba abre); busca em inglês
+const iconTab = reactive<Record<number, 'jogo' | 'mdi'>>({})
+const mdiIcons = ref<Record<string, string> | null>(null)
+const mdiLoading = ref(false)
+async function openMdi(i: number): Promise<void> {
+  iconTab[i] = 'mdi'
+  if (mdiIcons.value || mdiLoading.value) return
+  mdiLoading.value = true
+  mdiIcons.value = { ...(await import('@mdi/js')) } as unknown as Record<string, string>
+  mdiLoading.value = false
+}
+const mdiFor = (i: number) => {
+  if (!mdiIcons.value) return []
+  const q = (iconQuery[i] ?? '').trim().toLowerCase().replace(/[\s_-]+/g, '')
+  return Object.keys(mdiIcons.value).filter(k => k.startsWith('mdi') && (!q || k.toLowerCase().includes(q))).slice(0, 80)
+}
+const mdiLabel = (n: string) => n.replace(/^mdi:/, '').slice(3).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+function pickGameIcon(o: EnvironmentObjectData, n: string): void { o.icon = n; delete o.icon_path }
+function pickMdi(o: EnvironmentObjectData, n: string): void { if (mdiIcons.value) { o.icon = `mdi:${n}`; o.icon_path = mdiIcons.value[n] } }
+const iconLabel = (o: EnvironmentObjectData) => (o.icon?.startsWith('mdi:') ? mdiLabel(o.icon) : o.icon)
 function setLook(o: EnvironmentObjectData, kind: string): void {
   if (kind === 'icon') { o.sprite = null; if (!o.icon) o.icon = 'Cenário' }
-  else if (kind === 'color') { o.sprite = null; o.icon = null }
-  else { o.icon = null; o.sprite = kind }
+  else if (kind === 'color') { o.sprite = null; o.icon = null; delete o.icon_path }
+  else { o.icon = null; delete o.icon_path; o.sprite = kind }
 }
 const lookOf = (o: EnvironmentObjectData) => (o.sprite ? o.sprite : o.icon ? 'icon' : 'color')
 /** As cores dos elementos, para escolher com um clique (além do seletor de cor). */
@@ -168,11 +188,21 @@ const REGION_SHAPES = OPTIONS.shape.filter(o => o.value !== TargetShape.SINGLE &
           </span>
         </div>
         <div v-if="o.icon && !o.sprite" class="mf sc-icon">
-          <span class="mf-label">Ícone <small>{{ o.icon }}</small></span>
-          <input type="search" placeholder="Buscar ícone…" :value="iconQuery[i] ?? ''" @input="iconQuery[i] = ($event.target as HTMLInputElement).value" />
-          <span class="sc-icons">
-            <button v-for="n in iconsFor(i)" :key="n" type="button" :class="{ on: o.icon === n }" :title="n" @click="o.icon = n">
+          <span class="mf-label">Ícone <small>{{ iconLabel(o) }}</small></span>
+          <span class="mchips small sc-tabs">
+            <button type="button" :class="{ on: (iconTab[i] ?? 'jogo') === 'jogo' }" @click="iconTab[i] = 'jogo'">Ícones do jogo</button>
+            <button type="button" :class="{ on: iconTab[i] === 'mdi' }" @click="openMdi(i)">Material Design</button>
+          </span>
+          <input type="search" :placeholder="iconTab[i] === 'mdi' ? 'Buscar em inglês: tree, rock, chest…' : 'Buscar ícone…'" :value="iconQuery[i] ?? ''" @input="iconQuery[i] = ($event.target as HTMLInputElement).value" />
+          <span v-if="(iconTab[i] ?? 'jogo') === 'jogo'" class="sc-icons">
+            <button v-for="n in iconsFor(i)" :key="n" type="button" :class="{ on: o.icon === n }" :title="n" @click="pickGameIcon(o, n)">
               <GameIcon :name="n" :size="20" :style="o.color ? { color: o.color } : undefined" />
+            </button>
+          </span>
+          <span v-else class="sc-icons">
+            <small v-if="mdiLoading" class="ms-note">Carregando ícones…</small>
+            <button v-for="n in mdiFor(i)" :key="n" type="button" :class="{ on: o.icon === 'mdi:' + n }" :title="mdiLabel(n)" @click="pickMdi(o, n)">
+              <svg viewBox="0 0 24 24" width="20" height="20" :style="{ color: o.color || '#d9d9e0' }"><path fill="currentColor" :d="mdiIcons![n]" /></svg>
             </button>
           </span>
         </div>
@@ -218,6 +248,7 @@ const REGION_SHAPES = OPTIONS.shape.filter(o => o.value !== TargetShape.SINGLE &
 .sc-color { grid-column: span 2; }
 .sc-icon { grid-column: 1 / -1; }
 .sc-icon small { opacity: 0.7; margin-left: 4px; }
+.sc-tabs { margin: 4px 0 6px; }
 .sc-icons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; max-height: 150px; overflow-y: auto; }
 .sc-icons button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; background: rgba(255, 255, 255, 0.04); cursor: pointer; }
 .sc-icons button:hover { border-color: rgba(255, 255, 255, 0.45); }

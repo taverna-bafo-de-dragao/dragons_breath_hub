@@ -522,7 +522,7 @@ export class MatchManager {
       atk: 0, def: Math.max(1, def.hp), vel: 0, size: def.size >= 2 ? Size.LARGE : Size.MEDIUM,
       creature_class: 0, alignment: 0, creature_type: 0, element: card.element, class_effects: [], immune_to: [],
       sprite_frame_count: 1, sprite_frame_size: [16, 16],
-      object: { color: def.color ?? null, icon: def.icon ?? null, scenario: card.id },
+      object: { color: def.color ?? null, icon: def.icon ?? null, icon_path: def.icon_path ?? null, scenario: card.id },
     }
     if (!existing || JSON.stringify(existing) !== JSON.stringify(built)) this.cards.add(built)
     return built

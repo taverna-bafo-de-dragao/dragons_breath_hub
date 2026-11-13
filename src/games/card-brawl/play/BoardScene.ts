@@ -529,10 +529,11 @@ export class BoardScene {
       if (root.destroyed) return
       if (!frames) {
         // objeto do Ambiente sem sprite: um bloco na cor dele
-        const obj = (c.card as any).object as { color?: string | null; icon?: string | null } | undefined
-        if (c.isObject && obj?.icon && gameIcon(obj.icon)) {
-          // objeto com ícone: o desenho do ícone ocupa o token, na cor do objeto (ou na do ícone)
-          body.addChild(this.iconSprite(gameIcon(obj.icon)!, obj.color, WORLD * t.extent))
+        const obj = (c.card as any).object as { color?: string | null; icon?: string | null; icon_path?: string | null } | undefined
+        // objeto com ícone (do jogo, ou do Material Design com o desenho gravado): ocupa o token, na cor do objeto
+        const icon = obj?.icon ? (obj.icon.startsWith('mdi:') ? (obj.icon_path ? { path: obj.icon_path } : null) : gameIcon(obj.icon)) : null
+        if (c.isObject && icon) {
+          body.addChild(this.iconSprite(icon, obj?.color, WORLD * t.extent))
           return
         }
         if (c.isObject) {

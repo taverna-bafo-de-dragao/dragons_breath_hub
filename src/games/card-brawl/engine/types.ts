@@ -136,8 +136,13 @@ export interface EnvironmentObjectData {
   hp: number
   /** Sprite (res:// da arte de uma carta); sem ele, um ícone do jogo (pelo nome) ou a cor (#rrggbb). */
   sprite?: string | null
-  /** Ícone do jogo como sprite (nome do termo: "Pedra", "Fogo"…), pintado na cor do objeto. */
+  /**
+   * Ícone como sprite, pintado na cor do objeto: um do jogo (nome do termo: "Fogo", "Defensor"…) ou
+   * do Material Design ("mdi:mdiTreasureChest", com o desenho em `icon_path`).
+   */
   icon?: string | null
+  /** O desenho (SVG path, 24x24) de um ícone do Material Design. */
+  icon_path?: string | null
   color?: string | null
 }
 
