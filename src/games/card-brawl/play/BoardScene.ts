@@ -1231,34 +1231,45 @@ export class BoardScene {
    * Toca uma animação conforme o tipo dela, em cada alvo (até 8), todos ao mesmo tempo:
    * - Ataque: partindo da origem, virada para cada alvo (sem alvo atingido, `perTarget` falso: uma
    *   vez só, virada para o meio da área);
-   * - Área: uma vez só, partindo da origem, virada para o meio dos alvos;
+   * - Área: como Alvo, mas uma vez só, sem virar, centrada no alvo (vários alvos: no meio deles);
    * - Projétil: um por alvo (até 8), voando da origem até ele;
    * - Alvo (e Status num passo avulso): sobre cada alvo, como sempre.
    * Sem origem conhecida, tudo toca sobre os alvos.
    */
   private async playVisual(v: Visual, mode: AnimMode, spots: Spot[], origin: Origin | null, midAt = -1, onMid?: () => void, perTarget = true, side: AnimAim | null = null, step: AnimStep | null = null): Promise<void> {
     const targets = spots.slice(0, 8)
-    // partindo do avatar (magia): o painel fica por cima do tabuleiro, então Ataque, Área e Projétil voam
-    // numa camada por cima da tela, do avatar até cada alvo (Área: até o meio deles)
-    if (origin?.avatar !== undefined && step?.animation && targets.length && (mode === 'attack' || mode === 'area' || mode === 'projectile')) {
+    // Área: como Alvo, mas uma vez só, sem virar nem espelhar, com o centro no centro do alvo (com
+    // vários alvos, no meio deles); o Local não vale aqui
+    if (mode === 'area' && targets.length) {
+      const c = this.centroid(targets)
+      const at: Spot = targets.length === 1 ? targets[0] : { x: c.x - WORLD / 2, y: c.y - WORLD / 2, extent: 1 }
+      const live = await this.makeLive(v, { look: targets.length === 1 ? this.creatureLookAt(at) : null })
+      if (!live) { onMid?.(); return }
+      this.placeOnSpot(live, at, null)
+      this.fx.addChild(live.node)
+      await this.runLive(live, { midAt, onMid })
+      return
+    }
+    // partindo do avatar (magia): o painel fica por cima do tabuleiro, então Ataque e Projétil voam
+    // numa camada por cima da tela, do avatar até cada alvo
+    if (origin?.avatar !== undefined && step?.animation && targets.length && (mode === 'attack' || mode === 'projectile')) {
       const from = this.avatarScreen(origin.avatar)
-      const points = targets.map(t => this.screenPoint(this.hitPoint(t, side)))
-      const ends = mode === 'area' ? [{ x: points.reduce((n, p) => n + p.x, 0) / points.length, y: points.reduce((n, p) => n + p.y, 0) / points.length }] : points
+      const ends = targets.map(t => this.screenPoint(this.hitPoint(t, side)))
       let fired = false
       const fireMid = () => { if (!fired) { fired = true; onMid?.() } }
       await Promise.all(ends.map(to => this.screen.fly(step, from, to, this.cellOnScreen()).then(fireMid)))
       fireMid()
       return
     }
-    if (origin && targets.length && (mode === 'attack' || mode === 'area')) {
-      // Ataque: um para cada alvo; Área: uma vez só, virada para o meio dos alvos (ou da área vazia)
+    if (origin && targets.length && mode === 'attack') {
+      // Ataque: um para cada alvo (sem alvo atingido: uma vez só, virada para o meio da área)
       // o ponto atingido em cada alvo (centro, ou uma borda do token)
       const points = targets.map(t => this.hitPoint(t, side))
-      const aims = perTarget && mode === 'attack' ? points : [{ x: points.reduce((n, p) => n + p.x, 0) / points.length, y: points.reduce((n, p) => n + p.y, 0) / points.length }]
+      const aims = perTarget ? points : [{ x: points.reduce((n, p) => n + p.x, 0) / points.length, y: points.reduce((n, p) => n + p.y, 0) / points.length }]
       await Promise.all(aims.map(async (to, j) => {
         if (Math.hypot(to.x - origin.point.x, to.y - origin.point.y) < 1) return
         const aim = this.aimFrom(origin.point, to)
-        const live = await this.makeLive(v, { ...aim, look: mode === 'attack' && origin.spot ? this.creatureLookAt(origin.spot) : null })
+        const live = await this.makeLive(v, { ...aim, look: origin.spot ? this.creatureLookAt(origin.spot) : null })
         if (!live) { if (j === 0) onMid?.(); return }
         this.placeAtOrigin(live, origin, to, aim.angle)
         this.fx.addChild(live.node)
