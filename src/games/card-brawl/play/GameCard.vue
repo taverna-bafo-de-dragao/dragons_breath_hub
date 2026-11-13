@@ -9,7 +9,7 @@
 // Com `creature`, mostra os valores atuais (bônus em verde, penalidades em vermelho).
 import { computed } from 'vue'
 import {
-  ALIGNMENT_LABELS, CARD_TYPE_LABELS, CREATURE_CLASS_LABELS, CREATURE_TYPE_LABELS, ELEMENT_LABELS, RARITY_LABELS, SIZE_LABELS, TARGET_SHAPE_LABELS,
+  ALIGNMENT_LABELS, CARD_TYPE_LABELS, CREATURE_CLASS_LABELS, CREATURE_TYPE_LABELS, ELEMENT_LABELS, RARITY_LABELS, SIZE_LABELS, TARGET_SHAPE_LABELS, TRIGGER_TYPE_LABELS,
 } from '../engine/enums'
 import { cardElement, cardType, elementAffinity, headerCost, isAbility, isCreature, isEquipment, isScenario, isSpell, printedClassEffects, sizeExtent, creatureClasses, energyGrants, scenarioEnergy } from '../engine/cards'
 import { attackRange, classEffectDescription, classEffectLabel } from '../engine/classEffects'
@@ -169,8 +169,21 @@ const view = computed(() => {
     })
     : []
 
+  // carta de criatura na mão: uma linha só, com o ícone do ativador do efeito especial (a dica explica
+  // o efeito inteiro) e os das habilidades de classe
+  const handIcons: Part[] = []
+  if (isCreature(c)) {
+    if (c.special_effect) {
+      const trigger = TRIGGER_TYPE_LABELS[c.special_effect.trigger] ?? 'Buff'
+      const title = c.special_effect.display_name?.trim() || describeDefinition(c.special_effect, lookup) || trigger
+      const text = specialParts.map(p => p.tip.title && p.tip.title !== p.icon ? `${p.tip.title}: ${p.text}` : p.text).filter(Boolean).join(' · ')
+      handIcons.push({ icon: trigger, tip: { icon: trigger, title, text }, text })
+    }
+    handIcons.push(...classParts)
+  }
+
   return {
-    name: c.display_name, type, rarity, creature: isCreature(c), element, corner, level, levelTip, vel, atk, def, elementTip, energy,
+    name: c.display_name, type, rarity, creature: isCreature(c), element, corner, level, levelTip, vel, atk, def, elementTip, energy, handIcons,
     rarityTip: { icon: 'Raridade', color: (RARITY_COLORS as any)[rarity], title: `Raridade: ${rarity}`, text: 'Quanto mais rara, menos sai nos pacotes e mais vale na venda.' } as TipContent,
     parts: [...specialParts, ...classParts], specialParts, classParts, statusParts, gear, traits,
     specialName: c.special_effect?.display_name?.trim() || '',
@@ -210,7 +223,13 @@ const view = computed(() => {
     </div>
 
     <div class="gc-desc">
-      <template v-if="!big">
+      <template v-if="!big && view.creature">
+        <!-- criatura na mão: o ativador do efeito especial e as habilidades de classe, numa linha só -->
+        <div class="gc-icons gc-row-special">
+          <Tip v-for="(p, i) in view.handIcons" :key="i" :tip="p.tip"><GameIcon :name="p.icon" :size="16" /></Tip>
+        </div>
+      </template>
+      <template v-else-if="!big">
         <!-- uma linha para o efeito especial e, abaixo, uma para os efeitos de classe -->
         <div class="gc-icons gc-row-special">
           <Tip v-for="(p, i) in view.specialParts" :key="i" :tip="p.tip"><GameIcon :name="p.icon" :size="16" /></Tip>
@@ -235,7 +254,7 @@ const view = computed(() => {
       <div v-if="!big && view.statusParts.length" class="gc-icons gc-cond">
         <Tip v-for="(p, i) in view.statusParts" :key="i" :tip="p.tip"><GameIcon :name="p.icon" :size="14" /></Tip>
       </div>
-      <div v-if="view.traits.length" class="gc-traits">
+      <div v-if="view.traits.length && (big || !view.creature)" class="gc-traits">
         <Tip v-for="(p, i) in view.traits" :key="i" :tip="p.tip"><GameIcon :name="p.icon" :size="big ? 16 : 12" /></Tip>
       </div>
     </div>

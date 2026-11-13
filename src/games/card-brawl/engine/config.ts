@@ -77,6 +77,7 @@ export const CONFIG_DEFAULTS = {
   anim_badge_gap: 380,
   anim_badge_dim: 0.6,
   ui_entrance: 900,
+  ui_card_present: 1300,
   ui_toast: 2600,
   ui_log_peek: 3500,
   ui_auto_draw_delay: 350,
@@ -202,6 +203,7 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
     id: 'ui', title: 'Intervalos', note: 'Quanto tempo avisos e passos automáticos esperam.',
     specs: [
       ms('ui_entrance', 'Splash Art de entrada', 'tempo em tela cheia'),
+      ms('ui_card_present', 'Apresentação da carta', 'a carta invocada no centro da tela, antes da Splash Art (0 = sem)'),
       ms('ui_toast', 'Avisos', 'tempo do aviso na tela', 10000),
       ms('ui_log_peek', 'Última linha do registro', 'tempo que fica visível', 10000),
       ms('ui_auto_draw_delay', 'Compra automática', 'espera antes de comprar'),

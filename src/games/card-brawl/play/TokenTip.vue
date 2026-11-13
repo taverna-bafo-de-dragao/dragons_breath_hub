@@ -37,10 +37,11 @@ const info = computed(() => {
   <div v-if="info" class="tt" :class="info.mine ? 'mine' : 'theirs'">
     <div class="tt-top" :style="info.lvl.style">
       <b class="tt-name">{{ info.name }}</b>
-      <span class="tt-stat" :class="info.lvl.mood" title="Nível"><GameIcon :name="info.lvl.icon" :size="18" />{{ info.lvl.value }}</span>
+      <span class="tt-stat" :class="info.lvl.mood" title="Nível"><GameIcon :name="info.lvl.icon" :size="18" /><b>{{ info.lvl.value }}</b></span>
     </div>
-    <span class="tt-stat tt-left" :class="info.atk.mood" :style="info.atk.style" title="Ataque">{{ info.atk.value }}<GameIcon :name="info.atk.icon" :size="18" /></span>
-    <span class="tt-stat tt-right" :class="[info.def.mood, { hurt: info.def.hurt }]" :style="info.def.style" title="Defesa (vida)"><GameIcon :name="info.def.icon" :size="18" />{{ info.def.value }}<i v-if="info.def.hurt">/{{ info.def.max }}</i></span>
-    <span class="tt-stat tt-bottom" :class="info.vel.mood" :style="info.vel.style" title="Velocidade (casas por turno)"><GameIcon :name="info.vel.icon" :size="18" />{{ info.vel.value }}</span>
+    <span class="tt-stat tt-left" :class="info.atk.mood" :style="info.atk.style" title="Ataque"><b>{{ info.atk.value }}</b><GameIcon :name="info.atk.icon" :size="18" /></span>
+    <!-- só o valor atual (sem o total) -->
+    <span class="tt-stat tt-right" :class="[info.def.mood, { hurt: info.def.hurt }]" :style="info.def.style" title="Defesa (vida)"><GameIcon :name="info.def.icon" :size="18" /><b>{{ info.def.value }}</b></span>
+    <span class="tt-stat tt-bottom" :class="info.vel.mood" :style="info.vel.style" title="Velocidade (casas por turno)"><GameIcon :name="info.vel.icon" :size="18" /><b>{{ info.vel.value }}</b></span>
   </div>
 </template>

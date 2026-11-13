@@ -97,8 +97,9 @@
 .gc-kind { display: block; text-align: center; font: 600 9.5px var(--font-ui); letter-spacing: .8px; text-transform: uppercase; color: var(--ink-3); }
 .gc-stat { gap: 2px; color: var(--ink-2); }
 .gc-stat b { font: 17px/1 var(--font-display); color: var(--ink); }
-.gc-stat.up, .gc-stat.up b { color: #6fe05a; }
-.gc-stat.down, .gc-stat.down b { color: #ff6b5e; }
+/* bônus/penalidade: só o valor muda de cor; o ícone fica como sempre */
+.gc-stat.up b { color: #6fe05a; }
+.gc-stat.down b { color: #ff6b5e; }
 .gc-vel { flex: none; align-self: flex-start; }
 /* sprite e raridade */
 .gc-art { height: 72px; display: grid; place-items: center; background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--el) 28%, transparent), transparent 70%), #0b0d11; }
@@ -190,6 +191,16 @@
 .cbm-entrance { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; pointer-events: none; background: radial-gradient(circle, rgba(5, 6, 8, .25), rgba(5, 6, 8, .85)); border-radius: 6px; overflow: hidden; z-index: 3; }
 .cbm-entrance img { max-width: 70%; max-height: 72%; object-fit: contain; border: 2px solid #000; box-shadow: 8px 8px 0 #000, 0 0 60px rgba(255, 255, 255, .15); image-rendering: auto; }
 .cbm-entrance b { font: clamp(28px, 5vw, 54px)/1 var(--font-display); letter-spacing: 2px; color: #fff; text-shadow: 3px 3px 0 #000; font-weight: 400; }
+.cbm-present { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 3; background: radial-gradient(circle, rgba(5, 6, 8, .1), rgba(5, 6, 8, .55)); }
+.cbm-present > .gc { transform: scale(1.7); box-shadow: 0 0 0 2px var(--rar), 0 0 40px color-mix(in srgb, var(--rar) 45%, transparent), 8px 8px 0 #000; }
+.cbm-present-enter-active { transition: opacity .3s ease-out; }
+.cbm-present-enter-active > .gc { transition: transform .45s cubic-bezier(.2, 1.3, .4, 1), opacity .3s; }
+.cbm-present-leave-active { transition: opacity .3s ease-in; }
+.cbm-present-leave-active > .gc { transition: transform .3s ease-in; }
+.cbm-present-enter-from { opacity: 0; }
+.cbm-present-enter-from > .gc { transform: scale(.9) translateY(30px); opacity: 0; }
+.cbm-present-leave-to { opacity: 0; }
+.cbm-present-leave-to > .gc { transform: scale(2.1); }
 .cbm-splash-enter-active { transition: opacity .25s, transform .35s cubic-bezier(.2, 1.4, .5, 1); }
 .cbm-splash-leave-active { transition: opacity .35s; }
 .cbm-splash-enter-from { opacity: 0; transform: scale(.92); }

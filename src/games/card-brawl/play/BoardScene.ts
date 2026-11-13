@@ -148,6 +148,8 @@ interface Token {
   /** Sem nada para fazer neste turno: o sprite fica acinzentado. */
   spent: boolean  /** Animações contínuas das condições (Status), presas ao token, por condição. */
   statusFx: Map<number, Live | null>
+  /** A carta da criatura (o token fica até a animação de morte, quando ela já saiu do motor). */
+  cardId: string
 }
 
 
@@ -524,7 +526,7 @@ export class BoardScene {
     const statusBar = new Container()
     root.addChild(glow, body, statusBar)
     this.tokens.addChild(root)
-    const t: Token = { lunge: null, root, body, sprite: null, fade: 1, statusBar, statusKey: '', statusIcons: new Map(), statusFx: new Map(), glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
+    const t: Token = { lunge: null, root, body, sprite: null, fade: 1, statusBar, statusKey: '', statusIcons: new Map(), statusFx: new Map(), cardId: c.card.id, glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
     void this.framesFor(c.card.id).then(frames => {
       if (root.destroyed) return
       if (!frames) {
@@ -916,7 +918,7 @@ export class BoardScene {
 
   /** Espera a Splash Art desta carta sair da tela (quando ela tem uma). */
   private async afterEntrance(cardId: string): Promise<void> {
-    while (this.ready && this.ctl.ui.entrance?.cardId === cardId) await this.wait(60)
+    while (this.ready && (this.ctl.isEntering(cardId) || this.ctl.ui.entrance?.cardId === cardId)) await this.wait(60)
   }
 
   private async play(e: MatchEvent): Promise<void> {
@@ -1500,8 +1502,9 @@ export class BoardScene {
   private creatureLookAt(at: { x: number; y: number; extent: number }): { sprite: SpriteInfo; fill: number } | null {
     for (const [id, t] of this.tokenMap) {
       if (t.target.x !== at.x || t.target.y !== at.y || t.extent !== at.extent) continue
-      const c = this.ctl.state.getCreature(id)
-      const sprite = c ? this.spriteFor(c.card.id) : null
+      // pela carta do token: na morte, a criatura já saiu do motor, mas o corpo dela ainda é o personagem
+      void id
+      const sprite = this.spriteFor(t.cardId)
       if (!sprite) return null
       // o token desenha o sprite em escala inteira, centrado: o mesmo aqui
       const s = WORLD * t.extent, native = Math.max(sprite.w, sprite.h)

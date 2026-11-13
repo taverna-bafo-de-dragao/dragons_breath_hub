@@ -101,6 +101,8 @@ export class MatchController {
     animating: false,
     /** Carta em destaque na tela (Splash Art), por um instante. */
     entrance: null as { cardId: string; splash: string; key: number } | null,
+    /** A carta invocada apresentada no centro da tela (no desenho da mão), antes da Splash Art. */
+    presenting: null as { cardId: string; key: number } | null,
     /** Criatura sob o cursor, em px da tela (a ficha de atributos aparece ali). */
     hoverTip: null as HoverTip | null,
     /** Menu do botão direito aberto (carta da mão ou token). */
@@ -199,18 +201,52 @@ export class MatchController {
   private entranceFor(events: MatchEvent[]): void {
     for (const e of events) {
       if (e.type !== Ev.CREATURE_SUMMONED && e.type !== Ev.CARD_PLAYED) continue
+      if (e.data.object) continue
       const card = this.card(e.data.card_id) as (CardData & { voice?: string | null; theme?: string | null }) | null
       if (!card || (e.type === Ev.CARD_PLAYED && isCreature(card))) continue
+      const summoned = e.type === Ev.CREATURE_SUMMONED
       const splash = (wiki.byId as Record<string, any>)[card.id]?.splash ?? ''
-      if (!splash && !card.voice && !card.theme) continue
-      if (splash && settings.splashEntrance) {
-        this.ui.entrance = { cardId: card.id, splash, key: ++this.logId }
-        setTimeout(() => { if (this.ui.entrance?.cardId === card.id) this.ui.entrance = null }, CONFIG.ui_entrance)
-        playSfx('splash_art')
-      }
-      playVoice(card.voice)
-      playTheme(card.theme)
+      if (!summoned && !splash && !card.voice && !card.theme) continue
+      // em fila: uma carta de cada vez; o tabuleiro espera a entrada dela acabar (isEntering)
+      this.entering.set(card.id, (this.entering.get(card.id) ?? 0) + 1)
+      this.entranceChain = this.entranceChain
+        .then(async () => {
+          // criatura invocada (de qualquer invocador): primeiro a carta no centro da tela, com o inspetor nela
+          if (summoned) await this.present(card.id)
+          if (splash && settings.splashEntrance) {
+            this.ui.entrance = { cardId: card.id, splash, key: ++this.logId }
+            playSfx('splash_art')
+          }
+          playVoice(card.voice)
+          playTheme(card.theme)
+          if (splash && settings.splashEntrance) {
+            await new Promise(r => setTimeout(r, CONFIG.ui_entrance))
+            if (this.ui.entrance?.cardId === card.id) this.ui.entrance = null
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          const n = (this.entering.get(card.id) ?? 1) - 1
+          if (n > 0) this.entering.set(card.id, n); else this.entering.delete(card.id)
+        })
     }
+  }
+
+  private entranceChain: Promise<void> = Promise.resolve()
+  private entering = new Map<string, number>()
+  /** Esta carta ainda está entrando (apresentação ou Splash Art): o tabuleiro espera. */
+  isEntering(cardId: string): boolean { return (this.entering.get(cardId) ?? 0) > 0 }
+
+  /** A carta no centro da tela, no desenho da mão, por um instante; o inspetor mostra os detalhes dela. */
+  private async present(cardId: string): Promise<void> {
+    if (CONFIG.ui_card_present <= 0) return
+    const before = this.ui.inspect
+    this.ui.presenting = { cardId, key: ++this.logId }
+    this.ui.inspect = { kind: 'card', id: cardId }
+    await new Promise(r => setTimeout(r, CONFIG.ui_card_present))
+    this.ui.presenting = null
+    // o inspetor volta ao que mostrava (se ninguém escolheu outra coisa no meio)
+    if (this.ui.inspect?.kind === 'card' && this.ui.inspect.id === cardId) this.ui.inspect = before
   }
 
   /** Depois de cada ação: modo de mira, compras automáticas, vez do oponente. */

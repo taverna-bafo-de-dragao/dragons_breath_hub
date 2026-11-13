@@ -271,6 +271,12 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
     <ContextMenu v-if="ctl.ui.menu && menuItems.length" :key="ctl.ui.menu.kind + (ctl.ui.menu.kind === 'hand' ? ctl.ui.menu.index : ctl.ui.menu.id)"
       :x="ctl.ui.menu.x" :y="ctl.ui.menu.y" :title="menuTitle" :items="menuItems" @pick="(id: string) => ctl.chooseMenu(id)" @close="ctl.closeMenu()" />
     <transition name="cbm-fade"><div v-if="ctl.ui.toast" class="cbm-toast">{{ ctl.ui.toast }}</div></transition>
+    <!-- carta invocada: apresentada no centro da tela, no desenho da mão, antes da Splash Art -->
+    <transition name="cbm-present">
+      <div v-if="ctl.ui.presenting" :key="ctl.ui.presenting.key" class="cbm-present">
+        <GameCard :id="ctl.ui.presenting.cardId" />
+      </div>
+    </transition>
     <transition name="cbm-splash">
       <div v-if="ctl.ui.entrance" :key="ctl.ui.entrance.key" class="cbm-entrance">
         <img :src="img(ctl.ui.entrance.splash)" alt="" />
