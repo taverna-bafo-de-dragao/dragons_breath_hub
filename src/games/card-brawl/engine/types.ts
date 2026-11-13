@@ -134,8 +134,10 @@ export interface EnvironmentObjectData {
   /** Casas por lado: 1 (1x1) ou 2 (2x2). */
   size: number
   hp: number
-  /** Sprite (res:// da arte de uma carta) ou, sem ele, a cor (#rrggbb). */
+  /** Sprite (res:// da arte de uma carta); sem ele, um ícone do jogo (pelo nome) ou a cor (#rrggbb). */
   sprite?: string | null
+  /** Ícone do jogo como sprite (nome do termo: "Pedra", "Fogo"…), pintado na cor do objeto. */
+  icon?: string | null
   color?: string | null
 }
 

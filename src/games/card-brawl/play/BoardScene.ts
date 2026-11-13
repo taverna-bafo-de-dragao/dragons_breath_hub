@@ -529,7 +529,12 @@ export class BoardScene {
       if (root.destroyed) return
       if (!frames) {
         // objeto do Ambiente sem sprite: um bloco na cor dele
-        const obj = (c.card as any).object as { color?: string | null } | undefined
+        const obj = (c.card as any).object as { color?: string | null; icon?: string | null } | undefined
+        if (c.isObject && obj?.icon && gameIcon(obj.icon)) {
+          // objeto com ícone: o desenho do ícone ocupa o token, na cor do objeto (ou na do ícone)
+          body.addChild(this.iconSprite(gameIcon(obj.icon)!, obj.color, WORLD * t.extent))
+          return
+        }
         if (c.isObject) {
           const s = WORLD * t.extent
           const color = hexColor(obj?.color) ?? 0x6b6f78
@@ -549,6 +554,31 @@ export class BoardScene {
       this.paintToken(t)
     })
     return t
+  }
+
+  /**
+   * Um ícone do jogo como sprite de `size` (unidades de mundo): o desenho (SVG) num canvas, na cor
+   * pedida ou na do ícone, com um contorno escuro para destacar do tabuleiro.
+   */
+  private iconSprite(icon: { path: string; color?: string; w?: number; h?: number }, color: string | null | undefined, size: number): Sprite {
+    const px = Math.ceil(size * 2)
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = px
+    const ctx = canvas.getContext('2d')!
+    const vw = icon.w ?? 24, vh = icon.h ?? 24
+    const k = (px * 0.82) / Math.max(vw, vh)
+    ctx.translate((px - vw * k) / 2, (px - vh * k) / 2)
+    ctx.scale(k, k)
+    const path = new Path2D(icon.path)
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)'
+    ctx.lineWidth = 2.4
+    ctx.stroke(path)
+    ctx.fillStyle = color || icon.color || '#d9d9e0'
+    ctx.fill(path)
+    const sprite = new Sprite(Texture.from(canvas))
+    sprite.width = sprite.height = size
+    return sprite
   }
 
   /** O sprite preenche o corpo da criatura, em escala inteira (16 px → 64 por casa). */

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Cartas de cenário (RULE_CHANGES #19): os elementos e a Energia Elemental que concede aos dois
 // invocadores, o clima no fundo do tabuleiro e o efeito Ambiente (objetos e regiões).
-import { computed } from 'vue'
+import { computed, reactive } from 'vue'
 import { Plus, Trash2, Mountain, Shapes, CloudRain } from 'lucide-vue-next'
 import { ELEMENT_LABELS, TARGET_SHAPE_LABELS, TargetShape } from '../engine/enums'
 import { scenarioElements, scenarioEnergy } from '../engine/cards'
@@ -13,6 +13,7 @@ import EffectList from './EffectList.vue'
 import PixelFxPreview from './PixelFxPreview.vue'
 import { OPTIONS } from './schema'
 import { spriteOptions } from './media'
+import { GAME_ICON_NAMES } from '../icons'
 
 const props = defineProps<{ card: ScenarioCardData }>()
 const c = computed(() => props.card)
@@ -70,6 +71,19 @@ function addRegion(): void {
 function removeRegion(i: number): void { c.value.environment!.regions.splice(i, 1); cleanEnv() }
 const num = (v: string, min = 0) => Math.max(min, Math.round(Number(v) || 0))
 const SPRITES = computed(() => spriteOptions())
+// ícone do objeto: a busca de cada objeto (pelo nome do termo)
+const iconQuery = reactive<Record<number, string>>({})
+const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const iconsFor = (i: number) => {
+  const q = norm((iconQuery[i] ?? '').trim())
+  return GAME_ICON_NAMES.filter(n => !q || norm(n).includes(q)).slice(0, 60)
+}
+function setLook(o: EnvironmentObjectData, kind: string): void {
+  if (kind === 'icon') { o.sprite = null; if (!o.icon) o.icon = 'Cenário' }
+  else if (kind === 'color') { o.sprite = null; o.icon = null }
+  else { o.icon = null; o.sprite = kind }
+}
+const lookOf = (o: EnvironmentObjectData) => (o.sprite ? o.sprite : o.icon ? 'icon' : 'color')
 /** As cores dos elementos, para escolher com um clique (além do seletor de cor). */
 const ELEMENT_COLORS = Object.entries(ELEMENT_LABELS).map(([v, label]) => ({ label, hex: '#' + (ELEMENT_BOARD_TINT[Number(v)] ?? 0xffffff).toString(16).padStart(6, '0') }))
 const REGION_SHAPES = OPTIONS.shape.filter(o => o.value !== TargetShape.SINGLE && o.value !== TargetShape.SELF)
@@ -137,17 +151,29 @@ const REGION_SHAPES = OPTIONS.shape.filter(o => o.value !== TargetShape.SINGLE &
           <select :value="o.size" @change="o.size = Number(($event.target as HTMLSelectElement).value)"><option :value="1">1x1</option><option :value="2">2x2</option></select>
         </label>
         <label class="mf"><span class="mf-label">Pontos de vida</span><input type="number" min="1" max="99" :value="o.hp" @change="o.hp = num(($event.target as HTMLInputElement).value, 1)" /></label>
-        <label class="mf"><span class="mf-label">Sprite</span>
-          <select :value="o.sprite ?? ''" @change="o.sprite = ($event.target as HTMLSelectElement).value || null">
-            <option value="">— cor —</option>
-            <option v-for="s in SPRITES" :key="s.res" :value="s.res">{{ s.label }}</option>
+        <label class="mf"><span class="mf-label">Aparência</span>
+          <select :value="lookOf(o)" @change="setLook(o, ($event.target as HTMLSelectElement).value)">
+            <option value="color">Cor (bloco)</option>
+            <option value="icon">Ícone do jogo</option>
+            <optgroup label="Sprite de uma carta">
+              <option v-for="s in SPRITES" :key="s.res" :value="s.res">{{ s.label }}</option>
+            </optgroup>
           </select>
         </label>
         <div v-if="!o.sprite" class="mf sc-color">
-          <span class="mf-label">Cor</span>
+          <span class="mf-label">{{ o.icon ? 'Cor do ícone' : 'Cor' }}</span>
           <span class="sc-swatches">
             <input type="color" title="Escolher qualquer cor" :value="o.color || '#7a7f8a'" @input="o.color = ($event.target as HTMLInputElement).value" />
             <button v-for="e in ELEMENT_COLORS" :key="e.label" type="button" :class="{ on: (o.color || '').toLowerCase() === e.hex }" :title="e.label" @click="o.color = e.hex"><GameIcon :name="e.label" :size="14" :style="{ color: e.hex }" /></button>
+          </span>
+        </div>
+        <div v-if="o.icon && !o.sprite" class="mf sc-icon">
+          <span class="mf-label">Ícone <small>{{ o.icon }}</small></span>
+          <input type="search" placeholder="Buscar ícone…" :value="iconQuery[i] ?? ''" @input="iconQuery[i] = ($event.target as HTMLInputElement).value" />
+          <span class="sc-icons">
+            <button v-for="n in iconsFor(i)" :key="n" type="button" :class="{ on: o.icon === n }" :title="n" @click="o.icon = n">
+              <GameIcon :name="n" :size="20" :style="o.color ? { color: o.color } : undefined" />
+            </button>
           </span>
         </div>
       </div>
@@ -190,6 +216,12 @@ const REGION_SHAPES = OPTIONS.shape.filter(o => o.value !== TargetShape.SINGLE &
 
 <style scoped>
 .sc-color { grid-column: span 2; }
+.sc-icon { grid-column: 1 / -1; }
+.sc-icon small { opacity: 0.7; margin-left: 4px; }
+.sc-icons { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; max-height: 150px; overflow-y: auto; }
+.sc-icons button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; background: rgba(255, 255, 255, 0.04); cursor: pointer; }
+.sc-icons button:hover { border-color: rgba(255, 255, 255, 0.45); }
+.sc-icons button.on { border-color: #fff; background: rgba(255, 255, 255, 0.14); }
 .sc-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .sc-swatches input[type='color'] { width: 34px; height: 26px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.2); background: none; cursor: pointer; }
 .sc-swatches button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; background: rgba(255, 255, 255, 0.04); cursor: pointer; }
