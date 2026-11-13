@@ -15,7 +15,7 @@ import { CLASS_EFFECT_LABELS, CardType, ClassEffect, ELEMENT_LABELS, ELEMENT_STA
 import { statusLabel } from '../engine/statuses'
 import { cardType } from '../engine/cards'
 import { gameIcon, statusElement } from '../icons'
-import { WHITE_ROW, animChain, tintNumber, type AnimKind, type AnimMode, type AnimStep } from './animChain'
+import { WHITE_ROW, aimOffset, animChain, tintNumber, type AnimAim, type AnimKind, type AnimMode, type AnimStep } from './animChain'
 import { DAMAGE_ANIM_ID, EFFECT_ANIMS, defaultAnim, defaultChain, effectAnim } from './animDefaults'
 import { autoMode, autoModeNow, createPixelFx, effectReach, isPixelFx, loadPixelFx, pixelFxId } from './pixelfx'
 import type { Cell } from '../engine/types'
@@ -624,7 +624,7 @@ export class BoardScene {
         // a condição pode ter acabado (ou o token sumido) enquanto carregava
         if (!live) { if (t.statusFx.get(id) === null) t.statusFx.delete(id); return }
         if (t.root.destroyed || t.statusFx.get(id) !== null) { live.destroy(); return }
-        this.placeOnSpot(live, local)
+        this.placeOnSpot(live, local, step.aim ?? null)
         t.root.addChild(live.node)
         t.statusFx.set(id, live)
         playSound(step.sound)
@@ -1042,7 +1042,7 @@ export class BoardScene {
     if (own[0]?.animation) steps.push(own[0])
     else if (defaults.length) {
       const first = own[0]
-      steps.push({ ...defaults[0], color: first?.color ?? defaults[0].color, tint: first?.tint ?? defaults[0].tint, mode: first?.mode ?? defaults[0].mode, sound: first?.sound ?? defaults[0].sound }, ...defaults.slice(1))
+      steps.push({ ...defaults[0], color: first?.color ?? defaults[0].color, tint: first?.tint ?? defaults[0].tint, mode: first?.mode ?? defaults[0].mode, sound: first?.sound ?? defaults[0].sound, aim: first?.aim ?? defaults[0].aim }, ...defaults.slice(1))
     }
     steps.push(...own.slice(1))
     let played = 0
@@ -1053,7 +1053,7 @@ export class BoardScene {
       if (!visual) continue
       const mode = step.mode ?? await autoMode(path)
       playSound(step.sound)
-      await this.playVisual(visual, mode, spots, origin, i === 0 && reveal ? 0.5 : -1, i === 0 ? reveal : undefined, perTarget)
+      await this.playVisual(visual, mode, spots, origin, i === 0 && reveal ? 0.5 : -1, i === 0 ? reveal : undefined, perTarget, step.aim ?? null)
       played++
     }
     return played
@@ -1066,7 +1066,7 @@ export class BoardScene {
     if (!visual) return
     const mode = step.mode ?? await autoMode(step.animation)
     playSound(step.sound)
-    await this.playVisual(visual, mode, spots, origin)
+    await this.playVisual(visual, mode, spots, origin, -1, undefined, true, step.aim ?? null)
   }
 
   /** Uma sequência de passos (a morte padrão, por exemplo), um depois do outro. */
@@ -1125,8 +1125,8 @@ export class BoardScene {
     const steps = defaultChain('summoner_damage', d.element)
     if (spot && steps.length) {
       // por cima do tabuleiro e dos painéis, da casa da criatura até o avatar
-      const from = this.screenPoint(this.centerOf(spot)), to = this.avatarScreen(d.player)
-      for (const step of steps) { playSound(step.sound); await this.screen.fly(step, from, to, this.cellOnScreen()) }
+      const from = this.screenPoint(this.centerOf(spot))
+      for (const step of steps) { playSound(step.sound); await this.screen.fly(step, from, this.avatarScreen(d.player, step.aim), this.cellOnScreen()) }
     }
     await this.avatarDamage(d.player, d.amount, d.hp)
   }
@@ -1155,10 +1155,11 @@ export class BoardScene {
     return Math.max(8, Math.abs(b.x - a.x))
   }
   /** O meio do avatar de um invocador na tela (ou além da borda do tabuleiro, se o painel não estiver lá). */
-  private avatarScreen(player: number): Point {
+  private avatarScreen(player: number, side: AnimAim | null = null): Point {
     const el = document.querySelector(`.sa[data-seat="${player}"]`)
     const r = el?.getBoundingClientRect()
-    if (r && r.width) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    const o = aimOffset(side)
+    if (r && r.width) return { x: r.left + r.width / 2 + o.x * r.width, y: r.top + r.height / 2 + o.y * r.height }
     return this.screenPoint(this.summonerOrigin(player).point)
   }
 
@@ -1180,19 +1181,19 @@ export class BoardScene {
    * - Alvo (e Status num passo avulso): sobre cada alvo, como sempre.
    * Sem origem conhecida, tudo toca sobre os alvos.
    */
-  private async playVisual(v: Visual, mode: AnimMode, spots: Spot[], origin: Origin | null, midAt = -1, onMid?: () => void, perTarget = true): Promise<void> {
+  private async playVisual(v: Visual, mode: AnimMode, spots: Spot[], origin: Origin | null, midAt = -1, onMid?: () => void, perTarget = true, side: AnimAim | null = null): Promise<void> {
     const targets = spots.slice(0, 8)
     if (origin && targets.length && (mode === 'attack' || mode === 'area')) {
       // Ataque: um para cada alvo; Área: uma vez só, virada para o meio dos alvos (ou da área vazia)
-      const aims = perTarget && mode === 'attack' ? targets.map(t => this.centerOf(t)) : [this.centroid(targets)]
+      // o ponto atingido em cada alvo (centro, ou uma borda do token)
+      const points = targets.map(t => this.hitPoint(t, side))
+      const aims = perTarget && mode === 'attack' ? points : [{ x: points.reduce((n, p) => n + p.x, 0) / points.length, y: points.reduce((n, p) => n + p.y, 0) / points.length }]
       await Promise.all(aims.map(async (to, j) => {
         if (Math.hypot(to.x - origin.point.x, to.y - origin.point.y) < 1) return
         const aim = this.aimFrom(origin.point, to)
         const live = await this.makeLive(v, { ...aim, look: mode === 'attack' && origin.spot ? this.creatureLookAt(origin.spot) : null })
         if (!live) { if (j === 0) onMid?.(); return }
-        // Ataque: o golpe termina no centro do alvo (encolhe se passaria dele)
-        const reach = mode === 'attack' && 'pixel' in v ? await effectReach(v.pixel.id) : 0
-        this.placeAtOrigin(live, origin, to, aim.angle, reach)
+        this.placeAtOrigin(live, origin, to, aim.angle)
         this.fx.addChild(live.node)
         await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined })
       }))
@@ -1200,7 +1201,7 @@ export class BoardScene {
     }
     if (origin && targets.length && mode === 'projectile') {
       await Promise.all(targets.map(async (at, j) => {
-        const to = this.centerOf(at)
+        const to = this.hitPoint(at, side)
         if (Math.hypot(to.x - origin.point.x, to.y - origin.point.y) < 1) return
         const aim = this.aimFrom(origin.point, to)
         const live = await this.makeLive(v, aim)
@@ -1211,7 +1212,7 @@ export class BoardScene {
         if (!live.pixel && aim.flip) live.node.scale.x *= -1
         live.node.position.set(origin.point.x, origin.point.y)
         this.fx.addChild(live.node)
-        // a ponta do projétil (o que ele desenha à frente da origem) para no centro do alvo
+        // a ponta do projétil (o que ele desenha à frente da origem) para no ponto atingido
         const dist = Math.hypot(to.x - origin.point.x, to.y - origin.point.y)
         const tip = 'pixel' in v ? Math.min((await effectReach(v.pixel.id)) * k, dist * 0.9) : 0
         const end = { x: to.x - ((to.x - origin.point.x) / dist) * tip, y: to.y - ((to.y - origin.point.y) / dist) * tip }
@@ -1223,7 +1224,7 @@ export class BoardScene {
     await Promise.all(spots.map(async (at, j) => {
       const live = await this.makeLive(v, { look: this.creatureLookAt(at) })
       if (!live) { if (j === 0) onMid?.(); return }
-      this.placeOnSpot(live, at)
+      this.placeOnSpot(live, at, side)
       this.fx.addChild(live.node)
       await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined })
     }))
@@ -1250,6 +1251,12 @@ export class BoardScene {
       } else out.push({ x: x * WORLD, y: y * WORLD, extent: 1 })
     }
     return out
+  }
+
+  /** O ponto de um alvo que a animação atinge: o meio do token, ou o meio de uma das bordas. */
+  private hitPoint(at: Spot, side: AnimAim | null | undefined): Point {
+    const c = this.centerOf(at), o = aimOffset(side), s = WORLD * at.extent
+    return { x: c.x + o.x * s, y: c.y + o.y * s }
   }
 
   private centerOf(at: Spot): Point { const s = WORLD * at.extent; return { x: at.x + s / 2, y: at.y + s / 2 } }
@@ -1323,9 +1330,10 @@ export class BoardScene {
   }
 
   /** Sobre um alvo: um efeito com personagem cobre o token (a criatura dele); o resto fica centrado. */
-  private placeOnSpot(live: Live, at: Spot): void {
+  private placeOnSpot(live: Live, at: Spot, side: AnimAim | null = null): void {
     const size = WORLD * at.extent
     const n = live.node
+    const o = aimOffset(side)
     if (live.pixel && live.actorSize) {
       n.scale.set(size / live.actorSize)
       n.position.set(at.x + size / 2, at.y + size)
@@ -1337,6 +1345,8 @@ export class BoardScene {
       n.scale.set((size * CONFIG.anim_sheet_scale) / FX_FRAME)
       n.position.set(at.x + size / 2, at.y + size / 2)
     }
+    // o ponto atingido: o meio do token, ou uma borda dele
+    n.position.set(n.position.x + o.x * size, n.position.y + o.y * size)
   }
 
   /**
@@ -1490,7 +1500,7 @@ export class BoardScene {
     if (mode === 'projectile' && attacker && step.animation) {
       // o projétil voa por cima do tabuleiro e dos painéis até o avatar
       const from = this.creatureOrigin(attackerId!)
-      if (from) await this.screen.fly(step, this.screenPoint(from.point), this.avatarScreen(player), this.cellOnScreen())
+      if (from) await this.screen.fly(step, this.screenPoint(from.point), this.avatarScreen(player, step.aim), this.cellOnScreen())
       await this.avatarDamage(player, amount, hp)
       return
     }

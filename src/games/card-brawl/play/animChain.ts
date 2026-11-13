@@ -15,6 +15,25 @@ export interface AnimStep {
   mode?: AnimMode | null
   /** Som que toca junto com a animação ("sfx/hit.wav", de public/games/card-brawl-web/sfx); vazio = nenhum. */
   sound?: string | null
+  /** Onde a animação atinge o alvo: centro (padrão), cima, baixo, esquerda ou direita do token. */
+  aim?: AnimAim | null
+}
+
+/** O ponto do alvo que a animação atinge (a borda do token, ou o meio dele). */
+export type AnimAim = 'center' | 'top' | 'bottom' | 'left' | 'right'
+export const ANIM_AIMS: { value: AnimAim; label: string }[] = [
+  { value: 'center', label: 'Centro' }, { value: 'top', label: 'Cima' }, { value: 'bottom', label: 'Baixo' },
+  { value: 'left', label: 'Esquerda' }, { value: 'right', label: 'Direita' },
+]
+/** O deslocamento do ponto atingido a partir do centro, em frações do lado do token (-0.5 a 0.5). */
+export function aimOffset(aim: AnimAim | null | undefined): { x: number; y: number } {
+  switch (aim) {
+    case 'top': return { x: 0, y: -0.5 }
+    case 'bottom': return { x: 0, y: 0.5 }
+    case 'left': return { x: -0.5, y: 0 }
+    case 'right': return { x: 0.5, y: 0 }
+    default: return { x: 0, y: 0 }
+  }
 }
 
 /**
@@ -48,6 +67,7 @@ export function animChain(card: Record<string, any> | null | undefined, kind: An
     tint: card[`${kind}_animation_tint`] ?? null,
     mode: card[`${kind}_animation_mode`] ?? null,
     sound: card[`${kind}_animation_sound`] ?? null,
+    aim: card[`${kind}_animation_aim`] ?? null,
   }
   const extra = (Array.isArray(card[`${kind}_animation_extra`]) ? card[`${kind}_animation_extra`] : []) as AnimStep[]
   return [first, ...extra.filter(s => s && s.animation)]

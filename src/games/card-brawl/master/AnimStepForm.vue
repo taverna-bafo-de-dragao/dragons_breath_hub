@@ -3,7 +3,7 @@
 // livre e o FPS, com a prévia ao lado. Usado nas animações padrão (elementos, efeitos de classe e
 // condições). O passo é editado no lugar.
 import { Film } from 'lucide-vue-next'
-import { ANIM_MODES, animModeLabel, type AnimMode, type AnimStep } from '../play/animChain'
+import { ANIM_AIMS, ANIM_MODES, animModeLabel, type AnimAim, type AnimMode, type AnimStep } from '../play/animChain'
 import { PIXELFX_GROUPS, autoModeNow, isPixelFx, pixelFxId } from '../play/pixelfx'
 import AnimPreview from './AnimPreview.vue'
 import PixelFxPreview from './PixelFxPreview.vue'
@@ -22,6 +22,7 @@ const setMode = (v: string) => { if (v) props.step.mode = v as AnimMode; else de
 const autoLabel = () => { const m = autoModeNow(props.step.animation); return m ? `Automático (${animModeLabel(m)})` : 'Automático' }
 const modeNow = () => props.step.mode ?? autoModeNow(props.step.animation) ?? 'target'
 const setSound = (v: string | null) => { if (v) props.step.sound = v; else delete props.step.sound }
+const setAim = (v: string) => { if (v && v !== 'center') props.step.aim = v as AnimAim; else delete props.step.aim }
 const setFps = (v: string) => { props.step.fps = Math.max(1, Math.min(60, Number(v) || 15)) }
 </script>
 
@@ -52,6 +53,12 @@ const setFps = (v: string) => { props.step.fps = Math.max(1, Math.min(60, Number
         <select :value="step.mode ?? ''" :title="ANIM_MODES.find(m => m.value === modeNow())?.hint" @change="setMode(($event.target as HTMLSelectElement).value)">
           <option value="">{{ autoLabel() }}</option>
           <option v-for="m in ANIM_MODES" :key="m.value" :value="m.value">{{ m.label }}</option>
+        </select>
+      </label>
+      <label class="mf">
+        <span class="mf-label">Atingir</span>
+        <select :value="step.aim ?? 'center'" title="Onde a animação atinge o alvo" @change="setAim(($event.target as HTMLSelectElement).value)">
+          <option v-for="a in ANIM_AIMS" :key="a.value" :value="a.value">{{ a.label }}</option>
         </select>
       </label>
       <TintField :value="step.tint" @update="setTint" />

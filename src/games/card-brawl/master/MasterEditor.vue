@@ -25,7 +25,7 @@ import AnimPreview from './AnimPreview.vue'
 import PixelFxPreview from './PixelFxPreview.vue'
 import TintField from './TintField.vue'
 import SoundField from './SoundField.vue'
-import { ANIM_MODES, animModeLabel } from '../play/animChain'
+import { ANIM_AIMS, ANIM_MODES, animModeLabel } from '../play/animChain'
 import { autoModeNow } from '../play/pixelfx'
 import { PIXELFX_GROUPS, isPixelFx, pixelFxId } from '../play/pixelfx'
 import { EFFECT_ALLOWANCE, OPTIONS, derivedCollections, fieldsFor, newDefinition, validate } from './schema'
@@ -196,7 +196,7 @@ function stepsOf(prefix: AnimKind) {
 }
 /** Todos os passos, inclusive extras ainda sem folha (para editar). */
 function animChainAll(d: any, prefix: AnimKind): AnimStep[] {
-  const first: AnimStep = { animation: d[prefix + '_animation'] ?? null, color: d[prefix + '_animation_color'] ?? null, fps: d[prefix + '_animation_fps'] ?? null, tint: d[prefix + '_animation_tint'] ?? null, mode: d[prefix + '_animation_mode'] ?? null, sound: d[prefix + '_animation_sound'] ?? null }
+  const first: AnimStep = { animation: d[prefix + '_animation'] ?? null, color: d[prefix + '_animation_color'] ?? null, fps: d[prefix + '_animation_fps'] ?? null, tint: d[prefix + '_animation_tint'] ?? null, mode: d[prefix + '_animation_mode'] ?? null, sound: d[prefix + '_animation_sound'] ?? null, aim: d[prefix + '_animation_aim'] ?? null }
   return [first, ...((d[prefix + '_animation_extra'] ?? []) as AnimStep[])]
 }
 const extrasOf = (prefix: AnimKind): AnimStep[] => {
@@ -210,7 +210,7 @@ function setStep(prefix: AnimKind, i: number, field: keyof AnimStep, value: stri
   if (!d) return
   const key = field === 'animation' ? prefix + '_animation' : prefix + '_animation_' + field
   // cor livre vazia não fica gravada na carta
-  if ((field === 'tint' || field === 'mode' || field === 'sound') && !value) { if (i === 0) delete d[key]; else delete (extrasOf(prefix)[i - 1] as any)[field]; return }
+  if ((field === 'tint' || field === 'mode' || field === 'sound' || field === 'aim') && (!value || (field === 'aim' && value === 'center'))) { if (i === 0) delete d[key]; else delete (extrasOf(prefix)[i - 1] as any)[field]; return }
   if (i === 0) d[key] = value
   else (extrasOf(prefix)[i - 1] as any)[field] = value
 }
@@ -225,7 +225,7 @@ function swapSteps(prefix: AnimKind, i: number): void {
   const all = animChainAll(draft.value as any, prefix)
   if (i < 0 || i + 1 >= all.length) return
   const a = { ...all[i] }, b = { ...all[i + 1] }
-  for (const f of ['animation', 'color', 'fps', 'tint', 'mode', 'sound'] as const) { setStep(prefix, i, f, b[f] ?? null); setStep(prefix, i + 1, f, a[f] ?? null) }
+  for (const f of ['animation', 'color', 'fps', 'tint', 'mode', 'sound', 'aim'] as const) { setStep(prefix, i, f, b[f] ?? null); setStep(prefix, i + 1, f, a[f] ?? null) }
 }
 const colorNull = (prefix: AnimKind, i: number) => (prefix === 'attack' || (prefix === 'summon' && i === 0) ? 'Cor do elemento' : 'Padrão (1ª linha)')
 const animVisible = (a: { creatureOnly?: boolean; prefix: string }) => !a.creatureOnly || !!creature.value
@@ -467,6 +467,12 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
                         <select :value="st.step.mode ?? ''" @change="setStep(a.prefix, st.i, 'mode', ($event.target as HTMLSelectElement).value || null)">
                           <option value="">{{ autoModeNow(st.path) ? `Automático (${animModeLabel(autoModeNow(st.path)!)})` : 'Automático' }}</option>
                           <option v-for="m in ANIM_MODES" :key="m.value" :value="m.value">{{ m.label }}</option>
+                        </select>
+                      </label>
+                      <label class="mf">
+                        <span class="mf-label">Atingir</span>
+                        <select :value="st.step.aim ?? 'center'" title="Onde a animação atinge o alvo" @change="setStep(a.prefix, st.i, 'aim', ($event.target as HTMLSelectElement).value)">
+                          <option v-for="o in ANIM_AIMS" :key="o.value" :value="o.value">{{ o.label }}</option>
                         </select>
                       </label>
                       <TintField :value="st.step.tint" @update="v => setStep(a.prefix, st.i, 'tint', v)" />
