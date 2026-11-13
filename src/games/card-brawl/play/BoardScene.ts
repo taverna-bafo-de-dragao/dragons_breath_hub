@@ -1076,7 +1076,7 @@ export class BoardScene {
           const cells = this.spotsOfCells(d.cells as number[][]).slice(0, 8)
           // Ataque, Área e Projétil partem de quem ativou; numa magia, do avatar do invocador
           const origin = d.region ? null : d.source_id ? this.creatureOrigin(d.source_id) : typeof d.owner === 'number' ? this.summonerOrigin(d.owner) : null
-          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultChain('effect', card?.element), 0, undefined, origin, d.hit !== false) : 0
+          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultChain('effect', card?.element), 0, undefined, origin, d.hit !== false, this.areaSpot(d.area)) : 0
           if (!played) await this.wait(CONFIG.anim_effect_wait)
         }
         return
@@ -1089,7 +1089,7 @@ export class BoardScene {
    * `defaultRow`. `reveal` dispara no meio do 1º passo. `origin` é de onde partem Ataque, Área e
    * Projétil (a criatura que agiu, ou o avatar numa magia). Devolve quantos passos tocaram.
    */
-  private async playChain(card: any, kind: AnimKind, spots: Spot[], defaults: AnimStep[], defaultRow: number, reveal?: () => void, origin: Origin | null = null, perTarget = true): Promise<number> {
+  private async playChain(card: any, kind: AnimKind, spots: Spot[], defaults: AnimStep[], defaultRow: number, reveal?: () => void, origin: Origin | null = null, perTarget = true, area: Spot | null = null): Promise<number> {
     // a sequência da carta; o 1º passo sem folha própria vira a sequência padrão do elemento (a cor,
     // a cor livre e o tipo que a carta escolheu nele valem para o 1º passo padrão)
     const own = animChain(card, kind)
@@ -1108,7 +1108,7 @@ export class BoardScene {
       if (!visual) continue
       const mode = step.mode ?? await autoMode(path)
       playSound(step.sound)
-      await this.playVisual(visual, mode, spots, origin, i === 0 && reveal ? 0.5 : -1, i === 0 ? reveal : undefined, perTarget, step.aim ?? null, step)
+      await this.playVisual(visual, mode, spots, origin, i === 0 && reveal ? 0.5 : -1, i === 0 ? reveal : undefined, perTarget, step.aim ?? null, step, area)
       played++
     }
     return played
@@ -1231,19 +1231,19 @@ export class BoardScene {
    * Toca uma animação conforme o tipo dela, em cada alvo (até 8), todos ao mesmo tempo:
    * - Ataque: partindo da origem, virada para cada alvo (sem alvo atingido, `perTarget` falso: uma
    *   vez só, virada para o meio da área);
-   * - Área: como Alvo, mas uma vez só, sem virar, centrada no alvo (vários alvos: no meio deles);
+   * - Área: como Alvo, mas uma vez só, sem virar, sobre a área escolhida (centrada nela, do tamanho dela);
    * - Projétil: um por alvo (até 8), voando da origem até ele;
    * - Alvo (e Status num passo avulso): sobre cada alvo, como sempre.
    * Sem origem conhecida, tudo toca sobre os alvos.
    */
-  private async playVisual(v: Visual, mode: AnimMode, spots: Spot[], origin: Origin | null, midAt = -1, onMid?: () => void, perTarget = true, side: AnimAim | null = null, step: AnimStep | null = null): Promise<void> {
+  private async playVisual(v: Visual, mode: AnimMode, spots: Spot[], origin: Origin | null, midAt = -1, onMid?: () => void, perTarget = true, side: AnimAim | null = null, step: AnimStep | null = null, area: Spot | null = null): Promise<void> {
     const targets = spots.slice(0, 8)
-    // Área: como Alvo, mas uma vez só, sem virar nem espelhar, com o centro no centro do alvo (com
-    // vários alvos, no meio deles); o Local não vale aqui
-    if (mode === 'area' && targets.length) {
-      const c = this.centroid(targets)
-      const at: Spot = targets.length === 1 ? targets[0] : { x: c.x - WORLD / 2, y: c.y - WORLD / 2, extent: 1 }
-      const live = await this.makeLive(v, { look: targets.length === 1 ? this.creatureLookAt(at) : null })
+    // Área: como Alvo, mas uma vez só, sem virar nem espelhar, sobre a área escolhida (centrada nela,
+    // do tamanho dela); sem a área, sobre o alvo (vários: no meio deles). O Local não vale aqui
+    if (mode === 'area' && (area || targets.length)) {
+      const c = area ? null : this.centroid(targets)
+      const at: Spot = area ?? (targets.length === 1 ? targets[0] : { x: c!.x - WORLD / 2, y: c!.y - WORLD / 2, extent: 1 })
+      const live = await this.makeLive(v, { look: this.creatureLookAt(at) })
       if (!live) { onMid?.(); return }
       this.placeOnSpot(live, at, null)
       this.fx.addChild(live.node)
@@ -1335,6 +1335,15 @@ export class BoardScene {
   private hitPoint(at: Spot, side: AnimAim | null | undefined): Point {
     const c = this.centerOf(at), o = aimOffset(side), s = WORLD * at.extent
     return { x: c.x + o.x * s, y: c.y + o.y * s }
+  }
+
+  /** A área escolhida de um efeito como um quadrado: centrado nela, do lado dela (o maior lado). */
+  private areaSpot(cells: unknown): Spot | null {
+    if (!Array.isArray(cells) || !cells.length) return null
+    const xs = (cells as number[][]).map(c => c[0]), ys = (cells as number[][]).map(c => c[1])
+    const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1
+    const extent = Math.max(x1 - x0, y1 - y0)
+    return { x: ((x0 + x1) / 2) * WORLD - (extent * WORLD) / 2, y: ((y0 + y1) / 2) * WORLD - (extent * WORLD) / 2, extent }
   }
 
   private centerOf(at: Spot): Point { const s = WORLD * at.extent; return { x: at.x + s / 2, y: at.y + s / 2 } }

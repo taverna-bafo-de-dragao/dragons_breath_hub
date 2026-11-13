@@ -51,7 +51,7 @@ export function aimOffset(aim: AnimAim | null | undefined): { x: number; y: numb
 export type AnimMode = 'attack' | 'area' | 'target' | 'projectile' | 'status'
 export const ANIM_MODES: { value: AnimMode; label: string; hint: string }[] = [
   { value: 'attack', label: 'Ataque', hint: 'Presa à criatura de origem, virada para o alvo.' },
-  { value: 'area', label: 'Área', hint: 'Toca uma vez sobre o centro do alvo (ou do meio dos alvos), sem virar.' },
+  { value: 'area', label: 'Área', hint: 'Toca uma vez sobre a área escolhida, centrada nela, sem virar.' },
   { value: 'target', label: 'Alvo', hint: 'Toca sobre o alvo.' },
   { value: 'projectile', label: 'Projétil', hint: 'Voa da origem até o alvo.' },
   { value: 'status', label: 'Status', hint: 'Presa ao alvo, contínua enquanto a condição durar.' },

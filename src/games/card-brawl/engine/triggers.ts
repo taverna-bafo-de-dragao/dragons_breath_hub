@@ -256,6 +256,8 @@ export class TriggerBus {
         source_id: ctx.sourceCreature?.instanceId ?? 0,
         // atingiu alguém (cells = os alvos) ou só a área vazia (cells = as casas dela)
         hit: ctx.targets.length > 0,
+        // a área escolhida inteira (as animações do tipo Área tocam uma vez sobre ela)
+        area: ctx.targetCells.map(c => [c.x, c.y]),
       }))
     }
     return events
