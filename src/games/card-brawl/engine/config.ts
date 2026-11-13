@@ -38,8 +38,8 @@ export const CONFIG_DEFAULTS = {
   ai_pressure_step: 2,
   ai_distance_share: 0.25,
   // economia
-  starting_coins: 30000,
-  starting_level: 100,
+  starting_coins: 1000,
+  starting_level: 1,
   score_base: 150,
   score_turn_allowance: 40,
   score_card_allowance: 20,
