@@ -17,7 +17,7 @@ import { cardType } from '../engine/cards'
 import { gameIcon, statusElement } from '../icons'
 import { WHITE_ROW, animChain, tintNumber, type AnimKind, type AnimMode, type AnimStep } from './animChain'
 import { DAMAGE_ANIM_ID, EFFECT_ANIMS, defaultAnim, defaultChain, effectAnim } from './animDefaults'
-import { autoMode, autoModeNow, createPixelFx, isPixelFx, loadPixelFx, pixelFxId } from './pixelfx'
+import { autoMode, autoModeNow, createPixelFx, effectReach, isPixelFx, loadPixelFx, pixelFxId } from './pixelfx'
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController, SummonerFx } from './controller'
 import { CARDS } from './setup'
@@ -491,9 +491,11 @@ export class BoardScene {
   private drawHover(): void {
     const g = this.hover, s = WORLD
     g.clear()
-    const c = this.ctl.ui.hover
+    // o cursor tem o tamanho do corpo da criatura que se move ou entra (onde ela ficaria)
+    const c = this.ctl.hoverArea()
     if (!c) return
-    g.rect(c.x * s + 1, c.y * s + 1, s - 2, s - 2).stroke({ width: 3, color: COLORS.hover, alpha: 0.5 })
+    const size = s * c.extent
+    g.rect(c.x * s + 1, c.y * s + 1, size - 2, size - 2).stroke({ width: 3, color: COLORS.hover, alpha: c.ok ? (c.extent > 1 ? 0.85 : 0.5) : 0.25 })
   }
 
   // --- tokens: só o sprite (os atributos aparecem com o mouse em cima) -----------------------
@@ -1013,7 +1015,7 @@ export class BoardScene {
           this.flashCells(d.cells, ELEMENT_TINT[card?.element ?? 0] ?? 0xffffff)
           // até 8 casas ao mesmo tempo (uma área grande vira um mar de animações); cada passo da
           // sequência toca em todas elas e o próximo espera
-          const cells = (d.cells as number[][]).slice(0, 8).map(([x, y]) => ({ x: x * WORLD, y: y * WORLD, extent: 1 }))
+          const cells = this.spotsOfCells(d.cells as number[][]).slice(0, 8)
           // Ataque, Área e Projétil partem de quem ativou; numa magia, do avatar do invocador
           const origin = d.region ? null : d.source_id ? this.creatureOrigin(d.source_id) : typeof d.owner === 'number' ? this.summonerOrigin(d.owner) : null
           // Ativação: quando o gatilho do efeito especial dispara, na origem (ou no avatar, numa magia);
@@ -1188,7 +1190,9 @@ export class BoardScene {
         const aim = this.aimFrom(origin.point, to)
         const live = await this.makeLive(v, { ...aim, look: mode === 'attack' && origin.spot ? this.creatureLookAt(origin.spot) : null })
         if (!live) { if (j === 0) onMid?.(); return }
-        this.placeAtOrigin(live, origin, to, aim.angle)
+        // Ataque: o golpe termina no centro do alvo (encolhe se passaria dele)
+        const reach = mode === 'attack' && 'pixel' in v ? await effectReach(v.pixel.id) : 0
+        this.placeAtOrigin(live, origin, to, aim.angle, reach)
         this.fx.addChild(live.node)
         await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined })
       }))
@@ -1202,12 +1206,17 @@ export class BoardScene {
         const live = await this.makeLive(v, aim)
         if (!live) { if (j === 0) onMid?.(); return }
         const size = WORLD * (origin.spot?.extent ?? 1)
-        live.node.scale.set(live.pixel ? size / (live.actorSize ?? PIXELFX_BODY) : (size * CONFIG.anim_sheet_scale) / FX_FRAME)
+        const k = live.pixel ? size / (live.actorSize ?? PIXELFX_BODY) : (size * CONFIG.anim_sheet_scale) / FX_FRAME
+        live.node.scale.set(k)
         if (!live.pixel && aim.flip) live.node.scale.x *= -1
         live.node.position.set(origin.point.x, origin.point.y)
         this.fx.addChild(live.node)
-        const time = Math.max(0.18, Math.hypot(to.x - origin.point.x, to.y - origin.point.y) / (WORLD * Math.max(0.5, CONFIG.anim_projectile_speed)))
-        await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined, move: { from: origin.point, to, time } })
+        // a ponta do projétil (o que ele desenha à frente da origem) para no centro do alvo
+        const dist = Math.hypot(to.x - origin.point.x, to.y - origin.point.y)
+        const tip = 'pixel' in v ? Math.min((await effectReach(v.pixel.id)) * k, dist * 0.9) : 0
+        const end = { x: to.x - ((to.x - origin.point.x) / dist) * tip, y: to.y - ((to.y - origin.point.y) / dist) * tip }
+        const time = Math.max(0.18, Math.hypot(end.x - origin.point.x, end.y - origin.point.y) / (WORLD * Math.max(0.5, CONFIG.anim_projectile_speed)))
+        await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined, move: { from: origin.point, to: end, time } })
       }))
       return
     }
@@ -1218,6 +1227,29 @@ export class BoardScene {
       this.fx.addChild(live.node)
       await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined })
     }))
+  }
+
+  /**
+   * As casas de um efeito como alvos: a casa de uma criatura vira o corpo inteiro dela (o meio de um
+   * 2x2 é o alvo), uma vez por criatura; casa vazia continua uma casa.
+   */
+  private spotsOfCells(cells: number[][]): Spot[] {
+    const out: Spot[] = []
+    const seen = new Set<number>()
+    for (const [x, y] of cells) {
+      const px = x * WORLD + WORLD / 2, py = y * WORLD + WORLD / 2
+      let hit: [number, Token] | null = null
+      for (const entry of this.tokenMap) {
+        const t = entry[1], s = WORLD * t.extent
+        if (px >= t.target.x && px < t.target.x + s && py >= t.target.y && py < t.target.y + s) { hit = entry; break }
+      }
+      if (hit) {
+        if (seen.has(hit[0])) continue
+        seen.add(hit[0])
+        out.push({ x: hit[1].target.x, y: hit[1].target.y, extent: hit[1].extent })
+      } else out.push({ x: x * WORLD, y: y * WORLD, extent: 1 })
+    }
+    return out
   }
 
   private centerOf(at: Spot): Point { const s = WORLD * at.extent; return { x: at.x + s / 2, y: at.y + s / 2 } }
@@ -1311,13 +1343,15 @@ export class BoardScene {
    * Na origem, virado para o alvo: o personagem do efeito (golpe) fica sobre a criatura de origem;
    * sem personagem (sopro, jato), o efeito sai da borda dela. Na escala do personagem do pixelfx.
    */
-  private placeAtOrigin(live: Live, origin: Origin, to: Point, angle: number): void {
+  private placeAtOrigin(live: Live, origin: Origin, to: Point, angle: number, reach = 0): void {
     const size = WORLD * (origin.spot?.extent ?? 1)
     const n = live.node, from = origin.point
     const len = Math.hypot(to.x - from.x, to.y - from.y) || 1
     const ux = (to.x - from.x) / len, uy = (to.y - from.y) / len
     if (live.pixel) {
-      const k = size / (live.actorSize ?? PIXELFX_BODY)
+      // `reach`: até onde o efeito desenha à frente; se passaria do alvo, encolhe para terminar nele
+      let k = size / (live.actorSize ?? PIXELFX_BODY)
+      if (reach > 0 && reach * k > len) k = len / reach
       n.scale.set(k)
       if (live.actorSize) n.position.set(from.x - live.actorOffset.x * k, from.y - live.actorOffset.y * k)
       else n.position.set(from.x + ux * size * 0.4, from.y + uy * size * 0.4)

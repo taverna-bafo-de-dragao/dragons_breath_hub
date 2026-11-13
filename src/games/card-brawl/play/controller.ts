@@ -483,7 +483,8 @@ export class MatchController {
     }
     const card = this.selectedHandCard()
     if (mode === 'summon' && card) {
-      const r = this.submit(Action.playCard(this.human, card.id, cell, { payWithHp: this.ui.payWithHp }))
+      const anchor = isCreature(card) ? this.anchorFor(cell, this.manager.extentOf(card), this.manager.getDeploymentCells(this.human, this.manager.extentOf(card))) ?? cell : cell
+      const r = this.submit(Action.playCard(this.human, card.id, anchor, { payWithHp: this.ui.payWithHp }))
       if (r.ok) this.clearSelection()
       return
     }
@@ -512,8 +513,9 @@ export class MatchController {
       return
     }
     if (mode === 'move' && me) {
-      if (!occupant && this.isMyTurn()) {
-        const r = this.submit(Action.move(this.human, me.instanceId, cell))
+      const anchor = this.moveAnchorAt(cell, me)
+      if (anchor && (!occupant || occupant.instanceId === me.instanceId) && this.isMyTurn()) {
+        const r = this.submit(Action.move(this.human, me.instanceId, anchor))
         if (r.ok) this.selectOnly(me)
         return
       }
@@ -542,6 +544,48 @@ export class MatchController {
   }
 
   // --- realces ------------------------------------------------------------------------
+
+  /**
+   * A âncora (canto de cima à esquerda) para um corpo de `extent` casas com o cursor em `cell`: entre
+   * as permitidas cujo corpo cobre a casa, a que deixa o meio do corpo mais perto do cursor. Num 1x1,
+   * é a própria casa (se permitida).
+   */
+  anchorFor(cell: Cell, extent: number, legal: Cell[]): Cell | null {
+    let best: Cell | null = null, bestD = Infinity
+    for (const a of legal) {
+      if (cell.x < a.x || cell.y < a.y || cell.x >= a.x + extent || cell.y >= a.y + extent) continue
+      const d = (a.x + (extent - 1) / 2 - cell.x) ** 2 + (a.y + (extent - 1) / 2 - cell.y) ** 2
+      if (d < bestD || (d === bestD && best && (a.y < best.y || (a.y === best.y && a.x < best.x)))) { best = a; bestD = d }
+    }
+    return best
+  }
+
+  /** Para onde a criatura vai com o cursor nesta casa (o corpo inteiro, centrado no cursor). */
+  moveAnchorAt(cell: Cell, me: CreatureInstance): Cell | null {
+    return this.anchorFor(cell, me.getExtent(), this.manager.getLegalMoves(me.instanceId))
+  }
+
+  /**
+   * O cursor no tabuleiro: ao mover ou invocar uma criatura grande, ele tem o tamanho do corpo dela
+   * (onde ela ficaria); fora disso, a casa sob o mouse.
+   */
+  hoverArea(): { x: number; y: number; extent: number; ok: boolean } | null {
+    const hover = this.ui.hover
+    if (!hover) return null
+    const mode = this.ui.mode
+    const me = this.selectedCreature()
+    if (mode === 'move' && me) {
+      const a = this.moveAnchorAt(hover, me)
+      return a ? { ...a, extent: me.getExtent(), ok: true } : { ...hover, extent: 1, ok: false }
+    }
+    const card = this.selectedHandCard()
+    if (mode === 'summon' && isCreature(card)) {
+      const ext = this.manager.extentOf(card)
+      const a = this.anchorFor(hover, ext, this.manager.getDeploymentCells(this.human, ext))
+      return a ? { ...a, extent: ext, ok: true } : { ...hover, extent: 1, ok: false }
+    }
+    return { ...hover, extent: 1, ok: true }
+  }
 
   /** Casas a pintar no tabuleiro conforme o modo. */
   highlights(): Map<number, Highlight> {

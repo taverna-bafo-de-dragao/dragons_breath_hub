@@ -297,3 +297,35 @@ export async function createPixelFx(
     },
   }
 }
+
+const reachCache = new Map<string, Promise<number>>()
+/**
+ * Até onde o efeito desenha para a frente (px do efeito, a partir da origem, sem girar): o maior x
+ * com algo desenhado ao longo de uma passada. Serve para um golpe ou projétil terminar no centro do
+ * alvo, e não passar dele. Calculado uma vez por efeito.
+ */
+export function effectReach(id: string): Promise<number> {
+  let p = reachCache.get(id)
+  if (!p) {
+    p = (async () => {
+      const run = await createPixelFx(id, null, { seed: 7 })
+      if (!run) return 0
+      const ctx = run.canvas.getContext('2d')!
+      const ox = run.anchor.x * run.width
+      let maxX = ox
+      const steps = Math.max(6, Math.ceil(run.duration * 12))
+      for (let i = 0; i < steps; i++) {
+        if (run.step(run.duration / steps)) break
+        const d = ctx.getImageData(0, 0, run.width, run.height).data
+        for (let x = run.width - 1; x > maxX; x--) {
+          let hit = false
+          for (let y = 0; y < run.height; y++) if (d[(y * run.width + x) * 4 + 3] > 40) { hit = true; break }
+          if (hit) { maxX = x; break }
+        }
+      }
+      return Math.max(0, maxX - ox)
+    })().catch(() => 0)
+    reachCache.set(id, p)
+  }
+  return p
+}

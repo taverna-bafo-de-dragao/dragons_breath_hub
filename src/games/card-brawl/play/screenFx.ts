@@ -2,7 +2,7 @@
 // e dos painéis), onde um efeito voa de um ponto a outro em px da tela — da criatura morta até o
 // avatar do invocador, por exemplo. O canvas do tabuleiro termina na borda dele; esta camada não.
 import { CONFIG } from '../engine/config'
-import { createPixelFx, isPixelFx, pixelFxId } from './pixelfx'
+import { createPixelFx, effectReach, isPixelFx, pixelFxId } from './pixelfx'
 import type { AnimStep } from './animChain'
 
 const FX_BASE = './games/card-brawl-web/fx/'
@@ -52,6 +52,13 @@ export class ScreenFx {
    */
   async fly(step: AnimStep, from: Point, to: Point, cellPx: number): Promise<void> {
     if (!step.animation) return
+    const full = Math.hypot(to.x - from.x, to.y - from.y)
+    if (full < 1) return
+    // a ponta do efeito (o que ele desenha à frente da origem) para no centro do destino
+    if (isPixelFx(step.animation)) {
+      const tip = Math.min((await effectReach(pixelFxId(step.animation))) * (cellPx / PIXELFX_BODY), full * 0.9)
+      to = { x: to.x - ((to.x - from.x) / full) * tip, y: to.y - ((to.y - from.y) / full) * tip }
+    }
     const dist = Math.hypot(to.x - from.x, to.y - from.y)
     const time = Math.max(0.35, dist / (Math.max(1, cellPx) * Math.max(0.5, CONFIG.anim_projectile_speed)))
     const angle = Math.atan2(to.y - from.y, to.x - from.x)
