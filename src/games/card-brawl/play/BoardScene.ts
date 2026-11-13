@@ -154,7 +154,7 @@ interface Token {
 type Spot = { x: number; y: number; extent: number }
 type Point = { x: number; y: number }
 /** De onde parte uma animação: a área de uma criatura, ou só um ponto (o avatar do invocador). */
-type Origin = { spot: Spot | null; point: Point }
+type Origin = { spot: Spot | null; point: Point; avatar?: number }
 /** O que tocar: um efeito pixelfx ou uma linha de uma folha do jogo. */
 type Visual =
   | { pixel: { id: string; color: number | null; tint: string | null } }
@@ -1053,7 +1053,7 @@ export class BoardScene {
       if (!visual) continue
       const mode = step.mode ?? await autoMode(path)
       playSound(step.sound)
-      await this.playVisual(visual, mode, spots, origin, i === 0 && reveal ? 0.5 : -1, i === 0 ? reveal : undefined, perTarget, step.aim ?? null)
+      await this.playVisual(visual, mode, spots, origin, i === 0 && reveal ? 0.5 : -1, i === 0 ? reveal : undefined, perTarget, step.aim ?? null, step)
       played++
     }
     return played
@@ -1066,7 +1066,7 @@ export class BoardScene {
     if (!visual) return
     const mode = step.mode ?? await autoMode(step.animation)
     playSound(step.sound)
-    await this.playVisual(visual, mode, spots, origin, -1, undefined, true, step.aim ?? null)
+    await this.playVisual(visual, mode, spots, origin, -1, undefined, true, step.aim ?? null, step)
   }
 
   /** Uma sequência de passos (a morte padrão, por exemplo), um depois do outro. */
@@ -1181,8 +1181,20 @@ export class BoardScene {
    * - Alvo (e Status num passo avulso): sobre cada alvo, como sempre.
    * Sem origem conhecida, tudo toca sobre os alvos.
    */
-  private async playVisual(v: Visual, mode: AnimMode, spots: Spot[], origin: Origin | null, midAt = -1, onMid?: () => void, perTarget = true, side: AnimAim | null = null): Promise<void> {
+  private async playVisual(v: Visual, mode: AnimMode, spots: Spot[], origin: Origin | null, midAt = -1, onMid?: () => void, perTarget = true, side: AnimAim | null = null, step: AnimStep | null = null): Promise<void> {
     const targets = spots.slice(0, 8)
+    // partindo do avatar (magia): o painel fica por cima do tabuleiro, então Ataque, Área e Projétil voam
+    // numa camada por cima da tela, do avatar até cada alvo (Área: até o meio deles)
+    if (origin?.avatar !== undefined && step?.animation && targets.length && (mode === 'attack' || mode === 'area' || mode === 'projectile')) {
+      const from = this.avatarScreen(origin.avatar)
+      const points = targets.map(t => this.screenPoint(this.hitPoint(t, side)))
+      const ends = mode === 'area' ? [{ x: points.reduce((n, p) => n + p.x, 0) / points.length, y: points.reduce((n, p) => n + p.y, 0) / points.length }] : points
+      let fired = false
+      const fireMid = () => { if (!fired) { fired = true; onMid?.() } }
+      await Promise.all(ends.map(to => this.screen.fly(step, from, to, this.cellOnScreen()).then(fireMid)))
+      fireMid()
+      return
+    }
     if (origin && targets.length && (mode === 'attack' || mode === 'area')) {
       // Ataque: um para cada alvo; Área: uma vez só, virada para o meio dos alvos (ou da área vazia)
       // o ponto atingido em cada alvo (centro, ou uma borda do token)
@@ -1287,10 +1299,10 @@ export class BoardScene {
       const r = el.getBoundingClientRect(), c = canvas.getBoundingClientRect()
       if (r.width && c.width) {
         const p = this.board.toLocal({ x: r.left + r.width / 2 - c.left, y: r.top + r.height / 2 - c.top })
-        return { spot: null, point: { x: p.x, y: p.y } }
+        return { spot: null, point: { x: p.x, y: p.y }, avatar: player }
       }
     }
-    return { spot: null, point: { x: (WIDTH * WORLD) / 2, y: (player === 0 ? HEIGHT + 0.5 : -0.5) * WORLD } }
+    return { spot: null, point: { x: (WIDTH * WORLD) / 2, y: (player === 0 ? HEIGHT + 0.5 : -0.5) * WORLD }, avatar: player }
   }
 
   /** Prepara uma animação (efeito pixelfx desenhado ao vivo, ou folha), já girada se for o caso. */
