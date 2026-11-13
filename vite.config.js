@@ -95,20 +95,44 @@ function cardBrawlPatch() {
 }
 
 /**
- * Os sons do Card Brawl (public/games/card-brawl-web/sfx): a lista dos arquivos, para o Mestre
- * escolher o som de cada animação. `import SFX from 'virtual:card-brawl-sfx'` → ['sfx/hit.wav', …].
- * Arquivo novo na pasta entra na lista no próximo build (ou ao reiniciar o servidor).
+ * Os sons do Card Brawl (public/games/card-brawl-web/sfx, com subpastas): a lista dos arquivos, para o
+ * Mestre escolher o som de cada animação e evento. `import SFX from 'virtual:card-brawl-sfx'` →
+ * ['sfx/system/hit.wav', 'sfx/punch90_ogg/ambience/…ogg', …]. No servidor de desenvolvimento, arquivo
+ * novo (ou apagado) na pasta atualiza a lista na hora; no build, vale o que está na pasta.
  */
 function cardBrawlSfx() {
   const ID = 'virtual:card-brawl-sfx'
+  const DIR = join(process.cwd(), 'public/games/card-brawl-web/sfx')
+  const list = () => {
+    try {
+      return readdirSync(DIR, { recursive: true })
+        .map(f => String(f).replace(/\\/g, '/'))
+        .filter(f => /\.(wav|mp3|ogg)$/i.test(f))
+        .sort((x, y) => x.localeCompare(y))
+        .map(f => 'sfx/' + f)
+    } catch { return [] }
+  }
   return {
     name: 'card-brawl-sfx',
     resolveId(id) { return id === ID ? '\0' + ID : null },
     load(id) {
       if (id !== '\0' + ID) return null
-      let files = []
-      try { files = readdirSync(join(process.cwd(), 'public/games/card-brawl-web/sfx')).filter(f => /\.(wav|mp3|ogg)$/i.test(f)).sort() } catch { files = [] }
-      return `export default ${JSON.stringify(files.map(f => 'sfx/' + f))}`
+      return `export default ${JSON.stringify(list())}`
+    },
+    configureServer(server) {
+      server.watcher.add(DIR)
+      // copiando uma biblioteca, chegam muitos arquivos: a lista atualiza 1,5 s depois do último
+      let timer = null
+      const refresh = file => {
+        if (!String(file).replace(/\\/g, '/').includes('/card-brawl-web/sfx/')) return
+        clearTimeout(timer)
+        timer = setTimeout(() => {
+          const mod = server.moduleGraph.getModuleById('\0' + ID)
+          if (mod) { server.moduleGraph.invalidateModule(mod); server.ws.send({ type: 'full-reload' }) }
+        }, 1500)
+      }
+      server.watcher.on('add', refresh)
+      server.watcher.on('unlink', refresh)
     },
   }
 }

@@ -13,7 +13,7 @@ export interface AnimStep {
   tint?: string | null
   /** Como a animação toca (Ataque, Área, Alvo, Projétil, Status); vazio = automático, pelo efeito. */
   mode?: AnimMode | null
-  /** Som que toca junto com a animação ("sfx/hit.wav", de public/games/card-brawl-web/sfx); vazio = nenhum. */
+  /** Som que toca junto com a animação ("sfx/system/hit.wav", de public/games/card-brawl-web/sfx); vazio = nenhum. */
   sound?: string | null
   /**
    * Onde a animação atinge o alvo: vazio = Padrão (como sempre: sem mirar um ponto); ou o centro, ou

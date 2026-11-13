@@ -26,8 +26,8 @@ export function playEventSound(kind: SoundEvent): void { playSound(EVENT_SOUNDS[
 const BASE = './games/card-brawl-web/'
 export type Sfx = 'attack' | 'card_draw' | 'cursor' | 'equip' | 'hit' | 'select' | 'summon' | 'splash_art'
 const SFX_FILE: Record<Sfx, string> = {
-  attack: 'sfx/attack.wav', card_draw: 'sfx/card_draw.wav', cursor: 'sfx/cursor.wav', equip: 'sfx/equip.wav',
-  hit: 'sfx/hit.wav', select: 'sfx/select.wav', summon: 'sfx/summon.wav', splash_art: 'sfx/splash_art.mp3',
+  attack: 'sfx/system/attack.wav', card_draw: 'sfx/system/card_draw.wav', cursor: 'sfx/system/cursor.wav', equip: 'sfx/system/equip.wav',
+  hit: 'sfx/system/hit.wav', select: 'sfx/system/select.wav', summon: 'sfx/system/summon.wav', splash_art: 'sfx/system/splash_art.mp3',
 }
 export type Track = 'menu' | 'match'
 const TRACK_FILE: Record<Track, string> = { menu: 'music/menu.mp3', match: 'music/match.mp3' }
@@ -63,7 +63,7 @@ export function playSfx(name: Sfx): void {
   void a.play().catch(() => {})
 }
 
-/** Um som da pasta sfx ("sfx/hit.wav"), o de uma animação (Mestre). Repetido no mesmo instante, toca uma vez. */
+/** Um som da pasta sfx ("sfx/system/hit.wav"), o de uma animação (Mestre). Repetido no mesmo instante, toca uma vez. */
 export function playSound(path: string | null | undefined): void {
   if (!path || !hasAudio || !unlocked) return
   const v = effectsVolume()

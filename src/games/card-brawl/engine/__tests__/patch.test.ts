@@ -96,9 +96,9 @@ describe('aplicação', () => {
 describe('animações padrão no patch', () => {
   it('o bloco de dados leva os sons dos eventos para data/sounds.json', () => {
     const f = { ...files(), sounds: { ...(soundsJson as Record<string, string | null>) } }
-    const r = applyPatch(f, { ...emptyPatch(), sounds: { cursor: null, card: 'sfx/select.wav' } })
+    const r = applyPatch(f, { ...emptyPatch(), sounds: { cursor: null, card: 'sfx/system/select.wav' } })
     expect(r.changed.sounds).toBe(true)
-    expect(f.sounds).toMatchObject({ cursor: null, card: 'sfx/select.wav', splash: 'sfx/splash_art.mp3' })
+    expect(f.sounds).toMatchObject({ cursor: null, card: 'sfx/system/select.wav', splash: 'sfx/system/splash_art.mp3' })
   })
   it('o bloco de dados leva as animações de efeitos de classe e condições para data/effect_animations.json', () => {
     const f = { ...files(), effectAnimations: JSON.parse(JSON.stringify(effectAnimationsJson)) }
