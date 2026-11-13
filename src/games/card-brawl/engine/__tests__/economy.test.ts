@@ -252,9 +252,10 @@ describe('comprar vários pacotes', () => {
 })
 
 describe('nível inicial (Mestre › Configurações)', () => {
-  it('perfil novo começa no nível 1 por padrão', () => {
+  it('perfil novo começa no nível inicial configurado (limitado ao máximo)', async () => {
+    const { CONFIG } = await import('../config')
     const progress = new PlayerProgress(CARDS, starterDeck(), new MemoryStore())
-    expect(progress.accountLevel()).toBe(1)
+    expect(progress.accountLevel()).toBe(Math.max(1, Math.min(CONFIG.starting_level, CONFIG.max_account_level)))
   })
   it('com outro nível inicial, o perfil novo já começa nele', async () => {
     const { CONFIG } = await import('../config')

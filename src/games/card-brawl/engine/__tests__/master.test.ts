@@ -156,7 +156,9 @@ describe('coleções', () => {
 
   it('renomear, trocar o pacote e reverter mexe no jogo (rótulo, loja)', () => {
     const c = collectionDraft(Collection.GOBLINS)!
-    expect(c.pack?.price).toBe(40)
+    // o preço que está nos dados (o Mestre pode tê-lo mudado)
+    const price = CATALOG.find(p => p.collection === Collection.GOBLINS)!.price
+    expect(c.pack?.price).toBe(price)
     c.label = 'Goblins Teste'
     c.pack!.price = 75
     c.description = 'Teste'
@@ -169,7 +171,7 @@ describe('coleções', () => {
     expect(patchMarkdown()).toContain('## Coleções alteradas')
     revertCollection(Collection.GOBLINS)
     expect(COLLECTION_LABELS[Collection.GOBLINS]).toBe('Goblins')
-    expect(CATALOG.find(p => p.collection === Collection.GOBLINS)!.price).toBe(40)
+    expect(CATALOG.find(p => p.collection === Collection.GOBLINS)!.price).toBe(price)
   })
   it('coleção nova ganha pacote na loja e pode ser removida', () => {
     const id = addCollection('Piratas')!

@@ -5,7 +5,7 @@ import { CONFIG } from '../engine/config'
 import { computed, ref } from 'vue'
 import { Coins, Lock, PackageOpen, ShoppingCart } from 'lucide-vue-next'
 import { COLLECTION_LABELS, RARITY_LABELS } from '../engine/enums'
-import { CATALOG, REFUSAL_TEXT, buyPacks, poolByRarity, refusal, type BoosterPack, type Receipt } from '../engine/economy/shop'
+import { CATALOG, REFUSAL_TEXT, buyPacks, isStocked, poolByRarity, refusal, type BoosterPack, type Receipt } from '../engine/economy/shop'
 import { Rng } from '../engine/rng'
 import { RARITY_COLORS, img, wiki } from '../data.js'
 import { CARDS } from './setup'
@@ -26,7 +26,8 @@ const notice = ref('')
 
 const shelf = computed(() => {
   void progress.revision
-  return CATALOG.map(p => {
+  // pacote de coleção que ainda não tem cartas fica fora da vitrine
+  return CATALOG.filter(p => isStocked(p, CARDS)).map(p => {
     const buckets = poolByRarity(p, CARDS)
     const reason = refusal(progress, p)
     return {

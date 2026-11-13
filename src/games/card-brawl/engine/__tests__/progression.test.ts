@@ -11,10 +11,12 @@ import { DECK_SIZE, MINIMUM_COLLECTION, MemoryStore, PROGRESS_KEY, PlayerProgres
 import { settleMatch } from '../economy/rewards'
 import { FILTER_AXES, queryCards } from '../economy/query'
 import { CARDS, started, starterDeck } from './fixture'
+import { CONFIG } from '../config'
 
 let progress: PlayerProgress
 const fresh = (store = new MemoryStore()) => { const p = new PlayerProgress(CARDS, starterDeck(), store); p.load(); return p }
-beforeEach(() => { progress = fresh() })
+// as contas destes testes partem do nível 1, qualquer que seja o nível inicial configurado no Mestre
+beforeEach(() => { CONFIG.starting_level = 1; progress = fresh() })
 
 const ended = (winner: number, turns = 10, hp = STARTING_HP, cards = 5) => {
   const m = started()
@@ -168,7 +170,8 @@ describe('pacotes', () => {
     expect(counts[Rarity.LEGENDARY] ?? 0).toBeLessThan(150)
   })
   it('um pacote traz o número de cartas que diz, todas da sua coleção', () => {
-    for (const p of CATALOG) {
+    // pacote de coleção ainda sem cartas não vai para a vitrine (ShopScreen) e é recusado no caixa
+    for (const p of CATALOG.filter(p => isStocked(p, CARDS))) {
       const drawn = openPack(p, CARDS, new Rng(5))
       expect(drawn.length, p.id).toBe(p.card_count)
       for (const id of drawn) expect(isInCollection(CARDS.get(id)!, p.collection), `${p.id}: ${id}`).toBe(true)
@@ -201,7 +204,7 @@ describe('pacotes', () => {
 describe('loja', () => {
   it('a vitrine tem preço, estoque e está em ordem de preço', () => {
     let previous = -1
-    for (const p of CATALOG) {
+    for (const p of CATALOG.filter(p => isStocked(p, CARDS))) {
       expect(p.display_name).not.toBe('')
       expect(p.price).toBeGreaterThan(0)
       expect(isStocked(p, CARDS), p.id).toBe(true)
@@ -214,9 +217,9 @@ describe('loja', () => {
     const missing = CARDS.all().filter(c => !covered.has(c.id)).map(c => c.id)
     expect(missing).toEqual([])
   })
-  it('nenhum pacote vende as coleções básicas de criaturas, magias, cenários e habilidades', () => {
-    const allowedBasic = [Collection.EQUIPMENT, Collection.QUEST]
-    for (const p of CATALOG) if (p.collection <= Collection.QUEST) expect(allowedBasic, p.id).toContain(p.collection)
+  it('pacote de coleção sem cartas é recusado no caixa', () => {
+    const empty = CATALOG.find(p => !isStocked(p, CARDS))
+    if (empty) expect(refusal(progress, empty)).not.toBe('')
   })
   it('pacote trancado é recusado no caixa; liberado, só pelo preço', () => {
     const locked = CATALOG.find(p => p.required_account_level > 1)!

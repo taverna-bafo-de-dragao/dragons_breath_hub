@@ -5,8 +5,8 @@
    "display_name": "Halflings",
    "description": "O povo pequeno e suas missões.",
    "collection": 24,
-   "required_account_level": 1,
-   "price": 40,
+   "required_account_level": 10,
+   "price": 1500,
    "card_count": 5
   },
   {
@@ -14,8 +14,8 @@
    "display_name": "Goblins",
    "description": "Goblins e suas missões.",
    "collection": 26,
-   "required_account_level": 1,
-   "price": 40,
+   "required_account_level": 10,
+   "price": 1500,
    "card_count": 5
   },
   {
@@ -23,8 +23,8 @@
    "display_name": "Povo-Lagarto",
    "description": "Lagartos e suas missões.",
    "collection": 25,
-   "required_account_level": 1,
-   "price": 40,
+   "required_account_level": 10,
+   "price": 1500,
    "card_count": 5
   },
   {
@@ -32,8 +32,8 @@
    "display_name": "Neutro",
    "description": "Criaturas, magias e cenários sem elemento.",
    "collection": 10,
-   "required_account_level": 1,
-   "price": 50,
+   "required_account_level": 7,
+   "price": 250,
    "card_count": 5
   },
   {
@@ -41,8 +41,8 @@
    "display_name": "Fogo",
    "description": "Tudo o que é de Fogo.",
    "collection": 11,
-   "required_account_level": 1,
-   "price": 50,
+   "required_account_level": 7,
+   "price": 500,
    "card_count": 5
   },
   {
@@ -50,8 +50,8 @@
    "display_name": "Água",
    "description": "Tudo o que é de Água.",
    "collection": 12,
-   "required_account_level": 1,
-   "price": 50,
+   "required_account_level": 7,
+   "price": 500,
    "card_count": 5
   },
   {
@@ -59,8 +59,8 @@
    "display_name": "Terra",
    "description": "Tudo o que é de Terra.",
    "collection": 13,
-   "required_account_level": 1,
-   "price": 50,
+   "required_account_level": 7,
+   "price": 500,
    "card_count": 5
   },
   {
@@ -68,8 +68,8 @@
    "display_name": "Ar",
    "description": "Tudo o que é de Ar.",
    "collection": 14,
-   "required_account_level": 1,
-   "price": 50,
+   "required_account_level": 7,
+   "price": 500,
    "card_count": 5
   },
   {
@@ -77,8 +77,8 @@
    "display_name": "Arsenal",
    "description": "Equipamentos de todo tipo.",
    "collection": 1,
-   "required_account_level": 2,
-   "price": 60,
+   "required_account_level": 3,
+   "price": 250,
    "card_count": 5
   },
   {
@@ -86,8 +86,8 @@
    "display_name": "Marcial",
    "description": "Criaturas, habilidades e armas de quem luta de perto.",
    "collection": 6,
-   "required_account_level": 2,
-   "price": 70,
+   "required_account_level": 5,
+   "price": 250,
    "card_count": 5
   },
   {
@@ -95,8 +95,8 @@
    "display_name": "Especialista",
    "description": "Criaturas, habilidades e itens de especialistas.",
    "collection": 7,
-   "required_account_level": 2,
-   "price": 70,
+   "required_account_level": 5,
+   "price": 250,
    "card_count": 5
   },
   {
@@ -104,8 +104,8 @@
    "display_name": "Conjurador",
    "description": "Criaturas, habilidades e itens de conjuradores.",
    "collection": 8,
-   "required_account_level": 2,
-   "price": 70,
+   "required_account_level": 5,
+   "price": 250,
    "card_count": 5
   },
   {
@@ -113,8 +113,8 @@
    "display_name": "Guardião",
    "description": "Criaturas, habilidades e itens de guardiões.",
    "collection": 9,
-   "required_account_level": 2,
-   "price": 70,
+   "required_account_level": 5,
+   "price": 250,
    "card_count": 5
   },
   {
@@ -122,8 +122,8 @@
    "display_name": "Gelo",
    "description": "Tudo o que é de Gelo.",
    "collection": 15,
-   "required_account_level": 3,
-   "price": 75,
+   "required_account_level": 7,
+   "price": 500,
    "card_count": 5
   },
   {
@@ -131,8 +131,8 @@
    "display_name": "Eletricidade",
    "description": "Tudo o que é de Eletricidade.",
    "collection": 16,
-   "required_account_level": 3,
-   "price": 75,
+   "required_account_level": 7,
+   "price": 500,
    "card_count": 5
   },
   {
@@ -140,8 +140,8 @@
    "display_name": "Luz",
    "description": "Tudo o que é de Luz.",
    "collection": 17,
-   "required_account_level": 3,
-   "price": 75,
+   "required_account_level": 7,
+   "price": 750,
    "card_count": 5
   },
   {
@@ -149,8 +149,8 @@
    "display_name": "Trevas",
    "description": "Tudo o que é das Trevas.",
    "collection": 18,
-   "required_account_level": 3,
-   "price": 75,
+   "required_account_level": 7,
+   "price": 750,
    "card_count": 5
   },
   {
@@ -158,8 +158,8 @@
    "display_name": "Missões",
    "description": "Missões para todo baralho.",
    "collection": 5,
-   "required_account_level": 4,
-   "price": 60,
+   "required_account_level": 3,
+   "price": 500,
    "card_count": 5
   },
   {
@@ -167,8 +167,8 @@
    "display_name": "Arcano",
    "description": "Tudo o que é Arcano.",
    "collection": 19,
-   "required_account_level": 5,
-   "price": 100,
+   "required_account_level": 7,
+   "price": 750,
    "card_count": 5
   },
   {
@@ -176,8 +176,8 @@
    "display_name": "Psíquico",
    "description": "Tudo o que é Psíquico.",
    "collection": 20,
-   "required_account_level": 5,
-   "price": 100,
+   "required_account_level": 7,
+   "price": 750,
    "card_count": 5
   },
   {
@@ -185,8 +185,8 @@
    "display_name": "Ácido",
    "description": "Tudo o que é de Ácido.",
    "collection": 21,
-   "required_account_level": 5,
-   "price": 100,
+   "required_account_level": 7,
+   "price": 750,
    "card_count": 5
   },
   {
@@ -194,8 +194,188 @@
    "display_name": "Veneno",
    "description": "Tudo o que é de Veneno.",
    "collection": 22,
-   "required_account_level": 5,
+   "required_account_level": 7,
+   "price": 750,
+   "card_count": 5
+  },
+  {
+   "id": "pack_criaturas",
+   "display_name": "Criaturas",
+   "description": "",
+   "collection": 0,
+   "required_account_level": 1,
    "price": 100,
+   "card_count": 5
+  },
+  {
+   "id": "pack_magias",
+   "display_name": "Magias",
+   "description": "",
+   "collection": 2,
+   "required_account_level": 3,
+   "price": 250,
+   "card_count": 5
+  },
+  {
+   "id": "pack_cenarios",
+   "display_name": "Cenários",
+   "description": "",
+   "collection": 3,
+   "required_account_level": 3,
+   "price": 500,
+   "card_count": 5
+  },
+  {
+   "id": "pack_habilidades",
+   "display_name": "Habilidades",
+   "description": "",
+   "collection": 4,
+   "required_account_level": 3,
+   "price": 250,
+   "card_count": 5
+  },
+  {
+   "id": "pack_humanoides",
+   "display_name": "Humanoides",
+   "description": "",
+   "collection": 23,
+   "required_account_level": 10,
+   "price": 1000,
+   "card_count": 5
+  },
+  {
+   "id": "pack_sagrado",
+   "display_name": "Sagrado",
+   "description": "",
+   "collection": 27,
+   "required_account_level": 10,
+   "price": 1000,
+   "card_count": 5
+  },
+  {
+   "id": "pack_cavaleiros",
+   "display_name": "Cavaleiros",
+   "description": "",
+   "collection": 28,
+   "required_account_level": 10,
+   "price": 1500,
+   "card_count": 5
+  },
+  {
+   "id": "pack_acolitos",
+   "display_name": "Acólitos",
+   "description": "",
+   "collection": 29,
+   "required_account_level": 10,
+   "price": 1500,
+   "card_count": 5
+  },
+  {
+   "id": "pack_elfos",
+   "display_name": "Elfos",
+   "description": "",
+   "collection": 30,
+   "required_account_level": 10,
+   "price": 1500,
+   "card_count": 5
+  },
+  {
+   "id": "pack_merfolk",
+   "display_name": "Merfolk",
+   "description": "",
+   "collection": 31,
+   "required_account_level": 10,
+   "price": 1500,
+   "card_count": 5
+  },
+  {
+   "id": "pack_celestiais",
+   "display_name": "Celestiais",
+   "description": "",
+   "collection": 32,
+   "required_account_level": 15,
+   "price": 2000,
+   "card_count": 5
+  },
+  {
+   "id": "pack_demonios",
+   "display_name": "Demônios",
+   "description": "",
+   "collection": 33,
+   "required_account_level": 15,
+   "price": 2000,
+   "card_count": 5
+  },
+  {
+   "id": "pack_dragoes",
+   "display_name": "Dragões",
+   "description": "",
+   "collection": 34,
+   "required_account_level": 15,
+   "price": 2000,
+   "card_count": 5
+  },
+  {
+   "id": "pack_elementais",
+   "display_name": "Elementais",
+   "description": "",
+   "collection": 35,
+   "required_account_level": 15,
+   "price": 2000,
+   "card_count": 5
+  },
+  {
+   "id": "pack_feericos",
+   "display_name": "Feéricos",
+   "description": "",
+   "collection": 36,
+   "required_account_level": 15,
+   "price": 2000,
+   "card_count": 5
+  },
+  {
+   "id": "pack_gigantes",
+   "display_name": "Gigantes",
+   "description": "",
+   "collection": 37,
+   "required_account_level": 15,
+   "price": 2000,
+   "card_count": 5
+  },
+  {
+   "id": "pack_aberracoes",
+   "display_name": "Aberrações",
+   "description": "",
+   "collection": 38,
+   "required_account_level": 15,
+   "price": 2000,
+   "card_count": 5
+  },
+  {
+   "id": "pack_mortos_vivos",
+   "display_name": "Mortos-Vivos",
+   "description": "",
+   "collection": 39,
+   "required_account_level": 15,
+   "price": 2000,
+   "card_count": 5
+  },
+  {
+   "id": "pack_bestas",
+   "display_name": "Bestas",
+   "description": "",
+   "collection": 40,
+   "required_account_level": 15,
+   "price": 2000,
+   "card_count": 5
+  },
+  {
+   "id": "pack_animais",
+   "display_name": "Animais",
+   "description": "",
+   "collection": 41,
+   "required_account_level": 10,
+   "price": 1500,
    "card_count": 5
   }
  ]
