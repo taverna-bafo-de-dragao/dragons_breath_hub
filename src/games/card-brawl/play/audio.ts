@@ -1,10 +1,27 @@
 // Som do jogo (porte de game_sounds.gd e da música do Godot): efeitos curtos, música de fundo por
 // tela, e o tema e a voz das cartas que têm. Os volumes vêm das Opções (geral × música/efeitos).
 // O navegador só toca som depois de um gesto do jogador: a música espera o primeiro clique.
-import { watch } from 'vue'
+import { reactive, watch } from 'vue'
 import { Ev, type MatchEvent } from '../engine/actions'
 import { settings } from './store'
 import { CARDS } from './setup'
+import soundsJson from '../data/sounds.json'
+
+/**
+ * Sons dos eventos da interface (Mestre › Sons; data/sounds.json), cada um um arquivo da pasta sfx:
+ * - card: comprar carta, apresentar carta e virar as cartas ao abrir um pacote;
+ * - splash: a Splash Art e a apresentação do efeito especial;
+ * - equip: equipamento e habilidade;
+ * - cursor: o mouse passando por uma opção (menu, carta, token…);
+ * - select: clicar numa opção.
+ */
+export type SoundEvent = 'card' | 'splash' | 'equip' | 'cursor' | 'select'
+export const SOUND_EVENTS: SoundEvent[] = ['card', 'splash', 'equip', 'cursor', 'select']
+export const BASE_SOUNDS: Record<SoundEvent, string | null> = { ...(soundsJson as Record<SoundEvent, string | null>) }
+/** Os sons em uso (o Mestre troca estes). */
+export const EVENT_SOUNDS: Record<SoundEvent, string | null> = reactive({ ...BASE_SOUNDS })
+/** Toca o som de um evento da interface (nenhum, se o Mestre tirou). */
+export function playEventSound(kind: SoundEvent): void { playSound(EVENT_SOUNDS[kind]) }
 
 const BASE = './games/card-brawl-web/'
 export type Sfx = 'attack' | 'card_draw' | 'cursor' | 'equip' | 'hit' | 'select' | 'summon' | 'splash_art'
@@ -131,11 +148,11 @@ export function soundsFor(events: MatchEvent[], human: number): void {
   for (const e of events) {
     const d = e.data
     switch (e.type) {
-      case Ev.CARD_DRAWN: if (d.player === human && !d.opening_hand) playSfx('card_draw'); break
+      case Ev.CARD_DRAWN: if (d.player === human && !d.opening_hand) playEventSound('card'); break
       case Ev.CREATURE_SUMMONED: playSfx('summon'); break
       case Ev.CARD_PLAYED: {
         const c = CARDS.get(d.card_id)
-        if (c?.$class === 'EquipmentCard' || c?.$class === 'AbilityCard') playSfx('equip')
+        if (c?.$class === 'EquipmentCard' || c?.$class === 'AbilityCard') playEventSound('equip')
         break
       }
       case Ev.CREATURE_ATTACKED: playSfx('attack'); break

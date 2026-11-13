@@ -21,7 +21,7 @@ import { autoMode, autoModeNow, createPixelFx, effectReach, isPixelFx, loadPixel
 import type { Cell } from '../engine/types'
 import type { Highlight, MatchController, SummonerFx } from './controller'
 import { CARDS } from './setup'
-import { playSound } from './audio'
+import { playEventSound, playSound } from './audio'
 import { ScreenFx } from './screenFx'
 import { ELEMENT_BOARD_TINT, hexColor, mixColor, weatherOf } from './scenarioLook'
 
@@ -217,6 +217,8 @@ export class BoardScene {
   private pan = { x: 0, y: 0 }
   private mouse: { x: number; y: number } | null = null
   private wideUntil = 0
+  /** O token sob o cursor (para o som de cursor tocar só ao trocar de token). */
+  private hoverToken = 0
   /** Carta invocada ou efeito especial ativado: zoom mínimo até a fila de animações acabar. */
   private holdWide = false
   private pointers = new Map<number, { x: number; y: number; type: string }>()
@@ -351,6 +353,11 @@ export class BoardScene {
     const prev = this.ctl.ui.hover
     if (c?.x !== prev?.x || c?.y !== prev?.y) {
       this.ctl.ui.hover = c
+      // o cursor passou para outro token (visível): o som de cursor
+      const id = c ? this.ctl.state.board.getOccupant(c) : 0
+      const t = id ? this.tokenMap.get(id) : null
+      const over = t && !t.hidden ? id : 0
+      if (over !== this.hoverToken) { this.hoverToken = over; if (over) playEventSound('cursor') }
       this.drawHover()
       // mirando: a prévia da área acompanha o cursor
       if (this.ctl.ui.mode === 'choose' || this.ctl.ui.mode === 'spell') this.drawMarks()
@@ -1054,7 +1061,10 @@ export class BoardScene {
           const activated = CARDS.get(d.card_id) as any
           if (!d.region && d.trigger !== undefined && activated) {
             this.holdWide = true
-            await this.ctl.presentCard(activated.id)
+            if (CONFIG.ui_card_present_effect) {
+              playEventSound('splash')
+              await this.ctl.presentCard(activated.id)
+            }
             await this.playActivation(activated, d.source_id ? this.creatureOrigin(d.source_id) : null, typeof d.owner === 'number' ? d.owner : -1)
           }
         }

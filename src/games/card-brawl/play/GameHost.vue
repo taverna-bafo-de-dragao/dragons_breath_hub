@@ -9,7 +9,7 @@ import { newSetup } from './setup'
 import { playerAvatar } from './avatar'
 import { enterFullscreen, leaveFullscreen, settings, useProgress } from './store'
 import { STARTER_DECK_NAME } from '../engine/economy/progress'
-import { playMusic } from './audio'
+import { playEventSound, playMusic } from './audio'
 import MatchView from './MatchView.vue'
 import CardTipLayer from './CardTipLayer.vue'
 import MenuScreen from './MenuScreen.vue'
@@ -25,6 +25,21 @@ import './meta.css'
 import './hud.css'
 
 const route = useRoute()
+
+// sons da interface: cursor ao passar por uma opção (botão, carta, item de menu…) e seleção ao clicar
+const OPTION = 'button, a[href], [role="button"], select, .gc, .mc-item, .mm-item, .cbm-hand-card'
+let lastOption: Element | null = null
+const isOff = (el: Element) => (el as HTMLButtonElement).disabled === true || el.getAttribute('aria-disabled') === 'true'
+function onOptionOver(e: PointerEvent): void {
+  const el = (e.target as Element | null)?.closest?.(OPTION) ?? null
+  if (el === lastOption) return
+  lastOption = el
+  if (el && !isOff(el)) playEventSound('cursor')
+}
+function onOptionClick(e: MouseEvent): void {
+  const el = (e.target as Element | null)?.closest?.(OPTION)
+  if (el && !isOff(el)) playEventSound('select')
+}
 const router = useRouter()
 const ctl = shallowRef<MatchController | null>(null)
 const ready = shallowRef(false)
@@ -97,7 +112,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="cb-game" @contextmenu.prevent @dragstart.prevent>
+  <div class="cb-game" @contextmenu.prevent @dragstart.prevent @pointerover="onOptionOver" @click.capture="onOptionClick">
     <p v-if="wiki.error" class="cb-loading">Não foi possível carregar o jogo ({{ wiki.error }}).</p>
     <p v-else-if="!ready" class="cb-loading">Carregando…</p>
     <template v-else-if="screen === 'jogar'">

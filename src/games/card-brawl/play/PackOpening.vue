@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Abertura do pacote (pack_opening.gd): as cartas caem viradas e desviram uma a uma, da
 // esquerda para a direita. Clicar durante a revelação mostra o resto de uma vez.
+import { playEventSound } from './audio'
 import { CONFIG } from '../engine/config'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Sparkles } from 'lucide-vue-next'
@@ -46,7 +47,7 @@ function onKey(e: KeyboardEvent): void {
 onMounted(() => {
   // vários pacotes: a revelação acelera para não durar uma eternidade (x10 = 50 cartas)
   const gap = props.count > 1 ? Math.max(70, CONFIG.ui_pack_reveal_gap / Math.min(6, props.count)) : CONFIG.ui_pack_reveal_gap
-  timer = setInterval(() => { revealed.value++; if (done.value) stop() }, gap)
+  timer = setInterval(() => { revealed.value++; playEventSound('card'); if (done.value) stop() }, gap)
   window.addEventListener('keydown', onKey)
 })
 onBeforeUnmount(() => { stop(); window.removeEventListener('keydown', onKey) })

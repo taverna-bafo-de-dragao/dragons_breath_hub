@@ -19,7 +19,7 @@ import { evaluateScore, type MatchScore } from '../engine/economy/score'
 import { settleMatch, type MatchRewards } from '../engine/economy/rewards'
 import { Rng } from '../engine/rng'
 import { settings, useProgress } from './store'
-import { playSfx, playTheme, playVoice, soundsFor } from './audio'
+import { playEventSound, playTheme, playVoice, soundsFor } from './audio'
 import { wiki } from '../data.js'
 
 export { CARDS, STARTER_DECK }
@@ -212,10 +212,10 @@ export class MatchController {
       this.entranceChain = this.entranceChain
         .then(async () => {
           // criatura invocada (de qualquer invocador): primeiro a carta no centro da tela, com o inspetor nela
-          if (summoned) await this.presentCard(card.id)
+          if (summoned && CONFIG.ui_card_present_summon) await this.presentCard(card.id)
           if (splash && settings.splashEntrance) {
             this.ui.entrance = { cardId: card.id, splash, key: ++this.logId }
-            playSfx('splash_art')
+            playEventSound('splash')
           }
           playVoice(card.voice)
           playTheme(card.theme)
@@ -242,6 +242,7 @@ export class MatchController {
     if (CONFIG.ui_card_present <= 0) return
     const before = this.ui.inspect
     this.ui.presenting = { cardId, key: ++this.logId }
+    playEventSound('card')
     this.ui.inspect = { kind: 'card', id: cardId }
     await new Promise(r => setTimeout(r, CONFIG.ui_card_present))
     this.ui.presenting = null
@@ -343,7 +344,6 @@ export class MatchController {
    */
   pickHand(index: number, at?: { x: number; y: number }): void {
     if (this.ui.mode === 'choose') return
-    playSfx('select')
     const id = this.me().hand[index]
     const card = id ? this.card(id) : null
     if (!card) return
@@ -505,6 +505,8 @@ export class MatchController {
   clickCell(cell: Cell, at?: { x: number; y: number }): void {
     if (!isInside(cell)) return
     const occupant = this.state.getCreatureAt(cell)
+    // clicar num token ou numa casa do tabuleiro: o som de seleção
+    playEventSound('select')
     const mode = this.ui.mode
     // segundo clique no token já escolhido: o menu de ações, como o botão direito
     if (mode === 'creature' && occupant && occupant.instanceId === this.ui.creatureId && at) {

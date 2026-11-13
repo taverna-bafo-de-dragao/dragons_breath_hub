@@ -6,6 +6,7 @@ import shopJson from '../../data/shop.json'
 import constantsJson from '../../data/constants.json'
 import animationsJson from '../../data/animations.json'
 import effectAnimationsJson from '../../data/effect_animations.json'
+import soundsJson from '../../data/sounds.json'
 import { applyPatch, parsePatch, patchBlock, setConfigDefaults, emptyPatch, type GameFiles } from '../../patch/applyPatch'
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
@@ -93,6 +94,12 @@ describe('aplicação', () => {
 })
 
 describe('animações padrão no patch', () => {
+  it('o bloco de dados leva os sons dos eventos para data/sounds.json', () => {
+    const f = { ...files(), sounds: { ...(soundsJson as Record<string, string | null>) } }
+    const r = applyPatch(f, { ...emptyPatch(), sounds: { cursor: null, card: 'sfx/select.wav' } })
+    expect(r.changed.sounds).toBe(true)
+    expect(f.sounds).toMatchObject({ cursor: null, card: 'sfx/select.wav', splash: 'sfx/splash_art.mp3' })
+  })
   it('o bloco de dados leva as animações de efeitos de classe e condições para data/effect_animations.json', () => {
     const f = { ...files(), effectAnimations: JSON.parse(JSON.stringify(effectAnimationsJson)) }
     const shield = { animation: 'pixelfx:holy/halo', color: null, fps: 15, tint: '#ff00aa' }

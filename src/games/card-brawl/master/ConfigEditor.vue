@@ -3,7 +3,7 @@
 // motor (regras da partida, IA, economia, animações e intervalos). "Salvar" aplica na hora: a próxima
 // partida (e o Worker da IA dela) já usa os valores novos. "Patch" leva os valores para o .md.
 import { computed, onMounted, ref } from 'vue'
-import { Save, FileDown, ArrowLeft, RotateCcw, Search, Swords, Brain, Coins, Film, Timer, Layers, Gauge, AlertTriangle } from 'lucide-vue-next'
+import { Save, FileDown, ArrowLeft, RotateCcw, Search, Swords, Brain, Coins, Film, Timer, Layers, Gauge, AlertTriangle, GalleryHorizontalEnd } from 'lucide-vue-next'
 import { CONFIG, CONFIG_DEFAULTS, CONFIG_GROUPS, type ConfigKey, type EngineConfig } from '../engine/config'
 import { useRouter } from 'vue-router'
 import { changedCount, clone, applyPatchNow, isConfigChanged, master, resetConfig, saveConfig, validateConfig } from './store'
@@ -14,7 +14,7 @@ import './master.css'
 const router = useRouter()
 onMounted(() => { document.title = 'Card Brawl Tactics · Mestre · Configurações' })
 
-const ICONS: Record<string, unknown> = { match: Swords, 'ai-deck': Layers, 'ai-eval': Brain, 'ai-turn': Gauge, economy: Coins, anim: Film, ui: Timer }
+const ICONS: Record<string, unknown> = { match: Swords, 'ai-deck': Layers, 'ai-eval': Brain, 'ai-turn': Gauge, economy: Coins, anim: Film, present: GalleryHorizontalEnd, ui: Timer }
 const draft = ref<EngineConfig>(clone(CONFIG))
 const message = ref('')
 const q = ref('')

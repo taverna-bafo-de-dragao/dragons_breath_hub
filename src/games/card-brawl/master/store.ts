@@ -13,6 +13,7 @@ import { CATALOG, type BoosterPack } from '../engine/economy/shop'
 import { CONFIG, CONFIG_DEFAULTS, CONFIG_SPECS, applyConfig, type ConfigKey, type EngineConfig } from '../engine/config'
 import { gameIcon, setIconOverride, setTermIcon, type IconChoice } from '../icons'
 import termIconsJson from '../data/term_icons.json'
+import { BASE_SOUNDS, EVENT_SOUNDS, type SoundEvent } from '../play/audio'
 import { patchBlock } from '../patch/applyPatch'
 import { GAME_VERSION } from '../version'
 import { BASE_DEFAULTS, BASE_EFFECT_ANIMS, setEffectAnim, setElementDefaults, type EffectGroup, type ElementDefaults } from '../play/animDefaults'
@@ -59,6 +60,8 @@ export const master = reactive({
   texts: {} as Partial<Record<TextGroupId, Record<string, string>>>,
   /** Ícones de termos trocados (nome do termo → escolha; null = volta ao ícone original do jogo). */
   icons: {} as Record<string, IconChoice | null>,
+  /** Sons dos eventos da interface trocados (evento → arquivo da pasta sfx; null = nenhum). */
+  sounds: {} as Partial<Record<SoundEvent, string | null>>,
 })
 
 /** Cria uma coleção nova; o id vem depois das que já existem. */
@@ -88,6 +91,7 @@ export const changedCount = (): number =>
   + Object.keys(master.effectAnimations.classEffects).length + Object.keys(master.effectAnimations.statuses).length
   + Object.values(master.texts).reduce((n, g) => n + Object.keys(g ?? {}).length, 0)
   + Object.keys(master.icons).length
+  + Object.keys(master.sounds).length
 
 // --- coleções ----------------------------------------------------------------------------------
 
@@ -249,6 +253,20 @@ export function revertEffectAnim(group: EffectGroup, id: number): void {
 export function revertAnimations(element: number): void {
   delete master.animations[String(element)]
   setElementDefaults(element, BASE_DEFAULTS[String(element)])
+}
+
+// --- sons dos eventos (Mestre › Sons) ----------------------------------------------------------
+
+export const isSoundChanged = (kind: SoundEvent): boolean => kind in master.sounds
+/** Troca o som de um evento (igual ao do arquivo = volta ao original) e vale na hora. */
+export function saveSound(kind: SoundEvent, path: string | null): void {
+  if (path === (BASE_SOUNDS[kind] ?? null)) delete master.sounds[kind]
+  else master.sounds[kind] = path
+  EVENT_SOUNDS[kind] = path
+}
+export function revertSound(kind: SoundEvent): void {
+  delete master.sounds[kind]
+  EVENT_SOUNDS[kind] = BASE_SOUNDS[kind] ?? null
 }
 
 // --- ícones dos termos (Mestre › Ícones) ----------------------------------------------------------
@@ -615,6 +633,13 @@ export function patchMarkdown(): string {
     lines.push('# Animações de efeitos de classe e condições', '', 'Em `src/games/card-brawl/data/effect_animations.json`: por efeito de classe (`classEffects`) e por condição (`statuses`), a animação que toca no token.', '')
     lines.push('```json', JSON.stringify(master.effectAnimations, null, 2), '```', '')
   }
+  const soundKinds = Object.keys(master.sounds) as SoundEvent[]
+  if (soundKinds.length) {
+    lines.push('# Sons', '', 'Em `src/games/card-brawl/data/sounds.json` (evento → arquivo de `public/games/card-brawl-web/sfx`; `null` = nenhum).', '')
+    lines.push('| Evento | Som |', '|---|---|')
+    for (const k of soundKinds) lines.push(`| ${k} | ${master.sounds[k] ?? '(nenhum)'} |`)
+    lines.push('')
+  }
   if (cfg.length) {
     lines.push('# Configurações do motor', '', 'Novos valores padrão para `CONFIG_DEFAULTS` em `src/games/card-brawl/engine/config.ts`.', '')
     lines.push('| Chave | Nome | Antes | Depois |', '|---|---|---|---|')
@@ -632,6 +657,7 @@ export function patchMarkdown(): string {
     effectAnimations: JSON.parse(JSON.stringify(master.effectAnimations)),
     texts: JSON.parse(JSON.stringify(master.texts)),
     icons: JSON.parse(JSON.stringify(master.icons)),
+    sounds: JSON.parse(JSON.stringify(master.sounds)),
   }), '')
   return lines.join('\n')
 }

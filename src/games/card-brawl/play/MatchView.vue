@@ -273,8 +273,8 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
     <transition name="cbm-fade"><div v-if="ctl.ui.toast" class="cbm-toast">{{ ctl.ui.toast }}</div></transition>
     <!-- carta invocada: apresentada no centro da tela, no desenho da mão, antes da Splash Art -->
     <transition name="cbm-present">
-      <div v-if="ctl.ui.presenting" :key="ctl.ui.presenting.key" class="cbm-present">
-        <GameCard :id="ctl.ui.presenting.cardId" />
+      <div v-if="ctl.ui.presenting" :key="ctl.ui.presenting.key" class="cbm-present" :style="{ '--present-scale': CONFIG.ui_card_present_scale, '--present-in': CONFIG.ui_card_present_in + 'ms', '--present-out': CONFIG.ui_card_present_out + 'ms', '--present-y': CONFIG.ui_card_present_y + 'vh' }">
+        <div class="cbm-present-pos"><GameCard :id="ctl.ui.presenting.cardId" /></div>
       </div>
     </transition>
     <transition name="cbm-splash">
