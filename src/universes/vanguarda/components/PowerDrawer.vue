@@ -6,7 +6,7 @@ import { store, toggleFavorite, doRoll } from '../../../core/store.js'
 import { renderInline } from '../../../core/inline.js'
 import { powerBySlug } from '../lib/terms.js'
 import { parseBlocks } from '../../../core/markdown.js'
-import { GLYPHS, levelLabel, powerFields, TAGS } from '../lib/powerfmt.js'
+import { GLYPHS, levelLabel, powerFields, TAGS, cdSobrecarga } from '../lib/powerfmt.js'
 import MdiIcon from '../../../components/MdiIcon.vue'
 import { categoryIcon, levelIcon, fieldIcon } from '../lib/iconmap.js'
 const FIELD_ALIAS = { 'Área (Θ)': 'Área', 'Dano (Σ)': 'Dano', 'Cura': null }
@@ -61,7 +61,7 @@ watch(p, v => { if (v) store.tip = null })
         </dl>
         <div v-html="effectHtml"></div>
         <div v-if="p.up" class="upcast"><b>Em Níveis de Poder maiores{{ p.upN ? ' (Ν)' : '' }}</b><span v-html="renderInline(p.up, { plain: true })"></span></div>
-        <p v-if="p.lv > 0" class="w-note" style="margin-top:14px">Teste de Sobrecarga na primeira ativação deste Nível de Poder na cena: Integridade (Resistência), CD {{ 11 + p.lv }}.</p>
+        <p v-if="p.lv > 0" class="w-note" style="margin-top:14px">Teste de Sobrecarga na primeira ativação deste Nível de Poder na cena: Integridade (Resistência), CD {{ cdSobrecarga(p.lv) }}.</p>
         <div class="drawer-actions">
           <button class="btn" :class="{ ghost: !store.favorites.includes(store.power) }" @click="toggleFavorite(store.power)">
             <Star :size="16" />{{ store.favorites.includes(store.power) ? 'Favorito' : 'Favoritar' }}

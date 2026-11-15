@@ -12,7 +12,7 @@ A moeda do jogo é o **crédito (cr)**. Ele representa dinheiro, favores e recur
 
 Não existe kit inicial fixo. Todo herói, de qualquer Arquétipo, começa com **300 cr** e compra o que quiser deste capítulo. O que sobrar fica guardado. Um herói só usa com eficiência armas e armaduras cujo Treinamento tenha.
 
-**Começando em nível alto.** Para heróis criados acima do 1º nível, some 100 cr por nível acima do 1º (até o 4º), 500 cr por nível (5º a 10º) e 2.500 cr por nível (11º em diante). O Mestre pode trocar parte desse valor por itens especiais.
+**Começando em nível alto.** Para heróis criados acima do 1º nível, some 100 cr por nível acima do 1º (até o 2º), 500 cr por nível (3º a 5º) e 2.500 cr por nível (6º em diante). O Mestre pode trocar parte desse valor por itens especiais.
 
 :::widget creditos
 :::
@@ -24,27 +24,27 @@ Não existe kit inicial fixo. Todo herói, de qualquer Arquétipo, começa com *
 
 ## Armaduras
 
-Armaduras leves, armaduras médias e escudos exigem o Treinamento Blindagem Leve. Armaduras pesadas exigem Blindagem Pesada (que pede Blindagem Leve). A coluna Tipo mostra a categoria e, entre parênteses, o Treinamento.
+Cada categoria de proteção tem o seu Treinamento: armaduras leves pedem Proteção Leve, médias pedem Proteção Tática, pesadas pedem Proteção Pesada e escudos pedem Escudo. A coluna Tipo mostra a categoria e, entre parênteses, o Treinamento.
 
 Vestir uma armadura sem o Treinamento dá Desvantagem em Testes de Parâmetro, Testes de Integridade e ataques que usem Potência ou Reflexos, e impede ativar poderes. A CA com armadura substitui a CA sem armadura; um escudo soma ao valor.
 
 {tabela loja}
 | Armadura | Tipo | CA | Potência | Furtividade | Peso | Preço |
 |---|---|---|---|---|---|---|
-| Uniforme acolchoado | Leve (Blindagem Leve) | 11 + Ref | — | Desvantagem | 4 kg | 5 cr |
-| Jaqueta de couro | Leve (Blindagem Leve) | 11 + Ref | — | — | 5 kg | 10 cr |
-| Jaqueta reforçada | Leve (Blindagem Leve) | 12 + Ref | — | — | 6,5 kg | 45 cr |
-| Gibão de couro grosso | Média (Blindagem Leve) | 12 + Ref (máx. 2) | — | — | 6 kg | 10 cr |
-| Colete tático | Média (Blindagem Leve) | 13 + Ref (máx. 2) | — | — | 10 kg | 50 cr |
-| Colete de escamas | Média (Blindagem Leve) | 14 + Ref (máx. 2) | — | Desvantagem | 22 kg | 50 cr |
-| Colete balístico | Média (Blindagem Leve) | 14 + Ref (máx. 2) | — | — | 10 kg | 400 cr |
-| Placas cerâmicas | Média (Blindagem Leve) | 15 + Ref (máx. 2) | — | Desvantagem | 20 kg | 750 cr |
-| Equipamento antimotim | Pesada (Blindagem Pesada) | 14 | — | Desvantagem | 20 kg | 30 cr |
-| Armadura de combate | Pesada (Blindagem Pesada) | 16 | 13 | Desvantagem | 27 kg | 75 cr |
-| Exoarmadura segmentada | Pesada (Blindagem Pesada) | 17 | 15 | Desvantagem | 30 kg | 200 cr |
-| Armadura de assalto | Pesada (Blindagem Pesada) | 18 | 15 | Desvantagem | 32 kg | 1.500 cr |
-| Escudo | Escudo (Blindagem Leve) | +2 | — | — | 3 kg | 10 cr |
-| Escudo balístico | Escudo (Blindagem Leve) | +2 | — | — | 6 kg | 75 cr |
+| Uniforme acolchoado | Leve (Proteção Leve) | 11 + Ref | — | Desvantagem | 4 kg | 5 cr |
+| Jaqueta de couro | Leve (Proteção Leve) | 11 + Ref | — | — | 5 kg | 10 cr |
+| Jaqueta reforçada | Leve (Proteção Leve) | 12 + Ref | — | — | 6,5 kg | 45 cr |
+| Gibão de couro grosso | Média (Proteção Tática) | 12 + Ref (máx. 2) | — | — | 6 kg | 10 cr |
+| Colete tático | Média (Proteção Tática) | 13 + Ref (máx. 2) | — | — | 10 kg | 50 cr |
+| Colete de escamas | Média (Proteção Tática) | 14 + Ref (máx. 2) | — | Desvantagem | 22 kg | 50 cr |
+| Colete balístico | Média (Proteção Tática) | 14 + Ref (máx. 2) | — | — | 10 kg | 400 cr |
+| Placas cerâmicas | Média (Proteção Tática) | 15 + Ref (máx. 2) | — | Desvantagem | 20 kg | 750 cr |
+| Equipamento antimotim | Pesada (Proteção Pesada) | 14 | — | Desvantagem | 20 kg | 30 cr |
+| Armadura de combate | Pesada (Proteção Pesada) | 16 | 13 | Desvantagem | 27 kg | 75 cr |
+| Exoarmadura segmentada | Pesada (Proteção Pesada) | 17 | 15 | Desvantagem | 30 kg | 200 cr |
+| Armadura de assalto | Pesada (Proteção Pesada) | 18 | 15 | Desvantagem | 32 kg | 1.500 cr |
+| Escudo | Escudo (Escudo) | +2 | — | — | 3 kg | 10 cr |
+| Escudo balístico | Escudo (Escudo) | +2 | — | — | 6 kg | 75 cr |
 
 - **Potência.** Sem o valor indicado, o Deslocamento cai 3 m.
 - **Escudo balístico.** Além do +2, dá meia cobertura contra Jogadas de Ataque à Distância vindas da frente.
@@ -70,17 +70,19 @@ Vestir uma armadura sem o Treinamento dá Desvantagem em Testes de Parâmetro, T
 - **Distância (x/y).** Alcance normal e longo em metros. Além do normal, Desvantagem; além do longo, impossível.
 :::
 
-### Treinamentos de armas
+### Treinamentos e perícias de armas
 
-Cada tabela abaixo corresponde a um Treinamento ([Capítulo 3](#/arquetipos/visao-geral/treinamentos)):
+Cada tabela abaixo corresponde a um Treinamento ([Capítulo 3](#/arquetipos/visao-geral/treinamentos)). Sem o Treinamento da arma, a Jogada de Ataque tem Desvantagem.
 
 | Treinamento | Cobre |
 |---|---|
-| **Combate Corpo a Corpo** | todas as armas corpo a corpo sem a propriedade Pesada, inclusive as de arremesso |
-| **Armas de Fogo** | todas as armas à distância sem a propriedade Pesada: pistolas, revólveres, submetralhadoras, escopetas, fuzis, arcos curtos, bestas leves, fundas, zarabatanas, armas de choque |
+| **Armamento Leve** | armas simples sem a propriedade Pesada, corpo a corpo ou à distância |
+| **Armamento Tático** | armas de combate sem a propriedade Pesada, corpo a corpo ou à distância |
 | **Armamento Pesado** | qualquer arma com a propriedade Pesada, corpo a corpo ou à distância |
 
-### Combate Corpo a Corpo
+A perícia da Jogada de Ataque depende de como a arma é usada ([Capítulo 3](#/arquetipos/visao-geral/pericias-de-combate)): **Armas Brancas** para golpes corpo a corpo, **Atletismo** para arremessos, **Arquearia** para arcos, bestas, lançadores, fundas e zarabatanas, e **Armas de Fogo** para pistolas, revólveres, submetralhadoras, escopetas, fuzis, rifles e armas de choque. Golpes desarmados usam **Luta**.
+
+### Armamento Leve
 
 {tabela loja}
 | Arma | Dano | Propriedades | Peso | Preço |
@@ -96,6 +98,18 @@ Cada tabela abaixo corresponde a um Treinamento ([Capítulo 3](#/arquetipos/visa
 | Martelo leve | 1d4 de Dano de Concussão | Leve, arremesso (6/18) | 1 kg | 2 cr |
 | Porrete pesado | 1d8 de Dano de Concussão | Duas mãos | 5 kg | 1 cr |
 | Dardo | 1d4 de Dano Perfurante | Acuidade, arremesso (6/18) | 0,1 kg | 1 cr |
+| Funda | 1d4 de Dano de Concussão | Munição (9/36) | — | 1 cr |
+| Arco curto | 1d6 de Dano Perfurante | Munição (24/96), duas mãos | 1 kg | 25 cr |
+| Lançador leve (besta leve) | 1d8 de Dano Perfurante | Munição (24/96), recarga, duas mãos | 2,5 kg | 25 cr |
+| Zarabatana | 1 perfurante | Munição (7,5/30), recarga | 0,5 kg | 10 cr |
+| Pistola | 1d8 de Dano Perfurante | Munição (15/45), carregador (12) | 1 kg | 150 cr |
+| Arma de choque | 1d4 de Dano Elétrico | Munição (4,5/9), carregador (2). Um alvo atingido faz um Teste de Integridade (Resistência) (CD 12) ou não pode fazer Reações até o próximo turno dele | 0,5 kg | 50 cr |
+
+### Armamento Tático
+
+{tabela loja}
+| Arma | Dano | Propriedades | Peso | Preço |
+|---|---|---|---|---|
 | Chicote | 1d4 de Dano Cortante | Acuidade, alcance | 1,5 kg | 2 cr |
 | Cimitarra | 1d6 de Dano Cortante | Acuidade, leve | 1,5 kg | 25 cr |
 | Espada curta | 1d6 de Dano Perfurante | Acuidade, leve | 1 kg | 10 cr |
@@ -109,23 +123,11 @@ Cada tabela abaixo corresponde a um Treinamento ([Capítulo 3](#/arquetipos/visa
 | Rapieira | 1d8 de Dano Perfurante | Acuidade | 1 kg | 25 cr |
 | Tridente | 1d6 de Dano Perfurante | Arremesso (6/18), versátil (1d8) | 2 kg | 5 cr |
 | Rede | — | Arremesso (1,5/4,5). Uma criatura Grande ou menor atingida fica impedida até se soltar (Teste de Parâmetro (Potência), CD 10, ou 5 de Dano Cortante na rede, CA 10) | 1,5 kg | 1 cr |
-
-### Armas de Fogo
-
-{tabela loja}
-| Arma | Dano | Propriedades | Peso | Preço |
-|---|---|---|---|---|
-| Funda | 1d4 de Dano de Concussão | Munição (9/36) | — | 1 cr |
-| Arco curto | 1d6 de Dano Perfurante | Munição (24/96), duas mãos | 1 kg | 25 cr |
-| Lançador leve (besta leve) | 1d8 de Dano Perfurante | Munição (24/96), recarga, duas mãos | 2,5 kg | 25 cr |
 | Pistola leve (besta de mão) | 1d6 de Dano Perfurante | Munição (9/36), leve, recarga | 1,5 kg | 75 cr |
-| Zarabatana | 1 perfurante | Munição (7,5/30), recarga | 0,5 kg | 10 cr |
-| Pistola | 1d8 de Dano Perfurante | Munição (15/45), carregador (12) | 1 kg | 150 cr |
 | Revólver pesado | 2d4 de Dano Perfurante | Munição (15/45), carregador (6) | 1,5 kg | 250 cr |
 | Submetralhadora | 1d8 de Dano Perfurante | Munição (24/72), carregador (30), rajada | 2 kg | 400 cr |
 | Escopeta | 2d6 de Dano Perfurante | Munição (9/27), carregador (6), dispersão, duas mãos | 3,5 kg | 300 cr |
 | Fuzil de assalto | 1d10 de Dano Perfurante | Munição (30/90), carregador (30), rajada, duas mãos | 4 kg | 500 cr |
-| Arma de choque | 1d4 de Dano Elétrico | Munição (4,5/9), carregador (2). Um alvo atingido faz um Teste de Integridade (Resistência) (CD 12) ou não pode fazer Reações até o próximo turno dele | 0,5 kg | 50 cr |
 
 ### Armamento Pesado
 
@@ -253,26 +255,26 @@ O Engenheiro Tecnológico pode fabricar estes itens com o Aprimoramento Replicar
 {tabela filtro}
 | Item | Nível do Engenheiro | Vínculo | Efeito |
 |---|---|---|---|
-| Bolsa Dimensional | 2º | Não | Guarda até 250 kg (2 m³) num espaço extradimensional; pesa sempre 7 kg |
-| Comunicador Tradutor | 2º | Não | Traduz em tempo real qualquer idioma falado ouvido pelo portador |
-| Corda Inteligente | 2º | Não | 18 m; com uma Ação, amarra, desamarra ou se prende a um ponto a até 18 m |
-| Garrafa Infinita | 2º | Não | Produz até 8 litros por dia de água, café, óleo ou outro líquido comum |
-| Lanterna Reveladora | 2º | Não | Ilumina 9 m e torna visíveis criaturas e objetos invisíveis dentro do feixe |
-| Óculos Noturnos | 2º | Não | Visão Noturna de 18 m |
-| Escudo Refletor | 2º | Sim | +1 na CA além do bônus do escudo |
-| Bracelete Defensor | 6º | Sim | +2 na CA para quem não usa armadura nem escudo |
-| Botas Saltadoras | 6º | Sim | Salto triplicado e +3 m de Deslocamento |
-| Capa Camaleônica | 6º | Sim | Vantagem em Furtividade; quem procura o portador tem Desvantagem em Percepção pela visão |
-| Luvas Aderentes | 6º | Sim | Deslocamento de escalada igual ao Deslocamento |
-| Máscara Respiratória | 6º | Não | Respira debaixo d'água e no vácuo; imune a gases inalados |
-| Botas Aceleradoras | 10º | Sim | Com uma Ação Rápida, dobra o Deslocamento e Contra-ataques contra o portador têm Desvantagem, até 10 minutos por dia |
-| Capacete Telepático | 10º | Sim | Ativa Ler Pensamentos (CD 13) à vontade, sem Teste de Sobrecarga |
-| Cinto de Potência | 10º | Sim | Potência passa a 19 enquanto usado, se já não for maior |
-| Anel de Amortecer Queda | 10º | Sim | O portador cai devagar (18 m por rodada) e não sofre dano de queda |
-| Asas Mecânicas | 14º | Sim | Deslocamento de voo de 18 m, 1 hora por dia |
-| Manto de Deslocamento | 14º | Sim | Ataques contra o portador têm Desvantagem, até ele sofrer dano; volta no início do próximo turno |
-| Anel de Resistência | 14º | Sim | Resistência a um tipo de dano escolhido ao fabricar |
-| Cinto de Potência Superior | 14º | Sim | Potência passa a 21 enquanto usado, se já não for maior |
+| Bolsa Dimensional | 1º | Não | Guarda até 250 kg (2 m³) num espaço extradimensional; pesa sempre 7 kg |
+| Comunicador Tradutor | 1º | Não | Traduz em tempo real qualquer idioma falado ouvido pelo portador |
+| Corda Inteligente | 1º | Não | 18 m; com uma Ação, amarra, desamarra ou se prende a um ponto a até 18 m |
+| Garrafa Infinita | 1º | Não | Produz até 8 litros por dia de água, café, óleo ou outro líquido comum |
+| Lanterna Reveladora | 1º | Não | Ilumina 9 m e torna visíveis criaturas e objetos invisíveis dentro do feixe |
+| Óculos Noturnos | 1º | Não | Visão Noturna de 18 m |
+| Escudo Refletor | 1º | Sim | +1 na CA além do bônus do escudo |
+| Bracelete Defensor | 3º | Sim | +2 na CA para quem não usa armadura nem escudo |
+| Botas Saltadoras | 3º | Sim | Salto triplicado e +3 m de Deslocamento |
+| Capa Camaleônica | 3º | Sim | Vantagem em Furtividade; quem procura o portador tem Desvantagem em Percepção pela visão |
+| Luvas Aderentes | 3º | Sim | Deslocamento de escalada igual ao Deslocamento |
+| Máscara Respiratória | 3º | Não | Respira debaixo d'água e no vácuo; imune a gases inalados |
+| Botas Aceleradoras | 5º | Sim | Com uma Ação Rápida, dobra o Deslocamento e Contra-ataques contra o portador têm Desvantagem, até 10 minutos por dia |
+| Capacete Telepático | 5º | Sim | Ativa Ler Pensamentos (CD 13) à vontade, sem Teste de Sobrecarga |
+| Cinto de Potência | 5º | Sim | Potência passa a 19 enquanto usado, se já não for maior |
+| Anel de Amortecer Queda | 5º | Sim | O portador cai devagar (18 m por rodada) e não sofre dano de queda |
+| Asas Mecânicas | 7º | Sim | Deslocamento de voo de 18 m, 1 hora por dia |
+| Manto de Deslocamento | 7º | Sim | Ataques contra o portador têm Desvantagem, até ele sofrer dano; volta no início do próximo turno |
+| Anel de Resistência | 7º | Sim | Resistência a um tipo de dano escolhido ao fabricar |
+| Cinto de Potência Superior | 7º | Sim | Potência passa a 21 enquanto usado, se já não for maior |
 
 ### Outros itens especiais
 

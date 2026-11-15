@@ -100,7 +100,7 @@ Os traços das Linhagens Humanas devem ser descritos como talento, treino ou equ
 
 **Resiliência.** Vantagem em Testes de Integridade contra veneno e Resistência a Dano de Veneno.
 
-**Treino de Combate.** Treinamento em Combate Corpo a Corpo.
+**Treino de Combate.** Treinamento em Armamento Leve e Armamento Tático e proficiência em Armas Brancas e Luta.
 
 **Ofício.** Proficiência com um kit de ofício à escolha (ferreiro, mecânico, pedreiro ou similar).
 
@@ -108,7 +108,7 @@ Os traços das Linhagens Humanas devem ser descritos como talento, treino ou equ
 
 **Variante Resistente.** O máximo de PV aumenta em 1, e mais 1 a cada nível.
 
-**Variante Blindado.** Treinamento em Blindagem Leve.
+**Variante Blindado.** Treinamento em Proteção Leve, Proteção Tática e Escudo.
 
 ### Gênio
 *A mente brilhante que resiste a qualquer manipulação.*
@@ -124,7 +124,7 @@ Os traços das Linhagens Humanas devem ser descritos como talento, treino ou equ
 
 **Mente Firme.** Vantagem em Testes de Integridade contra ficar dominado.
 
-**Comando Tático ({ch 1}).** Usa a Ação Ajudar como Ação Rápida. A partir do 3º nível, ao fazer isso escolhe um bônus para o aliado ajudado:
+**Comando Tático ({ch 1}).** Usa a Ação Ajudar como Ação Rápida. A partir do 2º nível, ao fazer isso escolhe um bônus para o aliado ajudado:
 
 - **Apoio:** o herói e o aliado ganham PV temporários iguais a 1d6 + Bônus de Proficiência.
 - **Avanço:** o aliado ganha +3 m de Deslocamento até o fim do próximo turno dele.
@@ -173,31 +173,31 @@ A história de origem é o coração desta Origem: defina o evento, quem estava 
 
 **Tipo de Energia.** Escolha um tipo de dano conforme a variante. Ele define o Sopro e a resistência.
 
-**Sopro ({ch 1}).** Ao usar a Ação Atacar, pode trocar um dos ataques por uma rajada num cone de 4,5 m ou numa linha de 9 m × 1,5 m. Cada criatura na área faz Teste de Integridade (Reflexos) (CD de Linhagem com Resistência): 1d10 do tipo escolhido, metade se passar. O dano sobe para 2d10 no 5º nível, 3d10 no 11º e 4d10 no 17º.
+**Sopro ({ch 1}).** Ao usar a Ação Atacar, pode trocar um dos ataques por uma rajada num cone de 4,5 m ou numa linha de 9 m × 1,5 m. Cada criatura na área faz Teste de Integridade (Reflexos) (CD de Linhagem com Resistência): 1d10 do tipo escolhido, metade se passar. O dano sobe para 2d10 no 3º nível, 3d10 no 6º e 4d10 no 9º.
 
 **Resistência de Energia.** Resistência ao tipo escolhido.
 
-**Variante Bruto** (ácido, elétrico, fogo, frio ou veneno). **Blindagem Energética {ch 3}:** a partir do 5º nível, com uma Ação fica imune ao tipo escolhido por 1 minuto.
+**Variante Bruto** (ácido, elétrico, fogo, frio ou veneno). **Blindagem Energética {ch 3}:** a partir do 3º nível, com uma Ação fica imune ao tipo escolhido por 1 minuto.
 
-**Variante Refinado** (ácido, elétrico, fogo, frio ou veneno). **Segundo Sopro {ch 3}:** a partir do 5º nível, ao usar o Sopro pode trocar o dano por um destes efeitos, num cone de 4,5 m:
+**Variante Refinado** (ácido, elétrico, fogo, frio ou veneno). **Segundo Sopro {ch 3}:** a partir do 3º nível, ao usar o Sopro pode trocar o dano por um destes efeitos, num cone de 4,5 m:
 
 - **Atordoante:** Teste de Integridade (Resistência) ou fica incapacitado até o início do próximo turno do herói.
 - **Repulsor:** Teste de Integridade (Potência) ou é empurrado 6 m e cai.
 
-**Variante Psíquico** (energia, necrótico, psíquico, radiante ou trovão). **Mente Conectada:** fala telepaticamente com qualquer criatura que veja a até 9 m, desde que ela conheça algum idioma. **Levitação Energética {ch 3}:** a partir do 5º nível, com uma Ação Rápida ganha Deslocamento de voo igual ao de caminhada por 1 minuto.
+**Variante Psíquico** (energia, necrótico, psíquico, radiante ou trovão). **Mente Conectada:** fala telepaticamente com qualquer criatura que veja a até 9 m, desde que ela conheça algum idioma. **Levitação Energética {ch 3}:** a partir do 3º nível, com uma Ação Rápida ganha Deslocamento de voo igual ao de caminhada por 1 minuto.
 
 ### Infundido
 *Fundido a um elemento num acidente ou experimento.*
 
 **Visão Noturna.** 18 m.
 
-**Variante do Ar.** Pode prender a respiração indefinidamente enquanto não estiver incapacitado. Resistência a Dano Elétrico. Conhece Toque de Choque; no 3º nível ganha Amortecer Queda e no 5º, Levitação.
+**Variante do Ar.** Pode prender a respiração indefinidamente enquanto não estiver incapacitado. Resistência a Dano Elétrico. Conhece Toque de Choque; no 2º nível ganha Amortecer Queda e no 3º, Levitação.
 
-**Variante da Terra.** Atravessa terreno difícil de terra ou pedra sem gasto extra. Conhece Postura Blindada e pode ativá-la à vontade como Ação Rápida. No 5º nível ganha Furtividade Coletiva.
+**Variante da Terra.** Atravessa terreno difícil de terra ou pedra sem gasto extra. Conhece Postura Blindada e pode ativá-la à vontade como Ação Rápida. No 3º nível ganha Furtividade Coletiva.
 
-**Variante do Fogo.** Resistência a Dano de Fogo. Conhece Punho em Chamas; no 3º nível ganha Lança-Chamas e no 5º, Lâmina Ígnea.
+**Variante do Fogo.** Resistência a Dano de Fogo. Conhece Punho em Chamas; no 2º nível ganha Lança-Chamas e no 3º, Lâmina Ígnea.
 
-**Variante da Água.** Resistência a Dano de Ácido. Respira ar e água e tem Deslocamento de natação igual ao de caminhada. Conhece Jato Ácido; no 3º nível ganha Controle de Umidade e no 5º, Andar sobre a Água.
+**Variante da Água.** Resistência a Dano de Ácido. Respira ar e água e tem Deslocamento de natação igual ao de caminhada. Conhece Jato Ácido; no 2º nível ganha Controle de Umidade e no 3º, Andar sobre a Água.
 
 ### Supersoldado
 *Produto de um programa militar de aprimoramento.*
@@ -221,11 +221,11 @@ A história de origem é o coração desta Origem: defina o evento, quem estava 
 - **Escalador:** Deslocamento de escalada igual ao de caminhada.
 - **Guelras:** respira na água e tem Deslocamento de natação igual ao de caminhada.
 
-No 5º nível escolhe outro da lista acima ou um destes:
+No 3º nível escolhe outro da lista acima ou um destes:
 
 - **Apêndices Agarradores:** dois apêndices que causam 1d6 + Potência de Dano de Concussão; ao acertar, pode agarrar o alvo como Ação Rápida.
 - **Carapaça:** +1 na CA sem armadura pesada.
-- **Cuspe Ácido {ch 3}:** com uma Ação, um alvo a até 9 m faz Teste de Integridade (Reflexos) ou sofre 2d10 de Dano de Ácido; 3d10 no 11º nível e 4d10 no 17º.
+- **Cuspe Ácido {ch 3}:** com uma Ação, um alvo a até 9 m faz Teste de Integridade (Reflexos) ou sofre 2d10 de Dano de Ácido; 3d10 no 6º nível e 4d10 no 9º.
 
 ### Amorfo
 *O corpo virou uma massa maleável.* Tipo de criatura: Gosma.
@@ -245,7 +245,7 @@ No 5º nível escolhe outro da lista acima ou um destes:
 
 **Visão Noturna.** 36 m.
 
-**Dom Variável.** No 3º nível ganha Alterar Tamanho (só em si mesmo) e no 5º, Invisibilidade (só em si mesmo).
+**Dom Variável.** No 2º nível ganha Alterar Tamanho (só em si mesmo) e no 3º, Invisibilidade (só em si mesmo).
 
 **Resiliência.** Vantagem em Testes de Integridade contra veneno e Resistência a Dano de Veneno.
 
@@ -256,7 +256,7 @@ No 5º nível escolhe outro da lista acima ou um destes:
 
 **Visão Noturna.** 36 m.
 
-**Dom do Agente.** No 3º nível ganha Disfarce Holográfico e no 5º, Indetectável (só em si mesmo).
+**Dom do Agente.** No 2º nível ganha Disfarce Holográfico e no 3º, Indetectável (só em si mesmo).
 
 **Resistência Mental.** Vantagem em Testes de Integridade (Lógica, Espírito e Magnetismo) contra poderes.
 
@@ -306,7 +306,7 @@ No 5º nível escolhe outro da lista acima ou um destes:
 
 **Morto em Vida.** Não precisa respirar.
 
-**Escalada Aracnídea.** Deslocamento de escalada igual ao de caminhada. A partir do 3º nível, anda por paredes e tetos com as mãos livres.
+**Escalada Aracnídea.** Deslocamento de escalada igual ao de caminhada. A partir do 2º nível, anda por paredes e tetos com as mãos livres.
 
 **Mordida ({ch 1}).** Ataque natural de 1d4 + Resistência de Dano Perfurante, com Vantagem se o herói estiver com metade dos PV ou menos. O ataque é à vontade; a parte que custa Cargas Heroicas é esta: ao acertar, escolhe recuperar PV iguais ao dano ou somar o dano ao próximo Teste de Parâmetro ou ataque que fizer.
 
@@ -334,7 +334,7 @@ No 5º nível escolhe outro da lista acima ou um destes:
 
 **Portador da Luz.** Conhece a Técnica Lumen (Parâmetro de poder: Magnetismo).
 
-**Revelação ({ch 2}).** A partir do 3º nível, com uma Ação Rápida assume uma destas formas por 1 minuto:
+**Revelação ({ch 2}).** A partir do 2º nível, com uma Ação Rápida assume uma destas formas por 1 minuto:
 
 - **Asas de Luz:** voo igual ao Deslocamento.
 - **Brilho Interior:** luz plena de 3 m; no fim de cada turno do herói, cada criatura a até 3 m sofre Dano Radiante igual ao Bônus de Proficiência.
@@ -385,9 +385,9 @@ A aparência de um Mutante é parte da sua história. Decida se ele pode se pass
 
 **Resistência Infernal.** Resistência a Dano de Fogo.
 
-**Legado.** Escolha uma variante. Ela concede uma Técnica no 1º nível, um poder de Nível de Poder 1 no 3º nível e um de Nível de Poder 2 no 5º nível. O herói pode ativá-los à vontade (Sobrecarga normal para os de NP 1 e 2). O Parâmetro de poder é Magnetismo.
+**Legado.** Escolha uma variante. Ela concede uma Técnica no 1º nível, um poder de Nível de Poder 1 no 2º nível e um de Nível de Poder 2 no 3º nível. O herói pode ativá-los à vontade (Sobrecarga normal para os de NP 1 e 2). O Parâmetro de poder é Magnetismo.
 
-| Variante | 1º nível | 3º nível | 5º nível |
+| Variante | 1º nível | 2º nível | 3º nível |
 |---|---|---|---|
 | Legado do Pacto | Aura de Presença | Retaliação Ígnea | Escuridão |
 | Legado da Peste | Aura de Presença | Raio Tóxico | Controle Hostil |
@@ -458,7 +458,7 @@ A aparência de um Mutante é parte da sua história. Decida se ele pode se pass
 
 **Garras.** Ataque natural de 1d6 de Dano Cortante.
 
-**Chamado do Vento.** No 3º nível ganha Rajada de Vento.
+**Chamado do Vento.** No 2º nível ganha Rajada de Vento.
 
 ### Asa Silenciosa
 *Voo silencioso e visão de coruja.*
@@ -621,7 +621,7 @@ Sai do casco com uma Ação Rápida.
 
 **Resiliência a Veneno.** Vantagem contra ficar envenenado e Resistência a Dano de Veneno.
 
-**Dom da Serpente.** Conhece Spray Tóxico. Pode ativar Afinidade Animal à vontade, apenas em serpentes. No 3º nível ganha Sugestão.
+**Dom da Serpente.** Conhece Spray Tóxico. Pode ativar Afinidade Animal à vontade, apenas em serpentes. No 2º nível ganha Sugestão.
 
 ### Instável
 *Corpo em mutação e empatia telepática.*
@@ -688,18 +688,18 @@ Todos têm Visão Noturna de 18 m, salvo indicação.
 
 **Traços eternos.**
 
-**Variante Alto Eterno.** Treinamento em Combate Corpo a Corpo e Armas de Fogo. Conhece uma Técnica à escolha (Parâmetro de poder: Lógica). Um idioma extra.
+**Variante Alto Eterno.** Treinamento em Armamento Leve e Armamento Tático e proficiência em Armas Brancas, Luta, Armas de Fogo e Arquearia. Conhece uma Técnica à escolha (Parâmetro de poder: Lógica). Um idioma extra.
 
 **Variante Eterno Selvagem.** Os mesmos Treinamentos. Pode tentar se esconder quando está levemente encoberto por folhagem, chuva, neve, névoa ou fenômenos naturais.
 
-**Variante Eterno Renegado.** Visão Noturna de 36 m, mas Desvantagem em ataques e em Percepção pela visão sob luz do sol direta. Treinamento em Combate Corpo a Corpo e Armas de Fogo. Conhece Drones de Luz; no 3º nível ganha Marcador de Alvo e no 5º, Escuridão (Parâmetro de poder: Magnetismo).
+**Variante Eterno Renegado.** Visão Noturna de 36 m, mas Desvantagem em ataques e em Percepção pela visão sob luz do sol direta. Treinamento em Armamento Leve e Armamento Tático e proficiência em Armas Brancas, Luta, Armas de Fogo e Arquearia. Conhece Drones de Luz; no 2º nível ganha Marcador de Alvo e no 3º, Escuridão (Parâmetro de poder: Magnetismo).
 
 ### Eterno Sazonal
 *O humor muda com as estações do seu reino.*
 
 **Traços eternos.** Ao fim de uma Recuperação, pode trocar de estação.
 
-**Passo Feérico ({ch 1}).** Com uma Ação Rápida, teleporta-se até 9 m para um espaço que vê. A partir do 3º nível, soma o efeito da estação (CD de Linhagem com Lógica, Espírito ou Magnetismo):
+**Passo Feérico ({ch 1}).** Com uma Ação Rápida, teleporta-se até 9 m para um espaço que vê. A partir do 2º nível, soma o efeito da estação (CD de Linhagem com Lógica, Espírito ou Magnetismo):
 
 - **Primavera:** pode teleportar uma criatura disposta a até 1,5 m em vez de si mesmo.
 - **Verão:** logo depois, criaturas escolhidas a até 1,5 m sofrem Dano de Fogo igual ao Bônus de Proficiência.
@@ -731,14 +731,14 @@ Todos têm Visão Noturna de 18 m, salvo indicação.
 
 **Resistência Necrótica.** Resistência a Dano Necrótico.
 
-**Bênção das Sombras ({ch 1}).** Com uma Ação Rápida, teleporta-se até 9 m para um espaço que vê. A partir do 3º nível, depois de teleportar ganha resistência a todo dano até o início do próximo turno.
+**Bênção das Sombras ({ch 1}).** Com uma Ação Rápida, teleporta-se até 9 m para um espaço que vê. A partir do 2º nível, depois de teleportar ganha resistência a todo dano até o início do próximo turno.
 
 ### Feérico
 *Ser alado de um reino encantado.* Tipo de criatura: Fada.
 
 **Voo.** Deslocamento de voo igual ao de caminhada. Não pode voar com armadura média ou pesada.
 
-**Dom Feérico.** Conhece Sintonia Natural; no 3º nível ganha Marcador de Alvo e no 5º, Alterar Tamanho.
+**Dom Feérico.** Conhece Sintonia Natural; no 2º nível ganha Marcador de Alvo e no 3º, Alterar Tamanho.
 
 ### Silvestre
 *Festeiro mítico, resistente a poderes.* Tipo de criatura: Fada.
@@ -760,7 +760,7 @@ Todos têm Visão Noturna de 18 m, salvo indicação.
 
 **Guardião das Profundezas.** Resistência a Dano de Frio.
 
-**Controlar Ar e Água.** Ganha Cortina de Névoa; no 3º nível, Rajada de Vento; no 5º, Andar sobre a Água.
+**Controlar Ar e Água.** Ganha Cortina de Névoa; no 2º nível, Rajada de Vento; no 3º, Andar sobre a Água.
 
 **Emissário do Mar.** Comunica ideias simples a feras, elementais e monstruosidades que respiram água.
 
@@ -769,14 +769,14 @@ Todos têm Visão Noturna de 18 m, salvo indicação.
 
 **Conhecimento Astral.** Ao fim de uma Recuperação, ganha proficiência em uma perícia e um Treinamento ou ferramenta à escolha até a próxima Recuperação.
 
-**Psiquê Guerreira.** Conhece Mão Cinética, e a mão é invisível. No 3º nível ganha Supersalto e, no 5º, Salto Quântico.
+**Psiquê Guerreira.** Conhece Mão Cinética, e a mão é invisível. No 2º nível ganha Supersalto e, no 3º, Salto Quântico.
 
 **Resiliência Psíquica.** Resistência a Dano de Psíquico.
 
 ### Asceta Dimensional
 *Mestre de disciplina mental absoluta.*
 
-**Psiquê Disciplinada.** Conhece Mão Cinética, e a mão é invisível. No 3º nível ganha Escudo Reflexo e no 5º, Ler Pensamentos.
+**Psiquê Disciplinada.** Conhece Mão Cinética, e a mão é invisível. No 2º nível ganha Escudo Reflexo e no 3º, Ler Pensamentos.
 
 **Disciplina Mental.** Vantagem em Testes de Integridade contra ficar dominado ou amedrontado.
 
@@ -787,7 +787,7 @@ Todos têm Visão Noturna de 18 m, salvo indicação.
 
 **Centelha Astral ({ch 1}).** Uma vez por turno, ao acertar com uma arma, causa dano extra de energia igual ao Bônus de Proficiência.
 
-**Mestre das Armas de Fogo.** Treinamento em Armas de Fogo. Ignora a propriedade de recarga delas, e atacar a longa distância não dá Desvantagem.
+**Mestre das Armas de Fogo.** Treinamento em Armamento Leve e Armamento Tático e proficiência na perícia Armas de Fogo. Ignora a propriedade de recarga delas, e atacar a longa distância não dá Desvantagem.
 
 **Porte Avantajado.** Vantagem em Testes de Parâmetro (Potência) e Testes de Integridade (Potência). Compleição Poderosa.
 

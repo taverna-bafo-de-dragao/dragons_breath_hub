@@ -34,7 +34,7 @@ export function deleteSheet(id) { const i = sheets.findIndex(s => s.id === id); 
 export function importSheet(obj) { const s = { ...blankSheet(), etapa: 99, ...obj, id: uid() }; sheets.unshift(s); return s }
 
 // ---------- cálculos ----------
-export const XP_TABLE = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000]
+export const XP_TABLE = [0, 900, 6500, 23000, 48000, 85000, 120000, 165000, 225000, 305000]
 export const levelForXp = xp => { let l = 1; XP_TABLE.forEach((t, i) => { if (xp >= t) l = i + 1 }); return l }
 
 export function derive(s) {
@@ -43,7 +43,7 @@ export function derive(s) {
   const linVariant = lin?.variants.find(v => v.id === s.linhagemVariante) || null
   const linBlocks = lineageBlocks(lin, s.linhagemVariante)
   const bg = BACKGROUNDS.find(b => b.name === s.antecedente) || null
-  const L = Math.min(20, Math.max(1, Number(s.nivel) || 1))
+  const L = Math.min(10, Math.max(1, Number(s.nivel) || 1))
   const prof = profOf(L)
 
   // Parâmetros finais: base + Linhagem + Evoluções
@@ -52,7 +52,7 @@ export function derive(s) {
   if (s.bonusModo === '2-1') { if (s.bonus2) bonus[s.bonus2] += 2; if (s.bonus1 && s.bonus1 !== s.bonus2) bonus[s.bonus1] += 1 }
   else if (s.bonusModo === '1-1-1') for (const p of new Set(s.bonus111)) if (p) bonus[p] += 1
   else if (s.bonusModo === '2') { if (s.bonus2) bonus[s.bonus2] += 2 }
-  const evoLevels = (arch?.evoLevels || [4, 8, 12, 16, 19]).filter(l => l <= L)
+  const evoLevels = (arch?.evoLevels || [4, 7, 10]).filter(l => l <= L)
   const evoBonus = Object.fromEntries(PARAMS.map(p => [p.id, 0]))
   const talents = []
   for (const lv of evoLevels) {
@@ -70,11 +70,12 @@ export function derive(s) {
   const saveProf = new Set([...(arch?.saves || []), ...s.integridadeExtra])
   const saves = PARAMS.map(p => ({ ...p, prof: saveProf.has(p.id), total: mod[p.id] + (saveProf.has(p.id) ? prof : 0) }))
   const bgSkills = new Set(bg?.skills || [])
-  const skillProf = new Set([...bgSkills, ...s.periciasArq, ...s.periciasExtra])
+  const combatSkills = new Set(arch?.combatSkills || [])
+  const skillProf = new Set([...bgSkills, ...combatSkills, ...s.periciasArq, ...s.periciasExtra])
   const skills = SKILLS.map(k => {
     const has = skillProf.has(k.name)
     const exp = has && s.especialista.includes(k.name)
-    return { ...k, prof: has, exp, fromBg: bgSkills.has(k.name), total: mod[k.param] + (has ? (exp ? 2 * prof : prof) : 0) }
+    return { ...k, prof: has, exp, fromBg: bgSkills.has(k.name), fromArch: combatSkills.has(k.name), total: mod[k.param] + (has ? (exp ? 2 * prof : prof) : 0) }
   })
   const percepcao = skills.find(k => k.name === 'Percepção')
   const passiva = 10 + percepcao.total
@@ -101,15 +102,15 @@ export function derive(s) {
   // Poderes
   const npMax = Number(progValue(arch, L, /^(Nível máx\.|NP máximo)$/)) || null
   const tecnicas = Number(progValue(arch, L, /^Téc\.$/)) || null
-  const poderesN = progValue(arch, L, /^Poderes$/)
+  // Uso de Poderes padronizado: poderes conhecidos ou preparados = nível + modificador do Parâmetro de poder (mínimo 1)
+  const powKnown = !!(arch?.power['Poderes conhecidos'] || arch?.power['Técnicas e conhecidos'])
   const pp = arch?.powerParam
   const cdPoder = pp ? 8 + prof + mod[pp] : null
   const atqPoder = pp ? prof + mod[pp] : null
-  // poderes preparados: "modificador de X + (metade do) nível", mínimo 1
-  const prepTxt = arch?.power['Poderes preparados'] || ''
-  const prepParam = PARAMS.find(p => prepTxt.includes(p.name))
-  const preparados = prepTxt && prepParam ? Math.max(1, mod[prepParam.id] + (/metade do nível/.test(prepTxt) ? Math.floor(L / 2) : L)) : null
-  const tecnicasN = tecnicas || Number((arch?.power['Técnicas'] || '').match(/conhece (\d+)/)?.[1]) || null
+  const nPoderes = pp && npMax ? Math.max(1, L + mod[pp]) : null
+  const poderesN = powKnown ? nPoderes : null
+  const preparados = powKnown ? null : nPoderes
+  const tecnicasN = tecnicas || null
 
   // Deslocamento
   const extraMov = lin?.movement && lin.movement !== '—' ? lin.movement : ''
@@ -117,13 +118,16 @@ export function derive(s) {
 
   // Armas
   const trainings = new Set(arch?.trainings || [])
+  const skillTotal = name => skills.find(k => k.name === name)
   const attacks = s.armas.map(name => {
     const w = WEAPONS.find(x => x.name === name)
     if (!w) return null
     const m = w.finesse ? Math.max(mod.pot, mod.ref) : w.ranged ? mod.ref : mod.pot
     const trained = trainings.has(w.training)
+    const sk = skillTotal(w.skill)
     const dice = (w.dmg.match(/^\d+d\d+|^\d+/) || ['1'])[0]
-    return { ...w, bonus: m + (trained ? prof : 0), trained, dmgExpr: `${dice}${m >= 0 ? '+' : ''}${m}`, type: w.dmg.replace(/^[\dd]+ (de )?/, '') }
+    // ataque: Parâmetro + Bônus de Proficiência se proficiente na perícia de combate; sem o Treinamento, Desvantagem
+    return { ...w, bonus: m + (sk?.prof ? prof : 0), skillProf: !!sk?.prof, trained, dmgExpr: `${dice}${m >= 0 ? '+' : ''}${m}`, type: w.dmg.replace(/^[\dd]+ (de )?/, '') }
   }).filter(Boolean)
 
   // Características por nível
@@ -134,7 +138,7 @@ export function derive(s) {
   return {
     arch, lin, linVariant, linBlocks, preparados, tecnicasN, bg, spec, L, prof, final, bonus, evoBonus, mod, saves, skills, passiva, die, pvMax, ca, caFormula, shieldOk,
     npMax, tecnicas, poderesN, cdPoder, atqPoder, pp, desloc, extraMov, attacks, feats, specFeats, evoLevels, talents,
-    cargas: 5 + Math.floor(L / 2), iniciativa: mod.ref, specUnlocked: L >= (arch?.specLevel || 3)
+    cargas: 5 + L, iniciativa: mod.ref, specUnlocked: L >= (arch?.specLevel || 2)
   }
 }
 

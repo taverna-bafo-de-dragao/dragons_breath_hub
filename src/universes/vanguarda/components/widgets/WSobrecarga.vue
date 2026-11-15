@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { rollDie, fmtMod } from '../../../../core/dice.js'
-const GLY = ['', 'Ζ', 'Ε', 'Ι', 'Δ', 'Γ', 'Β', 'Α', 'Λ', 'Ω']
+import { GLYPHS as GLY, cdSobrecarga } from '../../lib/powerfmt.js'
 const res = ref(2)
 const np = ref(1)
 const unlocked = ref([])
@@ -13,7 +13,7 @@ function activate() {
   const b = Number(res.value) || 0
   const d = rollDie(20)
   const t = d + b
-  const cd = 11 + n
+  const cd = cdSobrecarga(n)
   if (t >= cd) { unlocked.value.push(n); log.value.unshift(`NP ${n}: ${d} ${fmtMod(b)} = ${t} contra CD ${cd} → sucesso, NP liberado.`) }
   else { exaustao.value++; log.value.unshift(`NP ${n}: ${d} ${fmtMod(b)} = ${t} contra CD ${cd} → falha, +1 Exaustão Η (o poder é ativado mesmo assim).`) }
 }
@@ -24,7 +24,7 @@ function scene() { unlocked.value = []; log.value.unshift('— Nova cena: os Ní
   <div class="w-row">
     <label>Bônus em Integridade (Resistência) <input type="number" v-model.number="res" /></label>
     <label>Nível de Poder
-      <select v-model.number="np"><option v-for="n in 9" :key="n" :value="n">{{ n }} · {{ GLY[n] }} (CD {{ 11 + n }})</option></select></label>
+      <select v-model.number="np"><option v-for="n in 10" :key="n" :value="n">{{ n }} · {{ GLY[n] }} (CD {{ cdSobrecarga(n) }})</option></select></label>
     <button class="btn sm" @click="activate">Ativar poder</button>
     <button class="btn sm ghost" @click="scene">Nova cena</button>
   </div>

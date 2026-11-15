@@ -13,12 +13,14 @@ export const PARAMS = [
 ]
 export const PARAM_BY_NAME = Object.fromEntries(PARAMS.map(p => [p.name, p.id]))
 
+// perícias de combate: definem a Jogada de Ataque com arma ou desarmada
+export const COMBAT_SKILLS = ['Armas Brancas', 'Luta', 'Armas de Fogo', 'Arquearia']
 export const SKILLS = [
-  ['Acrobacia', 'ref'], ['Adestrar Animais', 'esp'], ['Atletismo', 'pot'], ['Atuação', 'mag'], ['Ciências', 'log'],
+  ['Acrobacia', 'ref'], ['Adestrar Animais', 'esp'], ['Armas Brancas', 'pot'], ['Armas de Fogo', 'ref'], ['Arquearia', 'ref'], ['Atletismo', 'pot'], ['Atuação', 'mag'], ['Ciências', 'log'],
   ['Enganação', 'mag'], ['Furtividade', 'ref'], ['História', 'log'], ['Intimidação', 'mag'], ['Intuição', 'esp'],
-  ['Investigação', 'log'], ['Medicina', 'esp'], ['Natureza', 'log'], ['Ocultismo', 'log'], ['Percepção', 'esp'],
+  ['Investigação', 'log'], ['Luta', 'pot'], ['Medicina', 'esp'], ['Natureza', 'log'], ['Ocultismo', 'log'], ['Percepção', 'esp'],
   ['Persuasão', 'mag'], ['Prestidigitação', 'ref'], ['Religião', 'log'], ['Sobrevivência', 'esp'], ['Tecnologia', 'log']
-].map(([name, param]) => ({ name, param }))
+].map(([name, param]) => ({ name, param, combat: COMBAT_SKILLS.includes(name) }))
 const SKILL_ALIAS = { 'Lidar com Animais': 'Adestrar Animais' }
 const normSkill = s => SKILL_ALIAS[s.trim()] || s.trim()
 
@@ -139,7 +141,7 @@ export const ARCHETYPES = chapterById.arquetipos.pages.filter(p => p.attrs.arque
     if (!m) continue
     const [, k, v] = m
     if (['Pontos de Vida', 'Níveis seguintes', 'Matriz de Vitalidade'].includes(k)) a.prof[k] = v
-    else if (['Treinamentos', 'Ferramentas', 'Integridade', 'Perícias'].includes(k)) a.prof[k] = v
+    else if (['Treinamentos', 'Ferramentas', 'Integridade', 'Perícias', 'Perícias de combate'].includes(k)) a.prof[k] = v
     else if (['Parâmetro de poder', 'CD de Poder', 'Jogada de Ataque de Poder', 'Técnicas', 'Poderes preparados', 'Poderes conhecidos', 'Técnicas e conhecidos'].includes(k)) a.power[k] = v
   }
   a.die = Number((a.prof['Matriz de Vitalidade'] || a.ficha['Matriz de Vitalidade'] || 'd8').replace(/\D/g, '')) || 8
@@ -147,16 +149,17 @@ export const ARCHETYPES = chapterById.arquetipos.pages.filter(p => p.attrs.arque
   a.hpPer = Number((a.prof['Níveis seguintes'] || '').match(/\d+/)?.[0]) || a.die
   a.saves = (a.prof['Integridade'] || a.ficha['Testes de Integridade'] || '').split(/\s+e\s+|,\s*/).map(s => PARAM_BY_NAME[s.trim()]).filter(Boolean)
   a.trainings = (a.prof['Treinamentos'] || '').split('.')[0].split(/,\s*|\s+e\s+/).map(s => s.trim()).filter(Boolean)
+  a.combatSkills = (a.prof['Perícias de combate'] || '').split(/,\s*|\s+e\s+/).map(s => s.trim()).filter(Boolean)
   a.tools = a.prof['Ferramentas'] || 'nenhuma'
   const per = a.prof['Perícias'] || ''
   const cm = per.match(/escolha (\w+) entre (.*)$/i)
   if (cm) a.skillChoice = { n: NUMWORD[cm[1].toLowerCase()] || 2, from: splitList(cm[2]).map(normSkill) }
   else { const q = per.match(/^(\w+) quaisquer/i); a.skillChoice = { n: q ? NUMWORD[q[1].toLowerCase()] || 3 : 2, from: SKILLS.map(s => s.name) } }
   a.powerParam = PARAM_BY_NAME[(a.power['Parâmetro de poder'] || '').trim()] || null
-  a.specLevel = Number((a.ficha['Especialização'] || '3').match(/\d+/)?.[0]) || 3
+  a.specLevel = Number((a.ficha['Especialização'] || '2').match(/\d+/)?.[0]) || 3
   a.features = featureGroups(p.blocks).filter(f => f.lvl && f.h2 !== 'Especializações' && !/^Especializaç/.test(f.h2 || ''))
   const evo = a.features.find(f => /^Evolução/.test(f.name))
-  a.evoLevels = evo ? evo.levels : [4, 8, 12, 16, 19]
+  a.evoLevels = evo ? evo.levels : [4, 7, 10]
   return a
 })
 export const ARCH_BY_ID = Object.fromEntries(ARCHETYPES.map(a => [a.id, a]))
@@ -192,6 +195,9 @@ export const TALENTS = []
 
 // ---------- Equipamento ----------
 const equip = chapterById.equipamento.pages[0]
+export const WEAPON_TRAININGS = ['Armamento Leve', 'Armamento Tático', 'Armamento Pesado']
+// Treinamento de cada categoria de proteção (coluna Tipo: "Média (Proteção Tática)")
+export const armorTraining = a => (a?.type.match(/\(([^)]+)\)/) || [])[1] || 'Proteção Leve'
 export const ARMORS = []
 export const WEAPONS = []
 {
@@ -204,11 +210,13 @@ export const WEAPONS = []
       ARMORS.push({ name: r[0], type: r[1], shield: r[2].startsWith('+'), base: Number(m?.[2] || 10), addRef: /\+ Ref/.test(r[2]), maxRef: m?.[3] ? Number(m[3]) : null, pot: r[3], stealth: r[4], price: r[6] })
     }
     if (b.head[0] === 'Arma') {
-      const training = h3 === 'Combate Corpo a Corpo' ? 'Combate Corpo a Corpo' : h3 === 'Armas de Fogo' ? 'Armas de Fogo' : 'Armamento Pesado'
+      const training = WEAPON_TRAININGS.includes(h3) ? h3 : 'Armamento Pesado'
       for (const r of b.rows) {
         const props = r[2]
         const ranged = /Munição/.test(props)
-        WEAPONS.push({ name: r[0], dmg: r[1], props, training, ranged, finesse: /Acuidade/i.test(props), price: r[4] })
+        // perícia do ataque: arcos, bestas, lançadores, fundas e zarabatanas usam Arquearia; o resto à distância, Armas de Fogo
+        const skill = !ranged ? 'Armas Brancas' : /arco|besta|lançador|funda|zarabatana/i.test(r[0]) ? 'Arquearia' : 'Armas de Fogo'
+        WEAPONS.push({ name: r[0], dmg: r[1], props, training, ranged, skill, finesse: /Acuidade/i.test(props), price: r[4] })
       }
     }
   }

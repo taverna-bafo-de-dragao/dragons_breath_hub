@@ -2,7 +2,7 @@ export default {
   id: 'poderes',
   num: 4,
   title: 'Poderes',
-  subtitle: 'A lista completa de poderes, das Técnicas ao Nível 9, com fichas completas.',
+  subtitle: 'A lista completa de poderes, das Técnicas ao Nível 9, com fichas completas, e o Poder Proibido (Φ).',
   md: String.raw`
 # Lista de poderes {#lista}
 
@@ -36,16 +36,16 @@ As letras gregas são o vocabulário do Projeto: Vanguarda. Elas não substituem
 | Nível de Poder | Letra | Símbolo | CD de Sobrecarga |
 |---|---|---|---|
 | Técnica (0) | Ômicron | Ο | — |
-| 1 | Zeta | Ζ | 12 |
-| 2 | Épsilon | Ε | 13 |
-| 3 | Iota | Ι | 14 |
-| 4 | Delta | Δ | 15 |
-| 5 | Gama | Γ | 16 |
-| 6 | Beta | Β | 17 |
-| 7 | Alfa | Α | 18 |
-| 8 | Lambda | Λ | 19 |
-| 9 | Ômega | Ω | 20 |
-| 10 a 12 | Fi | Φ | Proibidos |
+| 1 | Zeta | Ζ | 10 |
+| 2 | Épsilon | Ε | 10 |
+| 3 | Iota | Ι | 12 |
+| 4 | Delta | Δ | 12 |
+| 5 | Gama | Γ | 14 |
+| 6 | Beta | Β | 14 |
+| 7 | Alfa | Α | 16 |
+| 8 | Lambda | Λ | 16 |
+| 9 | Ômega | Ω | 18 |
+| 10 · Apoteose | Fi | Φ | 18 |
 
 **Mecânicas básicas.**
 
@@ -84,7 +84,7 @@ As letras gregas são o vocabulário do Projeto: Vanguarda. Elas não substituem
 
 | Símbolo | Letra | Termo | O que representa |
 |---|---|---|---|
-| Φ | Fi | Poderes proibidos | Níveis de Poder 10 a 12. Veja a seção [Além do Ômega](#/poderes/como-ler/alem-do-omega-fi). |
+| Φ | Fi | Poder Proibido | Nível de Poder 10, alcançado só na Apoteose. Veja a seção [Além do Ômega](#/poderes/como-ler/alem-do-omega-fi). |
 
 ## Categorias
 
@@ -108,29 +108,30 @@ Cada poder pertence a uma de oito categorias. Elas não restringem quem pode usa
 - **Integridade e ataque.** Quando a ficha pede um Teste de Integridade, a CD é a CD de Poder do herói. "Jogada de Ataque de Poder" usa o bônus de Jogada de Ataque de Poder. "Metade no sucesso" significa que quem passa no teste sofre metade do dano.
 - **Parâmetro.** "+ Parâmetro" significa somar o modificador do Parâmetro de poder do herói.
 - **Nível de Poder em fórmulas.** Quando uma fórmula usa o "Nível de Poder" como número (por exemplo, "CA 11 + Nível de Poder"), use o número do nível em que o poder foi ativado.
-- **Técnicas que crescem.** Quando o Efeito diz "cresce", o dano ganha um dado a mais no 5º, no 11º e no 17º nível do herói.
+- **Técnicas que crescem.** Quando o Efeito diz "cresce", o dano ganha um dado a mais no 3º, no 6º e no 9º nível do herói.
 - **Descrição livre.** Um mesmo poder pode ser energia, tecnologia, mutação ou magia, conforme o herói. O efeito de jogo não muda.
 
 ## Além do Ômega · Fi (Φ)
 
-Acima do Nível de Poder 9 existem os poderes proibidos, de Nível 10 a 12, chamados de poderes Fi (Φ). São forças capazes de reescrever cidades, apagar épocas ou dobrar a realidade inteira. Nenhum Arquétipo alcança esses níveis, e nenhum herói os aprende do jeito comum.
+Acima do Nível de Poder 9 fica o **Poder Proibido**, de Nível de Poder 10, chamado de poder Fi (Φ). É força capaz de reescrever uma cidade, apagar uma época ou dobrar a realidade, e só um herói que alcançou a Apoteose do seu Arquétipo chega até ela.
 
-- **Onde aparecem.** Poderes Φ existem como artefatos, rituais esquecidos, entidades cósmicas e planos de vilões. Eles são ganchos de campanha, não opções de personagem.
-- **Ativar um poder Φ.** Exige uma condição narrativa definida pelo Mestre (um artefato, um alinhamento de dimensões, o sacrifício de algo valioso) e, em geral, mais de um usuário de poderes.
-- **Sobrecarga Φ.** Cada participante faz um Teste de Integridade (Resistência) com CD 21 (Nível 10), 22 (Nível 11) ou 23 (Nível 12). Falha dá 2 níveis de Exaustão (Η); sucesso dá 1. Não existe liberação na cena.
-- **Consequências.** Todo poder Φ deixa uma marca no mundo: um Surto (Ξ) permanente, uma Zona Antipoder (Υ), uma fenda dimensional ou a atenção de algo que deveria continuar dormindo. O Mestre escolhe ou cria a consequência.
+- **Criar o Poder Proibido.** Ao alcançar a Apoteose (10º nível), o herói escolhe um poder que conhece ou tem preparado e o transforma no seu Poder Proibido. Um herói tem um só.
+- **Nível de Poder 10.** O Poder Proibido é ativado sempre no Nível de Poder 10: aplica o efeito "Em Níveis de Poder maiores" como se o Nível de Poder fosse 10.
+- **Sobrecarga Φ.** O Teste de Sobrecarga do Poder Proibido tem CD 18, como o do Nível de Poder 9, e segue as regras normais de [Sobrecarga](#/arquetipos/visao-geral/sobrecarga-eta).
+- **Consequências.** Todo poder Φ deixa uma marca no mundo: um Surto (Ξ), uma Zona Antipoder (Υ), uma fenda dimensional ou a atenção de algo que deveria continuar dormindo. O Mestre escolhe ou cria a consequência.
+- **Fora dos heróis.** Artefatos, rituais esquecidos, entidades cósmicas e planos de vilões também podem guardar poderes Φ, como ganchos de campanha.
 `
 };
 
 export const powerLevels = [
-  { lv: 0, nome: 'Técnicas', letra: 'Ômicron', g: 'Ο', cd: null, nota: 'Técnicas são à vontade e nunca exigem Teste de Sobrecarga. Os valores são do 1º nível do herói; quando o Efeito diz "cresce", o dano ganha um dado a mais no 5º, no 11º e no 17º nível.' },
-  { lv: 1, nome: 'Nível de Poder 1', letra: 'Zeta', g: 'Ζ', cd: 12, nota: 'Teste de Sobrecarga (Η): Resistência, CD 12. Quando o Efeito traz "Em Níveis de Poder maiores", o poder melhora se for ativado num Nível de Poder acima do seu.' },
-  { lv: 2, nome: 'Nível de Poder 2', letra: 'Épsilon', g: 'Ε', cd: 13, nota: 'Teste de Sobrecarga: Resistência, CD 13.' },
-  { lv: 3, nome: 'Nível de Poder 3', letra: 'Iota', g: 'Ι', cd: 14, nota: 'Teste de Sobrecarga: Resistência, CD 14. Contrapoder e Neutralizar Poder comparam o Nível de Poder do efeito-alvo com o Nível de Poder em que o herói os ativou.' },
-  { lv: 4, nome: 'Nível de Poder 4', letra: 'Delta', g: 'Δ', cd: 15, nota: 'Teste de Sobrecarga: Resistência, CD 15.' },
-  { lv: 5, nome: 'Nível de Poder 5', letra: 'Gama', g: 'Γ', cd: 16, nota: 'Teste de Sobrecarga: Resistência, CD 16. Restauração Total remove um nível de Exaustão, inclusive os causados por Sobrecarga, mas ativá-la também exige o teste se o Nível de Poder ainda não foi liberado na cena.' },
-  { lv: 6, nome: 'Nível de Poder 6', letra: 'Beta', g: 'Β', cd: 17, nota: 'Teste de Sobrecarga: Resistência, CD 17. Um poder guardado em Protocolo de Contingência exige o teste do seu Nível de Poder quando é preparado, não quando dispara.' },
-  { lv: 7, nome: 'Nível de Poder 7', letra: 'Alfa', g: 'Α', cd: 18, nota: 'Teste de Sobrecarga: Resistência, CD 18.' },
-  { lv: 8, nome: 'Nível de Poder 8', letra: 'Lambda', g: 'Λ', cd: 19, nota: 'Teste de Sobrecarga: Resistência, CD 19.' },
-  { lv: 9, nome: 'Nível de Poder 9', letra: 'Ômega', g: 'Ω', cd: 20, nota: 'Teste de Sobrecarga: Resistência, CD 20. Reescrever a Realidade usado para reproduzir outro poder conta como ativação de Nível de Poder 9, não do Nível de Poder do poder copiado.' }
+  { lv: 0, nome: 'Técnicas', letra: 'Ômicron', g: 'Ο', cd: null, nota: 'Técnicas são à vontade e nunca exigem Teste de Sobrecarga. Os valores são do 1º nível do herói; quando o Efeito diz "cresce", o dano ganha um dado a mais no 3º, no 6º e no 9º nível.' },
+  { lv: 1, nome: 'Nível de Poder 1', letra: 'Zeta', g: 'Ζ', cd: 10, nota: 'Teste de Sobrecarga (Η): Resistência, CD 10. Quando o Efeito traz "Em Níveis de Poder maiores", o poder melhora se for ativado num Nível de Poder acima do seu.' },
+  { lv: 2, nome: 'Nível de Poder 2', letra: 'Épsilon', g: 'Ε', cd: 10, nota: 'Teste de Sobrecarga: Resistência, CD 10.' },
+  { lv: 3, nome: 'Nível de Poder 3', letra: 'Iota', g: 'Ι', cd: 12, nota: 'Teste de Sobrecarga: Resistência, CD 12. Contrapoder e Neutralizar Poder comparam o Nível de Poder do efeito-alvo com o Nível de Poder em que o herói os ativou.' },
+  { lv: 4, nome: 'Nível de Poder 4', letra: 'Delta', g: 'Δ', cd: 12, nota: 'Teste de Sobrecarga: Resistência, CD 12.' },
+  { lv: 5, nome: 'Nível de Poder 5', letra: 'Gama', g: 'Γ', cd: 14, nota: 'Teste de Sobrecarga: Resistência, CD 14. Restauração Total remove um nível de Exaustão, inclusive os causados por Sobrecarga, mas ativá-la também exige o teste se o Nível de Poder ainda não foi liberado na cena.' },
+  { lv: 6, nome: 'Nível de Poder 6', letra: 'Beta', g: 'Β', cd: 14, nota: 'Teste de Sobrecarga: Resistência, CD 14. Um poder guardado em Protocolo de Contingência exige o teste do seu Nível de Poder quando é preparado, não quando dispara.' },
+  { lv: 7, nome: 'Nível de Poder 7', letra: 'Alfa', g: 'Α', cd: 16, nota: 'Teste de Sobrecarga: Resistência, CD 16.' },
+  { lv: 8, nome: 'Nível de Poder 8', letra: 'Lambda', g: 'Λ', cd: 16, nota: 'Teste de Sobrecarga: Resistência, CD 16.' },
+  { lv: 9, nome: 'Nível de Poder 9', letra: 'Ômega', g: 'Ω', cd: 18, nota: 'Teste de Sobrecarga: Resistência, CD 18. Reescrever a Realidade usado para reproduzir outro poder conta como ativação de Nível de Poder 9, não do Nível de Poder do poder copiado.' }
 ];

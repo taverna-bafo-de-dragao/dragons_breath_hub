@@ -36,8 +36,8 @@ export function conditionKey(word) {
 export const GLOSSARY = {
   vantagem: { term: 'Vantagem', def: 'Role dois d20 e use o maior. Vantagens e Desvantagens se anulam uma a uma; cada Vantagem extra acrescenta 1d20.', link: '/regras/vantagem-e-desvantagem' },
   desvantagem: { term: 'Desvantagem', def: 'Role dois d20 e use o menor. Vantagens e Desvantagens se anulam uma a uma.', link: '/regras/vantagem-e-desvantagem' },
-  carga: { term: 'Cargas Heroicas', def: 'Reserva de esforço heroico: 5 + metade do nível. Paga Características de Carga Heroica, soma 1d6 a um d20 ou salva um Teste de Estabilização. Volta toda na Recuperação.', link: '/regras/cargas-heroicas' },
-  sobrecarga: { term: 'Sobrecarga (Η)', def: 'Na primeira ativação de cada Nível de Poder na cena: Teste de Integridade (Resistência), CD 11 + NP. Falha dá 1 nível de Exaustão Η e mantém o NP bloqueado.', link: '/arquetipos/visao-geral/sobrecarga-eta' },
+  carga: { term: 'Cargas Heroicas', def: 'Reserva de esforço heroico: 5 + nível. Paga Características de Carga Heroica, soma 1d6 a um d20 ou salva um Teste de Estabilização. Volta toda na Recuperação.', link: '/regras/cargas-heroicas' },
+  sobrecarga: { term: 'Sobrecarga (Η)', def: 'Na primeira ativação de cada Nível de Poder na cena: Teste de Integridade (Resistência), CD 10 nos NP 1 e 2, +2 a cada dois NP (18 no NP 9 e no Poder Proibido Φ). Falha dá 1 nível de Exaustão Η e mantém o NP bloqueado.', link: '/arquetipos/visao-geral/sobrecarga-eta' },
   integridade: { term: 'Teste de Integridade', def: 'd20 + modificador do Parâmetro (+ Bônus de Proficiência se o Arquétipo der proficiência) contra a CD do efeito. Resiste a poderes, venenos e perigos.', link: '/regras/testes-de-integridade' },
   parametro: { term: 'Teste de Parâmetro', def: 'd20 + modificador do Parâmetro (+ Bônus de Proficiência se a perícia ou ferramenta se aplicar) contra a CD definida pelo Mestre.', link: '/regras/testes-de-parametro' },
   cdpoder: { term: 'CD de Poder', def: '8 + Bônus de Proficiência + modificador do Parâmetro de poder.', link: '/arquetipos/visao-geral/termos-do-capitulo' },

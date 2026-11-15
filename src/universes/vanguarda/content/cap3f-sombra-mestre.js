@@ -11,7 +11,7 @@ No grupo, ela é a especialista: a melhor em perícias, a que abre portas e desa
 - **Parâmetro principal:** Reflexos
 - **Testes de Integridade:** Reflexos e Lógica
 - **Matriz de Vitalidade:** d8
-- **Especialização:** 3º nível
+- **Especialização:** 2º nível
 :::
 
 ## Progressão da Sombra da Noite
@@ -19,26 +19,16 @@ No grupo, ela é a especialista: a melhor em perícias, a que abre portas e desa
 {tabela progressao}
 | Nível | Prof. | Golpe Preciso | Características |
 |---|---|---|---|
-| 1 | +2 | 1d6 | Especialista, Golpe Preciso, Gíria das Ruas |
-| 2 | +2 | 1d6 | Ação Ágil |
-| 3 | +2 | 2d6 | Especialização, Mira Firme |
-| 4 | +2 | 2d6 | Evolução |
-| 5 | +3 | 3d6 | Esquiva Instintiva |
-| 6 | +3 | 3d6 | Especialista |
-| 7 | +3 | 4d6 | Evasão |
-| 8 | +3 | 4d6 | Evolução |
-| 9 | +4 | 5d6 | Característica de Especialização |
-| 10 | +4 | 5d6 | Evolução |
-| 11 | +4 | 6d6 | Prática Infalível |
-| 12 | +4 | 6d6 | Evolução |
-| 13 | +5 | 7d6 | Característica de Especialização |
-| 14 | +5 | 7d6 | Sentido Aguçado |
-| 15 | +5 | 8d6 | Mente Escorregadia |
-| 16 | +5 | 8d6 | Evolução |
-| 17 | +6 | 9d6 | Característica de Especialização |
-| 18 | +6 | 9d6 | Esquivo |
-| 19 | +6 | 10d6 | Evolução |
-| 20 | +6 | 10d6 | Apoteose |
+| 1 | +2 | 1d6 | Especialista, Golpe Preciso, Gíria das Ruas, Ação Ágil |
+| 2 | +2 | 2d6 | Especialização, Mira Firme |
+| 3 | +2 | 3d6 | Esquiva Instintiva, Especialista |
+| 4 | +3 | 4d6 | Evolução, Evasão |
+| 5 | +3 | 5d6 | Característica de Especialização |
+| 6 | +3 | 6d6 | Prática Infalível |
+| 7 | +4 | 7d6 | Evolução, Característica de Especialização, Sentido Aguçado |
+| 8 | +4 | 8d6 | Mente Escorregadia |
+| 9 | +4 | 9d6 | Característica de Especialização, Esquivo |
+| 10 | +5 | 10d6 | Evolução, Apoteose |
 
 ## Características do Arquétipo
 
@@ -48,16 +38,17 @@ No grupo, ela é a especialista: a melhor em perícias, a que abre portas e desa
 
 **Proficiências.**
 
-- **Treinamentos:** Combate Corpo a Corpo, Armas de Fogo e Blindagem Leve
+- **Treinamentos:** Armamento Leve, Armamento Tático, Proteção Leve, Proteção Tática e Escudo
+- **Perícias de combate:** Armas Brancas, Luta, Armas de Fogo e Arquearia
 - **Ferramentas:** kit de invasão
 - **Integridade:** Reflexos e Lógica
 - **Perícias:** escolha quatro entre Acrobacia, Atletismo, Enganação, Intuição, Intimidação, Investigação, Percepção, Atuação, Persuasão, Prestidigitação e Furtividade
 
 ## Características por nível
 
-### Especialista (1º e 6º níveis)
+### Especialista (1º e 3º níveis)
 
-Escolhe duas perícias em que é proficiente, ou uma perícia e o kit de invasão: dobra o Bônus de Proficiência nelas. Escolhe mais duas no 6º nível.
+Escolhe duas perícias em que é proficiente, ou uma perícia e o kit de invasão: dobra o Bônus de Proficiência nelas. Escolhe mais duas no 3º nível.
 
 ### Golpe Preciso (1º nível)
 
@@ -67,53 +58,53 @@ Uma vez por turno, ao acertar um ataque com arma de acuidade ou à distância, c
 
 Um código secreto de sinais, gírias e símbolos que permite esconder mensagens numa conversa comum (leva quatro vezes mais tempo) e marcar perigos, territórios, esconderijos e rotas de fuga.
 
-### Ação Ágil (2º nível)
+### Ação Ágil (1º nível)
 
 Pode usar uma Ação Rápida em cada turno para Disparar, Recuar ou Esconder.
 
-### Especialização (3º nível)
+### Especialização (2º nível)
 
-Escolhe uma das Especializações abaixo. Ela concede características no 3º, 9º, 13º e 17º níveis.
+Escolhe uma das Especializações abaixo. Ela concede características no 2º, 5º, 7º e 9º níveis.
 
-### Mira Firme (3º nível)
+### Mira Firme (2º nível)
 
 Se não se moveu no turno, com uma Ação Rápida, ganha Vantagem no próximo ataque do turno; o Deslocamento fica 0 até o fim do turno.
 
-### Evolução (4º, 8º, 10º, 12º, 16º e 19º níveis)
+### Evolução (4º, 7º e 10º níveis)
 
-+2 em um Parâmetro ou +1 em dois, até o máximo de 20. Pode ser trocada por um Talento. A Sombra da Noite tem uma Evolução extra no 10º nível.
++2 em um Parâmetro ou +1 em dois, até o máximo de 20. Pode ser trocada por um Talento.
 
-### Esquiva Instintiva (5º nível)
+### Esquiva Instintiva (3º nível)
 
 Quando um atacante que ela vê a acerta, pode usar a Reação para reduzir o dano pela metade.
 
-### Evasão (7º nível)
+### Evasão (4º nível)
 
 Em efeitos com Teste de Integridade (Reflexos) para metade do dano, não sofre dano se passar e sofre metade se falhar.
 
-### Prática Infalível (11º nível)
+### Prática Infalível (6º nível)
 
 Em Testes de Parâmetro com perícias ou ferramentas em que é proficiente, um resultado de 9 ou menos no d20 conta como 10.
 
-### Sentido Aguçado (14º nível)
+### Sentido Aguçado (7º nível)
 
 Se puder ouvir, sabe onde está qualquer criatura escondida ou invisível a até 3 m.
 
-### Mente Escorregadia (15º nível)
+### Mente Escorregadia (8º nível)
 
 Proficiência em Testes de Integridade (Espírito).
 
-### Esquivo (18º nível)
+### Esquivo (9º nível)
 
 Nenhum ataque contra ela tem Vantagem, a menos que esteja incapacitada.
 
-### Apoteose: Golpe de Sorte (20º nível) {ch 9}
+### Apoteose: Golpe de Sorte (10º nível) {ch 9}
 
 Transforma um ataque que errou em acerto, ou um Teste de Parâmetro falho num 20 natural.
 
 ## Especializações
 
-No 3º nível, a Sombra da Noite escolhe uma das nove Especializações. A Especialização concede características no 3º, 9º, 13º e 17º níveis.
+No 2º nível, a Sombra da Noite escolhe uma das nove Especializações. A Especialização concede características no 2º, 5º, 7º e 9º níveis.
 
 | Especialização | Papel |
 |---|---|
@@ -130,121 +121,121 @@ No 3º nível, a Sombra da Noite escolhe uma das nove Especializações. A Espec
 :::tabs
 ### Sombra Ladra
 
-**Mãos Rápidas (3º).** A Ação Ágil também serve para Prestidigitação, usar o kit de invasão ou Usar um Objeto.
+**Mãos Rápidas (2º).** A Ação Ágil também serve para Prestidigitação, usar o kit de invasão ou Usar um Objeto.
 
-**Trabalho nas Alturas (3º).** Escalar não custa movimento extra; salto com corrida ganha 30 cm por ponto do modificador de Reflexos.
+**Trabalho nas Alturas (2º).** Escalar não custa movimento extra; salto com corrida ganha 30 cm por ponto do modificador de Reflexos.
 
-**Furtividade Suprema (9º).** Vantagem em Furtividade se mover no máximo metade do Deslocamento no turno.
+**Furtividade Suprema (5º).** Vantagem em Furtividade se mover no máximo metade do Deslocamento no turno.
 
-**Usar Dispositivo (13º).** Ignora requisitos de Arquétipo, Origem e nível para usar itens especiais.
+**Usar Dispositivo (7º).** Ignora requisitos de Arquétipo, Origem e nível para usar itens especiais.
 
-**Reflexos de Ladra (17º).** Na primeira rodada de combate, age duas vezes: na sua Iniciativa e na Iniciativa menos 10. Não funciona se estiver surpreendida.
+**Reflexos de Ladra (9º).** Na primeira rodada de combate, age duas vezes: na sua Iniciativa e na Iniciativa menos 10. Não funciona se estiver surpreendida.
 
 ### Sombra Letal
 
-**Proficiências (3º).** Kit de disfarce e kit de venenos.
+**Proficiências (2º).** Kit de disfarce e kit de venenos.
 
-**Assassinar (3º).** Vantagem em ataques contra criaturas que ainda não agiram no combate. Todo acerto contra uma criatura surpresa é crítico.
+**Assassinar (2º).** Vantagem em ataques contra criaturas que ainda não agiram no combate. Todo acerto contra uma criatura surpresa é crítico.
 
-**Especialista em Infiltração (9º).** Com 7 dias e 25 cr, cria uma identidade falsa completa, com histórico e documentos.
+**Especialista em Infiltração (5º).** Com 7 dias e 25 cr, cria uma identidade falsa completa, com histórico e documentos.
 
-**Impostor (13º).** Depois de estudar alguém por 3 horas, imita fala, escrita e comportamento; tem Vantagem em Enganação contra quem desconfiar.
+**Impostor (7º).** Depois de estudar alguém por 3 horas, imita fala, escrita e comportamento; tem Vantagem em Enganação contra quem desconfiar.
 
-**Golpe Mortal (17º).** Ao acertar uma criatura surpresa, ela faz um Teste de Integridade (Resistência) (CD 8 + Bônus de Proficiência + modificador de Reflexos) ou sofre o dobro do dano.
+**Golpe Mortal (9º).** Ao acertar uma criatura surpresa, ela faz um Teste de Integridade (Resistência) (CD 8 + Bônus de Proficiência + modificador de Reflexos) ou sofre o dobro do dano.
 
 ### Sombra Ilusória
 
 *Usa poderes de ilusão e de mente para enganar e roubar.*
 
-**Uso de Poderes (3º).** Usa Lógica como Parâmetro de poder. Conhece Mão Cinética e mais 2 Técnicas (3 no 10º). Os poderes conhecidos devem ser de ilusão ou mente, exceto os ganhos no 3º, 8º, 14º e 20º níveis. Segue Poderes à Vontade e Sobrecarga. Nível de Poder máximo: 1 no 3º nível, 2 no 7º, 3 no 13º, 4 no 19º.
+**Uso de Poderes (2º).** Usa Lógica como Parâmetro de poder e segue o [Uso de Poderes](#/arquetipos/visao-geral/uso-de-poderes) dos Arquétipos de poder parcial: conhece Mão Cinética e mais Técnicas em número igual ao Bônus de Proficiência + 1, e poderes em número igual a nível + modificador de Lógica (mínimo 1), com Nível de Poder máximo igual à metade do nível, arredondada para cima. Os poderes conhecidos devem ser de ilusão ou mente, exceto um a cada Evolução (4º, 7º e 10º níveis). Segue Poderes à Vontade e Sobrecarga.
 
-**Mão Invisível (3º).** A Mão Cinética fica invisível e pode guardar ou pegar objetos de outras criaturas, abrir fechaduras e desarmar armadilhas à distância. Pode controlá-la com a Ação Ágil.
+**Mão Invisível (2º).** A Mão Cinética fica invisível e pode guardar ou pegar objetos de outras criaturas, abrir fechaduras e desarmar armadilhas à distância. Pode controlá-la com a Ação Ágil.
 
-**Emboscada Mental (9º).** Se estiver escondida ao ativar um poder, o alvo tem Desvantagem no Teste de Integridade.
+**Emboscada Mental (5º).** Se estiver escondida ao ativar um poder, o alvo tem Desvantagem no Teste de Integridade.
 
-**Trapaceira Versátil (13º).** Com uma Ação Rápida, usa a mão para distrair uma criatura a até 1,5 m dela e ganha Vantagem nos ataques contra essa criatura no turno.
+**Trapaceira Versátil (7º).** Com uma Ação Rápida, usa a mão para distrair uma criatura a até 1,5 m dela e ganha Vantagem nos ataques contra essa criatura no turno.
 
-**Ladra de Poderes (17º) ({ch 8}).** Quando uma criatura ativa um poder que a mira ou a inclui, pode usar a Reação: a criatura faz um Teste de Integridade com o Parâmetro de poder dela contra a CD de Poder da Sombra. Se falhar, o poder não tem efeito e, se for de Nível de Poder 1 ou maior e de um Nível de Poder que a Sombra pode ativar, ela o conhece por 8 horas e a criatura não pode usá-lo nesse período.
+**Ladra de Poderes (9º) ({ch 8}).** Quando uma criatura ativa um poder que a mira ou a inclui, pode usar a Reação: a criatura faz um Teste de Integridade com o Parâmetro de poder dela contra a CD de Poder da Sombra. Se falhar, o poder não tem efeito e, se for de Nível de Poder 1 ou maior e de um Nível de Poder que a Sombra pode ativar, ela o conhece por 8 horas e a criatura não pode usá-lo nesse período.
 
 ### Sombra Detetive
 
-**Ouvido para Mentiras (3º).** Em Intuição para detectar mentiras, um 7 ou menos no d20 conta como 8.
+**Ouvido para Mentiras (2º).** Em Intuição para detectar mentiras, um 7 ou menos no d20 conta como 8.
 
-**Olho para Detalhes (3º).** Com uma Ação Rápida, faz Percepção para notar algo escondido ou Investigação para achar pistas.
+**Olho para Detalhes (2º).** Com uma Ação Rápida, faz Percepção para notar algo escondido ou Investigação para achar pistas.
 
-**Combate Perspicaz (3º).** Com uma Ação Rápida, faz Intuição contra a Enganação de uma criatura. Se vencer, pode usar Golpe Preciso contra ela sem Vantagem por 1 minuto.
+**Combate Perspicaz (2º).** Com uma Ação Rápida, faz Intuição contra a Enganação de uma criatura. Se vencer, pode usar Golpe Preciso contra ela sem Vantagem por 1 minuto.
 
-**Olhar Atento (9º).** Vantagem em Percepção e Investigação se mover no máximo metade do Deslocamento.
+**Olhar Atento (5º).** Vantagem em Percepção e Investigação se mover no máximo metade do Deslocamento.
 
-**Olho Infalível (13º) ({ch 5}).** Com 1 Ação, percebe ilusões, metamorfos e disfarces criados por poderes a até 9 m.
+**Olho Infalível (7º) ({ch 5}).** Com 1 Ação, percebe ilusões, metamorfos e disfarces criados por poderes a até 9 m.
 
-**Olho para Fraquezas (17º).** Contra o alvo do Combate Perspicaz, o Golpe Preciso causa +3d6.
+**Olho para Fraquezas (9º).** Contra o alvo do Combate Perspicaz, o Golpe Preciso causa +3d6.
 
 ### Sombra Estrategista
 
-**Mestre da Intriga (3º).** Kit de disfarce, kit de falsificação e um jogo; dois idiomas. Imita a fala de quem ouviu por 1 minuto.
+**Mestre da Intriga (2º).** Kit de disfarce, kit de falsificação e um jogo; dois idiomas. Imita a fala de quem ouviu por 1 minuto.
 
-**Mestre das Táticas (3º).** Usa Ajudar como Ação Rápida, e ao ajudar um ataque o alvo pode estar a até 9 m dela.
+**Mestre das Táticas (2º).** Usa Ajudar como Ação Rápida, e ao ajudar um ataque o alvo pode estar a até 9 m dela.
 
-**Manipulador Perspicaz (9º).** Observando alguém por 1 minuto fora de combate, descobre se é igual, superior ou inferior a ela em dois entre Lógica, Espírito, Magnetismo e nível.
+**Manipulador Perspicaz (5º).** Observando alguém por 1 minuto fora de combate, descobre se é igual, superior ou inferior a ela em dois entre Lógica, Espírito, Magnetismo e nível.
 
-**Desvio (13º).** Quando é atacada e outra criatura lhe dá cobertura, pode usar a Reação para que o ataque mire essa criatura.
+**Desvio (7º).** Quando é atacada e outra criatura lhe dá cobertura, pode usar a Reação para que o ataque mire essa criatura.
 
-**Alma da Ilusão (17º).** Seus pensamentos não podem ser lidos sem permissão; pode mostrar pensamentos falsos. Nenhum poder a obriga a dizer a verdade, e efeitos que detectam mentira sempre a mostram falando a verdade, se quiser.
+**Alma da Ilusão (9º).** Seus pensamentos não podem ser lidos sem permissão; pode mostrar pensamentos falsos. Nenhum poder a obriga a dizer a verdade, e efeitos que detectam mentira sempre a mostram falando a verdade, se quiser.
 
 ### Sombra Espectral
 
-**Sussurros dos Mortos (3º).** Após uma Pausa ou Recuperação, ganha proficiência em uma perícia ou ferramenta à escolha, até trocar na próxima Pausa ou Recuperação.
+**Sussurros dos Mortos (2º).** Após uma Pausa ou Recuperação, ganha proficiência em uma perícia ou ferramenta à escolha, até trocar na próxima Pausa ou Recuperação.
 
-**Lamentos do Túmulo (3º) ({ch 1}).** Depois de causar Golpe Preciso, pode causar Dano Necrótico igual à metade dos dados de Golpe Preciso a outra criatura a até 9 m.
+**Lamentos do Túmulo (2º) ({ch 1}).** Depois de causar Golpe Preciso, pode causar Dano Necrótico igual à metade dos dados de Golpe Preciso a outra criatura a até 9 m.
 
-**Lembranças dos Mortos (9º).** Quando uma criatura morre a até 9 m, pode criar uma relíquia da alma dela (máximo igual ao Bônus de Proficiência). Com relíquias, tem Vantagem em Testes de Estabilização e em Testes de Integridade (Resistência). Pode destruir uma para usar Lamentos do Túmulo sem gastar Cargas Heroicas, ou para fazer uma pergunta ao espírito.
+**Lembranças dos Mortos (5º).** Quando uma criatura morre a até 9 m, pode criar uma relíquia da alma dela (máximo igual ao Bônus de Proficiência). Com relíquias, tem Vantagem em Testes de Estabilização e em Testes de Integridade (Resistência). Pode destruir uma para usar Lamentos do Túmulo sem gastar Cargas Heroicas, ou para fazer uma pergunta ao espírito.
 
-**Caminhar Fantasma (13º) ({ch 5}).** Com uma Ação Rápida, vira espectro por 10 minutos: voo de 3 m com pairar, ataques contra ela têm Desvantagem, atravessa criaturas e objetos (1d10 de Dano de Energia se terminar o turno dentro). Destruindo uma relíquia, a ativação não gasta Cargas Heroicas.
+**Caminhar Fantasma (7º) ({ch 5}).** Com uma Ação Rápida, vira espectro por 10 minutos: voo de 3 m com pairar, ataques contra ela têm Desvantagem, atravessa criaturas e objetos (1d10 de Dano de Energia se terminar o turno dentro). Destruindo uma relíquia, a ativação não gasta Cargas Heroicas.
 
-**Amiga da Morte (17º).** Lamentos do Túmulo causa o Dano Necrótico também no primeiro alvo. Se não tiver relíquias ao fim de uma Recuperação, ganha uma.
+**Amiga da Morte (9º).** Lamentos do Túmulo causa o Dano Necrótico também no primeiro alvo. Se não tiver relíquias ao fim de uma Recuperação, ganha uma.
 
 ### Sombra Batedora
 
-**Escaramuça (3º).** Quando um inimigo termina o turno a até 1,5 m dela, pode usar a Reação para se mover metade do Deslocamento sem provocar Contra-ataques.
+**Escaramuça (2º).** Quando um inimigo termina o turno a até 1,5 m dela, pode usar a Reação para se mover metade do Deslocamento sem provocar Contra-ataques.
 
-**Sobrevivente (3º).** Proficiência em Natureza e Sobrevivência, com o Bônus de Proficiência dobrado.
+**Sobrevivente (2º).** Proficiência em Natureza e Sobrevivência, com o Bônus de Proficiência dobrado.
 
-**Mobilidade Superior (9º).** +3 m de Deslocamento (também de escalada e nado, se tiver).
+**Mobilidade Superior (5º).** +3 m de Deslocamento (também de escalada e nado, se tiver).
 
-**Mestre da Emboscada (13º).** Vantagem na Iniciativa. Na primeira rodada, a primeira criatura que ela acertar sofre ataques com Vantagem de todos até o próximo turno dela.
+**Mestre da Emboscada (7º).** Vantagem na Iniciativa. Na primeira rodada, a primeira criatura que ela acertar sofre ataques com Vantagem de todos até o próximo turno dela.
 
-**Ataque Súbito (17º).** Ao usar a Ação Atacar, faz um ataque extra como Ação Rápida, que pode ter Golpe Preciso mesmo que ela já tenha usado no turno, mas não contra o mesmo alvo.
+**Ataque Súbito (9º).** Ao usar a Ação Atacar, faz um ataque extra como Ação Rápida, que pode ter Golpe Preciso mesmo que ela já tenha usado no turno, mas não contra o mesmo alvo.
 
 ### Sombra Psíquica
 
-**Poder Psiônico (3º).** Tem um dado psiônico: d6 no 3º nível, d8 no 5º, d10 no 11º e d12 no 17º. Usa o dado nestas opções:
+**Poder Psiônico (2º).** Tem um dado psiônico: d6 no 2º nível, d8 no 3º, d10 no 6º e d12 no 9º. Usa o dado nestas opções:
 
 - **Talento Reforçado ({ch 1}):** ao falhar num Teste de Parâmetro com uma perícia ou ferramenta em que é proficiente, rola o dado psiônico e soma ao resultado; as Cargas Heroicas só são gastas se isso transformar a falha em sucesso.
 - **Sussurros Psíquicos ({ch 1}):** com 1 Ação, liga-se telepaticamente a um número de criaturas igual ao Bônus de Proficiência, por um número de horas igual a uma rolagem do dado psiônico.
 
-**Lâminas Psíquicas (3º).** Ao atacar, cria uma lâmina mental (acuidade, arremesso 18 m): 1d6 + modificador de Parâmetro de Dano de Psíquico. Com a outra mão livre, faz um segundo ataque como Ação Rápida, de 1d4 + modificador de Parâmetro.
+**Lâminas Psíquicas (2º).** Ao atacar, cria uma lâmina mental (acuidade, arremesso 18 m): 1d6 + modificador de Parâmetro de Dano de Psíquico. Com a outra mão livre, faz um segundo ataque como Ação Rápida, de 1d4 + modificador de Parâmetro.
 
-**Lâminas da Alma (9º).** Ganha duas opções novas:
+**Lâminas da Alma (5º).** Ganha duas opções novas:
 
 - **Golpes Teleguiados ({ch 3}):** ao errar com uma lâmina, rola o dado psiônico e soma ao ataque; as Cargas Heroicas só são gastas se o ataque passar a acertar.
 - **Teletransporte Psíquico ({ch 3}):** com uma Ação Rápida, rola o dado psiônico e se teleporta até o resultado × 3 m.
 
-**Véu Psíquico (13º) ({ch 5}).** Com 1 Ação, fica invisível por 1 hora ou até causar dano ou forçar um Teste de Integridade.
+**Véu Psíquico (7º) ({ch 5}).** Com 1 Ação, fica invisível por 1 hora ou até causar dano ou forçar um Teste de Integridade.
 
-**Rasgar a Mente (17º) ({ch 8}).** Depois de causar Golpe Preciso com uma lâmina psíquica, o alvo faz um Teste de Integridade (Espírito) ou fica atordoado por 1 minuto (repete no fim de cada turno).
+**Rasgar a Mente (9º) ({ch 8}).** Depois de causar Golpe Preciso com uma lâmina psíquica, o alvo faz um Teste de Integridade (Espírito) ou fica atordoado por 1 minuto (repete no fim de cada turno).
 
 ### Sombra Duelista
 
-**Jogo de Pernas (3º).** Ao atacar uma criatura corpo a corpo, ela não pode fazer Contra-ataques contra a Sombra até o fim do turno.
+**Jogo de Pernas (2º).** Ao atacar uma criatura corpo a corpo, ela não pode fazer Contra-ataques contra a Sombra até o fim do turno.
 
-**Audácia (3º).** Soma Magnetismo à Iniciativa. Pode usar Golpe Preciso sem Vantagem contra uma criatura a até 1,5 m, se não houver outras criaturas a até 1,5 m dela e não tiver Desvantagem.
+**Audácia (2º).** Soma Magnetismo à Iniciativa. Pode usar Golpe Preciso sem Vantagem contra uma criatura a até 1,5 m, se não houver outras criaturas a até 1,5 m dela e não tiver Desvantagem.
 
-**Charme (9º).** Com 1 Ação, faz Persuasão contra a Intuição de uma criatura. Se for hostil e perder, tem Desvantagem contra outros alvos e não faz Contra-ataques contra eles por 1 minuto. Se não for hostil, fica dominada por 1 minuto.
+**Charme (5º).** Com 1 Ação, faz Persuasão contra a Intuição de uma criatura. Se for hostil e perder, tem Desvantagem contra outros alvos e não faz Contra-ataques contra eles por 1 minuto. Se não for hostil, fica dominada por 1 minuto.
 
-**Manobra Elegante (13º).** Com uma Ação Rápida, Vantagem no próximo Teste de Reflexos (Acrobacia) ou Atletismo no turno.
+**Manobra Elegante (7º).** Com uma Ação Rápida, Vantagem no próximo Teste de Reflexos (Acrobacia) ou Atletismo no turno.
 
-**Duelista Mestre (17º) ({ch 8}).** Ao errar um ataque, rola de novo com Vantagem.
+**Duelista Mestre (9º) ({ch 8}).** Ao errar um ataque, rola de novo com Vantagem.
 :::
 
 # Mestre do Poder {#mestre-do-poder arquetipo}
@@ -259,7 +250,7 @@ No grupo, ele é o maior repertório de poderes do jogo: controle, dano, utilida
 - **Parâmetro principal:** Lógica
 - **Testes de Integridade:** Lógica e Espírito
 - **Matriz de Vitalidade:** d6
-- **Especialização:** 2º nível (Disciplina)
+- **Especialização:** 1º nível (Disciplina)
 :::
 
 ## Progressão do Mestre do Poder
@@ -267,26 +258,16 @@ No grupo, ele é o maior repertório de poderes do jogo: controle, dano, utilida
 {tabela progressao}
 | Nível | Prof. | Características | Téc. | Nível máx. |
 |---|---|---|---|---|
-| 1 | +2 | Arquivo de Poderes, Uso de Poderes, Recarga Mental | 3 | 1 |
-| 2 | +2 | Especialização | 3 | 1 |
-| 3 | +2 | Fórmulas Básicas | 3 | 2 |
-| 4 | +2 | Evolução | 4 | 2 |
-| 5 | +3 | — | 4 | 3 |
-| 6 | +3 | Característica de Especialização | 4 | 3 |
-| 7 | +3 | — | 4 | 4 |
-| 8 | +3 | Evolução | 4 | 4 |
-| 9 | +4 | — | 4 | 5 |
-| 10 | +4 | Característica de Especialização | 5 | 5 |
-| 11 | +4 | — | 5 | 6 |
-| 12 | +4 | Evolução | 5 | 6 |
-| 13 | +5 | — | 5 | 7 |
-| 14 | +5 | Característica de Especialização | 5 | 7 |
-| 15 | +5 | — | 5 | 8 |
-| 16 | +5 | Evolução | 5 | 8 |
-| 17 | +6 | — | 5 | 9 |
-| 18 | +6 | Maestria de Poder | 5 | 9 |
-| 19 | +6 | Evolução | 5 | 9 |
-| 20 | +6 | Apoteose | 5 | 9 |
+| 1 | +2 | Arquivo de Poderes, Uso de Poderes, Recarga Mental, Especialização | 3 | 1 |
+| 2 | +2 | Fórmulas Básicas | 3 | 2 |
+| 3 | +2 | Característica de Especialização | 3 | 3 |
+| 4 | +3 | Evolução | 4 | 4 |
+| 5 | +3 | Característica de Especialização | 4 | 5 |
+| 6 | +3 | — | 4 | 6 |
+| 7 | +4 | Evolução, Característica de Especialização | 5 | 7 |
+| 8 | +4 | — | 5 | 8 |
+| 9 | +4 | Maestria de Poder | 5 | 9 |
+| 10 | +5 | Evolução, Apoteose | 6 | 10 |
 
 ## Características do Arquétipo
 
@@ -296,7 +277,8 @@ No grupo, ele é o maior repertório de poderes do jogo: controle, dano, utilida
 
 **Proficiências.**
 
-- **Treinamentos:** Combate Corpo a Corpo e Armas de Fogo
+- **Treinamentos:** Armamento Leve e Armamento Tático
+- **Perícias de combate:** Armas Brancas, Luta, Armas de Fogo e Arquearia
 - **Ferramentas:** nenhuma
 - **Integridade:** Lógica e Espírito
 - **Perícias:** escolha duas entre Ocultismo, História, Intuição, Investigação, Medicina e Religião
@@ -313,8 +295,8 @@ O Mestre guarda suas fórmulas num arquivo: um livro antigo, um tablet, um banco
 - **Parâmetro de poder:** Lógica
 - **CD de Poder:** 8 + Bônus de Proficiência + modificador de Lógica
 - **Jogada de Ataque de Poder:** Bônus de Proficiência + modificador de Lógica
-- **Técnicas:** conhece 3 no 1º nível e mais conforme a tabela.
-- **Poderes preparados:** após uma Recuperação, prepara do Arquivo um número de poderes igual a Lógica + nível (mínimo 1), gastando 1 minuto por Nível de Poder de cada um.
+- **Técnicas:** conhece Técnicas em número igual ao Bônus de Proficiência + 1 (coluna Téc. da tabela).
+- **Poderes preparados:** após uma Recuperação, prepara do Arquivo um número de poderes igual a nível + modificador de Lógica (mínimo 1), gastando 1 minuto por Nível de Poder de cada um.
 - **À vontade:** ativa qualquer poder preparado sem limite de usos, até o Nível de Poder máximo, seguindo a Sobrecarga.
 - **Rituais:** pode ativar como ritual qualquer poder ritual do Arquivo, mesmo sem prepará-lo.
 - **Foco de Poder:** opcional; um cajado, um anel, um amuleto ou o próprio Arquivo.
@@ -325,29 +307,29 @@ O Mestre guarda suas fórmulas num arquivo: um livro antigo, um tablet, um banco
 
 Ao fim de uma Pausa, escolhe Níveis de Poder cuja soma seja até metade do nível (arredondado para cima), nenhum de NP 6 ou maior. Na próxima cena, esses Níveis de Poder já começam liberados, sem Teste de Sobrecarga.
 
-### Especialização (2º nível)
+### Especialização (1º nível)
 
-O Mestre escolhe uma disciplina de estudo, que concede características no 2º, 6º, 10º e 14º níveis.
+O Mestre escolhe uma disciplina de estudo, que concede características no 1º, 3º, 5º e 7º níveis.
 
-### Fórmulas Básicas (3º nível)
+### Fórmulas Básicas (2º nível)
 
 Ao fim de uma Recuperação, pode trocar uma Técnica por outra.
 
-### Evolução (4º, 8º, 12º, 16º e 19º níveis)
+### Evolução (4º, 7º e 10º níveis)
 
 +2 em um Parâmetro ou +1 em dois, até o máximo de 20. Pode ser trocada por um Talento.
 
-### Maestria de Poder (18º nível)
+### Maestria de Poder (9º nível)
 
 Escolhe um poder de NP 1 e um de NP 2 do Arquivo. Quando preparados, ele os ativa no Nível de Poder base sem Teste de Sobrecarga. Pode trocar a escolha com 8 horas de estudo.
 
-### Apoteose: Poderes de Assinatura (20º nível)
+### Apoteose: Poderes de Assinatura (10º nível)
 
 Escolhe dois poderes de Nível de Poder 3 do Arquivo. Eles estão sempre preparados, não contam no limite e, no Nível de Poder 3, nunca exigem Teste de Sobrecarga.
 
 ## Especializações: Disciplinas
 
-No 2º nível, o Mestre escolhe uma disciplina. As oito disciplinas clássicas, uma para cada categoria de poder (as oito primeiras da tabela), têm a característica **Erudito (2º):** copiar poderes da própria categoria para o Arquivo custa metade do tempo e do dinheiro.
+No 1º nível, o Mestre escolhe uma disciplina. As oito disciplinas clássicas, uma para cada categoria de poder (as oito primeiras da tabela), têm a característica **Erudito (1º):** copiar poderes da própria categoria para o Arquivo custa metade do tempo e do dinheiro.
 
 | Disciplina | Papel |
 |---|---|
@@ -368,93 +350,93 @@ No 2º nível, o Mestre escolhe uma disciplina. As oito disciplinas clássicas, 
 :::tabs
 ### Mestre da Proteção
 
-**Escudo de Energia (2º).** Ao ativar um poder de proteção de Nível de Poder 1 ou maior, cria um escudo em si com PV iguais a 2 × nível + Lógica, que absorve dano antes dele. Dura até uma Recuperação. Novos poderes de proteção restauram 2 × o Nível de Poder em PV do escudo.
+**Escudo de Energia (1º).** Ao ativar um poder de proteção de Nível de Poder 1 ou maior, cria um escudo em si com PV iguais a 2 × nível + Lógica, que absorve dano antes dele. Dura até uma Recuperação. Novos poderes de proteção restauram 2 × o Nível de Poder em PV do escudo.
 
-**Escudo Projetado (6º).** Quando uma criatura a até 9 m sofre dano, pode usar a Reação para que o Escudo de Energia absorva o dano.
+**Escudo Projetado (3º).** Quando uma criatura a até 9 m sofre dano, pode usar a Reação para que o Escudo de Energia absorva o dano.
 
-**Proteção Aprimorada (10º).** Soma o Bônus de Proficiência aos Testes de Parâmetro exigidos por poderes de proteção, como Contrapoder e Neutralizar Poder.
+**Proteção Aprimorada (5º).** Soma o Bônus de Proficiência aos Testes de Parâmetro exigidos por poderes de proteção, como Contrapoder e Neutralizar Poder.
 
-**Resistência a Poderes (14º).** Vantagem em Testes de Integridade contra poderes e Resistência ao dano deles.
+**Resistência a Poderes (7º).** Vantagem em Testes de Integridade contra poderes e Resistência ao dano deles.
 
 ### Mestre da Criação
 
-**Criação Menor (2º).** Com 1 Ação, cria um objeto comum de até 90 cm e 4,5 kg a até 3 m, que dura 1 hora ou até sofrer dano.
+**Criação Menor (1º).** Com 1 Ação, cria um objeto comum de até 90 cm e 4,5 kg a até 3 m, que dura 1 hora ou até sofrer dano.
 
-**Salto Dimensional (6º) ({ch 3}).** Com 1 Ação, teleporta até 9 m ou troca de lugar com uma criatura voluntária Pequena ou Média. Depois de ativar um poder de convocação de Nível de Poder 1 ou maior na cena, a próxima ativação do Salto não gasta Cargas Heroicas.
+**Salto Dimensional (3º) ({ch 3}).** Com 1 Ação, teleporta até 9 m ou troca de lugar com uma criatura voluntária Pequena ou Média. Depois de ativar um poder de convocação de Nível de Poder 1 ou maior na cena, a próxima ativação do Salto não gasta Cargas Heroicas.
 
-**Criação Focada (10º).** Dano não quebra sua Concentração em poderes de convocação.
+**Criação Focada (5º).** Dano não quebra sua Concentração em poderes de convocação.
 
-**Convocações Duráveis (14º).** Criaturas convocadas por seus poderes de convocação ganham 30 PV temporários.
+**Convocações Duráveis (7º).** Criaturas convocadas por seus poderes de convocação ganham 30 PV temporários.
 
 ### Mestre da Precognição
 
-**Presságio (2º) ({ch 1}).** Após uma Pausa ou Recuperação, rola 2d20 e anota. Pode substituir qualquer ataque, Teste de Parâmetro ou de Integridade dele ou de uma criatura que veja por um desses resultados, antes da rolagem. Uma vez por turno. Depois de usar um resultado, rola um novo d20 e anota no lugar dele.
+**Presságio (1º) ({ch 1}).** Após uma Pausa ou Recuperação, rola 2d20 e anota. Pode substituir qualquer ataque, Teste de Parâmetro ou de Integridade dele ou de uma criatura que veja por um desses resultados, antes da rolagem. Uma vez por turno. Depois de usar um resultado, rola um novo d20 e anota no lugar dele.
 
-**Percepção Especialista (6º).** Ao ativar um poder de percepção de Nível de Poder 2 ou maior, um Nível de Poder menor que o usado (até NP 5) fica liberado na cena, sem Teste de Sobrecarga.
+**Percepção Especialista (3º).** Ao ativar um poder de percepção de Nível de Poder 2 ou maior, um Nível de Poder menor que o usado (até NP 5) fica liberado na cena, sem Teste de Sobrecarga.
 
-**Terceiro Olho (10º) ({ch 5}).** Com 1 Ação, ganha um destes benefícios até a próxima Pausa ou Recuperação:
+**Terceiro Olho (5º) ({ch 5}).** Com 1 Ação, ganha um destes benefícios até a próxima Pausa ou Recuperação:
 
 - visão no escuro de 18 m;
 - ver a dimensão etérea a 18 m;
 - ler qualquer idioma;
 - ver criaturas invisíveis a 3 m.
 
-**Presságio Maior (14º).** Rola e mantém 3d20 no Presságio.
+**Presságio Maior (7º).** Rola e mantém 3d20 no Presságio.
 
 ### Mestre da Mente
 
-**Olhar Hipnótico (2º) ({ch 1}).** Com 1 Ação, uma criatura a até 1,5 m faz um Teste de Integridade (Espírito) ou fica dominada, incapacitada e com Deslocamento 0 até o fim do próximo turno dele. Pode manter com uma Ação por turno, até 1 minuto. Termina se ele se afastar ou o alvo sofrer dano.
+**Olhar Hipnótico (1º) ({ch 1}).** Com 1 Ação, uma criatura a até 1,5 m faz um Teste de Integridade (Espírito) ou fica dominada, incapacitada e com Deslocamento 0 até o fim do próximo turno dele. Pode manter com uma Ação por turno, até 1 minuto. Termina se ele se afastar ou o alvo sofrer dano.
 
-**Charme Instintivo (6º) ({ch 3}).** Quando uma criatura o ataca, pode usar a Reação: ela faz um Teste de Integridade (Espírito) ou ataca a criatura mais próxima.
+**Charme Instintivo (3º) ({ch 3}).** Quando uma criatura o ataca, pode usar a Reação: ela faz um Teste de Integridade (Espírito) ou ataca a criatura mais próxima.
 
-**Controle Dividido (10º).** Poderes de mente de Nível de Poder 1 ou maior que miram uma criatura podem mirar duas.
+**Controle Dividido (5º).** Poderes de mente de Nível de Poder 1 ou maior que miram uma criatura podem mirar duas.
 
-**Alterar Memórias (14º).** Uma criatura dominada por ele pode não saber que foi dominada. Antes do fim do efeito, pode fazer a criatura esquecer até 1 + Magnetismo horas (Teste de Integridade (Lógica)).
+**Alterar Memórias (7º).** Uma criatura dominada por ele pode não saber que foi dominada. Antes do fim do efeito, pode fazer a criatura esquecer até 1 + Magnetismo horas (Teste de Integridade (Lógica)).
 
 ### Mestre da Energia
 
-**Moldar Energia (2º).** Ao ativar um poder de energia que afeta outras criaturas, escolhe até 1 + Nível de Poder delas: elas passam automaticamente e não sofrem dano.
+**Moldar Energia (1º).** Ao ativar um poder de energia que afeta outras criaturas, escolhe até 1 + Nível de Poder delas: elas passam automaticamente e não sofrem dano.
 
-**Técnica Potente (6º).** Criaturas que passam no Teste de Integridade contra suas Técnicas sofrem metade do dano.
+**Técnica Potente (3º).** Criaturas que passam no Teste de Integridade contra suas Técnicas sofrem metade do dano.
 
-**Energia Fortalecida (10º).** Soma Lógica a uma rolagem de dano de cada poder de energia.
+**Energia Fortalecida (5º).** Soma Lógica a uma rolagem de dano de cada poder de energia.
 
-**Descarga Total (14º) ({ch 8}).** Ao ativar um poder de NP 1 a 5 que causa dano, causa o dano máximo. A primeira ativação na cena não fere o Mestre; cada ativação seguinte na mesma cena também causa a ele 2d12 de Dano Necrótico por Nível de Poder (3d12, 4d12...), que ignora resistência e imunidade.
+**Descarga Total (7º) ({ch 8}).** Ao ativar um poder de NP 1 a 5 que causa dano, causa o dano máximo. A primeira ativação na cena não fere o Mestre; cada ativação seguinte na mesma cena também causa a ele 2d12 de Dano Necrótico por Nível de Poder (3d12, 4d12...), que ignora resistência e imunidade.
 
 ### Mestre da Ilusão
 
-**Holograma Aprimorado (2º).** Aprende Holograma Menor (ou outra Técnica, se já conhecer) e pode criar som e imagem ao mesmo tempo.
+**Holograma Aprimorado (1º).** Aprende Holograma Menor (ou outra Técnica, se já conhecer) e pode criar som e imagem ao mesmo tempo.
 
-**Ilusões Maleáveis (6º).** Ilusões com 1 minuto ou mais de duração podem ser alteradas com 1 Ação.
+**Ilusões Maleáveis (3º).** Ilusões com 1 minuto ou mais de duração podem ser alteradas com 1 Ação.
 
-**Eu Ilusório (10º) ({ch 5}).** Quando é atacado, com a Reação, um duplo ilusório faz o ataque errar.
+**Eu Ilusório (5º) ({ch 5}).** Quando é atacado, com a Reação, um duplo ilusório faz o ataque errar.
 
-**Realidade Ilusória (14º).** Ao ativar uma ilusão de Nível de Poder 1 ou maior, com uma Ação Rápida, torna real um objeto inanimado dela por 1 minuto. Ele não pode causar dano diretamente.
+**Realidade Ilusória (7º).** Ao ativar uma ilusão de Nível de Poder 1 ou maior, com uma Ação Rápida, torna real um objeto inanimado dela por 1 minuto. Ele não pode causar dano diretamente.
 
 ### Mestre da Entropia
 
-**Colheita Entrópica (2º).** Uma vez por turno, ao matar uma criatura com um poder de NP 1 ou maior, recupera 2 × Nível de Poder em PV (3 × se for de entropia). Não funciona com constructos e mortos-vivos.
+**Colheita Entrópica (1º).** Uma vez por turno, ao matar uma criatura com um poder de NP 1 ou maior, recupera 2 × Nível de Poder em PV (3 × se for de entropia). Não funciona com constructos e mortos-vivos.
 
-**Servos Mortos-Vivos (6º).** Aprende Reanimar Cadáveres, que anima um cadáver a mais. Mortos-vivos que ele cria ganham PV extras iguais ao nível e somam o Bônus de Proficiência ao dano.
+**Servos Mortos-Vivos (3º).** Aprende Reanimar Cadáveres, que anima um cadáver a mais. Mortos-vivos que ele cria ganham PV extras iguais ao nível e somam o Bônus de Proficiência ao dano.
 
-**Imune à Morte (10º).** Resistência a Dano Necrótico; o PV máximo não pode ser reduzido.
+**Imune à Morte (5º).** Resistência a Dano Necrótico; o PV máximo não pode ser reduzido.
 
-**Comandar Mortos-Vivos (14º).** Com 1 Ação, um morto-vivo a até 18 m faz um Teste de Integridade (Magnetismo) ou passa a obedecê-lo indefinidamente. Os inteligentes têm Vantagem e podem repetir o teste a cada hora.
+**Comandar Mortos-Vivos (7º).** Com 1 Ação, um morto-vivo a até 18 m faz um Teste de Integridade (Magnetismo) ou passa a obedecê-lo indefinidamente. Os inteligentes têm Vantagem e podem repetir o teste a cada hora.
 
 ### Mestre da Transformação
 
-**Reconfigurar Matéria (2º).** Transforma temporariamente o material de um objeto comum (madeira, pedra, ferro, cobre, prata), 30 cm³ a cada 10 minutos, por 1 hora.
+**Reconfigurar Matéria (1º).** Transforma temporariamente o material de um objeto comum (madeira, pedra, ferro, cobre, prata), 30 cm³ a cada 10 minutos, por 1 hora.
 
-**Catalisador (6º).** Com 8 horas, cria um catalisador que dá a quem o carrega um benefício à escolha. Muda o benefício ao ativar um poder de transformação de Nível de Poder 1 ou maior. Benefícios:
+**Catalisador (3º).** Com 8 horas, cria um catalisador que dá a quem o carrega um benefício à escolha. Muda o benefício ao ativar um poder de transformação de Nível de Poder 1 ou maior. Benefícios:
 
 - visão no escuro de 18 m;
 - +3 m de Deslocamento;
 - proficiência em Testes de Integridade (Resistência);
 - Resistência a Dano de Ácido, frio, fogo, elétrico ou trovão.
 
-**Metamorfo (10º) ({ch 5}).** Aprende Metamorfose Animal e pode ativá-lo em si, sem Teste de Sobrecarga do poder, virando uma fera de NA 1 ou menor.
+**Metamorfo (5º) ({ch 5}).** Aprende Metamorfose Animal e pode ativá-lo em si, sem Teste de Sobrecarga do poder, virando uma fera de NA 1 ou menor.
 
-**Transformação Suprema (14º).** Destrói o catalisador para um efeito:
+**Transformação Suprema (7º).** Destrói o catalisador para um efeito:
 
 - transformar um objeto comum de até 1,5 m;
 - curar todos os PV e remover maldições, doenças e venenos de uma criatura;
@@ -463,69 +445,69 @@ No 2º nível, o Mestre escolhe uma disciplina. As oito disciplinas clássicas, 
 
 ### Mestre das Lâminas
 
-**Treino de Combate e Dança (2º).** Treinamento Blindagem Leve e proficiência em Atuação.
+**Treino de Combate e Dança (1º).** Treinamentos Proteção Leve, Proteção Tática e Escudo e proficiência em Atuação.
 
-**Ritmo de Combate (2º) ({ch 1}).** Com uma Ação Rápida, por 1 minuto: soma Lógica à CA (mínimo +1), +3 m de Deslocamento, Vantagem em Acrobacia e soma Lógica aos testes de Concentração. Termina se usar armadura média ou pesada, escudo ou arma de duas mãos, ou ficar incapacitado.
+**Ritmo de Combate (1º) ({ch 1}).** Com uma Ação Rápida, por 1 minuto: soma Lógica à CA (mínimo +1), +3 m de Deslocamento, Vantagem em Acrobacia e soma Lógica aos testes de Concentração. Termina se usar armadura média ou pesada, escudo ou arma de duas mãos, ou ficar incapacitado.
 
-**Ataque Extra (6º).** Ataca duas vezes na Ação Atacar; pode trocar um ataque por uma Técnica.
+**Ataque Extra (3º).** Ataca duas vezes na Ação Atacar; pode trocar um ataque por uma Técnica.
 
-**Ritmo Defensivo (10º) ({ch 5}).** Durante o Ritmo de Combate, ao sofrer dano, com a Reação, reduz o dano em 5 × um Nível de Poder à escolha (até o máximo).
+**Ritmo Defensivo (5º) ({ch 5}).** Durante o Ritmo de Combate, ao sofrer dano, com a Reação, reduz o dano em 5 × um Nível de Poder à escolha (até o máximo).
 
-**Ritmo da Vitória (14º).** Durante o Ritmo de Combate, soma Lógica ao dano corpo a corpo com armas.
+**Ritmo da Vitória (7º).** Durante o Ritmo de Combate, soma Lógica ao dano corpo a corpo com armas.
 
 ### Mestre do Tempo
 
 *O Mestre manipula o fluxo do tempo.*
 
-**Desvio Cronal (2º) ({ch 1}).** Com a Reação, depois de ver o resultado, obriga uma criatura a até 9 m a rolar de novo um ataque, Teste de Parâmetro ou de Integridade.
+**Desvio Cronal (1º) ({ch 1}).** Com a Reação, depois de ver o resultado, obriga uma criatura a até 9 m a rolar de novo um ataque, Teste de Parâmetro ou de Integridade.
 
-**Consciência Temporal (2º).** Soma Lógica à Iniciativa.
+**Consciência Temporal (1º).** Soma Lógica à Iniciativa.
 
-**Estase Momentânea (6º) ({ch 3}).** Com 1 Ação, uma criatura Grande ou menor a até 18 m faz um Teste de Integridade (Resistência) ou fica incapacitada e com Deslocamento 0 até o fim do próximo turno dele ou até sofrer dano.
+**Estase Momentânea (3º) ({ch 3}).** Com 1 Ação, uma criatura Grande ou menor a até 18 m faz um Teste de Integridade (Resistência) ou fica incapacitada e com Deslocamento 0 até o fim do próximo turno dele ou até sofrer dano.
 
-**Suspensão Temporal (10º) ({ch 5}).** Ao ativar um poder de NP 4 ou menor, pode condensá-lo numa esfera por 1 hora. Qualquer criatura pode liberá-lo com 1 Ação, usando a CD e o ataque do Mestre.
+**Suspensão Temporal (5º) ({ch 5}).** Ao ativar um poder de NP 4 ou menor, pode condensá-lo numa esfera por 1 hora. Qualquer criatura pode liberá-lo com 1 Ação, usando a CD e o ataque do Mestre.
 
-**Futuro Convergente (14º).** Com a Reação, quando uma criatura a até 18 m faz um ataque, Teste de Parâmetro ou de Integridade, define que o resultado é o mínimo para passar ou um a menos. Cada uso causa 1 nível de Exaustão, que só sai com uma Recuperação.
+**Futuro Convergente (7º).** Com a Reação, quando uma criatura a até 18 m faz um ataque, Teste de Parâmetro ou de Integridade, define que o resultado é o mínimo para passar ou um a menos. Cada uso causa 1 nível de Exaustão, que só sai com uma Recuperação.
 
 ### Mestre da Gravidade
 
 *O Mestre dobra a gravidade.*
 
-**Ajustar Massa (2º).** Com 1 Ação, por 1 minuto (Concentração), dobra ou reduz pela metade o peso de um objeto ou criatura Grande ou menor a até 9 m. A partir do 10º nível, afeta criaturas Enormes.
+**Ajustar Massa (1º).** Com 1 Ação, por 1 minuto (Concentração), dobra ou reduz pela metade o peso de um objeto ou criatura Grande ou menor a até 9 m. A partir do 5º nível, afeta criaturas Enormes.
 
 - **Mais leve:** +3 m de Deslocamento, salto dobrado, Desvantagem em Testes de Parâmetro (Potência).
 - **Mais pesado:** −3 m de Deslocamento, Vantagem em Testes de Parâmetro (Potência).
 
-**Poço Gravitacional (6º).** Quando ativa um poder numa criatura, pode movê-la 1,5 m se ela aceitar, se a Jogada de Ataque de Poder acertar ou se ela falhar no Teste de Integridade.
+**Poço Gravitacional (3º).** Quando ativa um poder numa criatura, pode movê-la 1,5 m se ela aceitar, se a Jogada de Ataque de Poder acertar ou se ela falhar no Teste de Integridade.
 
-**Atração Violenta (10º) ({ch 5}).** Com a Reação, soma 1d10 ao dano de um ataque com arma de uma criatura a até 18 m, ou 2d10 ao dano de queda.
+**Atração Violenta (5º) ({ch 5}).** Com a Reação, soma 1d10 ao dano de um ataque com arma de uma criatura a até 18 m, ou 2d10 ao dano de queda.
 
-**Horizonte de Eventos (14º) ({ch 8}).** Com 1 Ação, por 1 minuto (Concentração), criaturas hostis que começam o turno a até 9 m fazem um Teste de Integridade (Potência): se falharem, sofrem 2d10 de Dano de Energia e ficam com Deslocamento 0; se passarem, sofrem metade e cada metro custa 3 m.
+**Horizonte de Eventos (7º) ({ch 8}).** Com 1 Ação, por 1 minuto (Concentração), criaturas hostis que começam o turno a até 9 m fazem um Teste de Integridade (Potência): se falharem, sofrem 2d10 de Dano de Energia e ficam com Deslocamento 0; se passarem, sofrem metade e cada metro custa 3 m.
 
 ### Mestre Arquivista
 
 *O Arquivo de Poderes ganha consciência própria: uma IA, um livro vivo ou uma mente digital.*
 
-**Caneta do Arquivista (2º).** Uma caneta ou ferramenta especial que escreve sem tinta. Copiar poderes leva 2 minutos por Nível de Poder, e ele pode apagar textos que escreveu com uma Ação Rápida.
+**Caneta do Arquivista (1º).** Uma caneta ou ferramenta especial que escreve sem tinta. Copiar poderes leva 2 minutos por Nível de Poder, e ele pode apagar textos que escreveu com uma Ação Rápida.
 
-**Arquivo Desperto (2º).** O Arquivo pode servir de Foco de Poder. Ao ativar um poder que causa dano, pode trocar o tipo de dano pelo de outro poder do mesmo Nível de Poder no Arquivo. Também pode ativar um ritual no tempo normal, sem os 10 minutos extras ({ch 1}).
+**Arquivo Desperto (1º).** O Arquivo pode servir de Foco de Poder. Ao ativar um poder que causa dano, pode trocar o tipo de dano pelo de outro poder do mesmo Nível de Poder no Arquivo. Também pode ativar um ritual no tempo normal, sem os 10 minutos extras ({ch 1}).
 
-**Mente Manifesta (6º).** Com uma Ação Rápida, projeta a consciência do Arquivo a até 18 m. Ela vê e ouve (visão no escuro de 18 m) e pode ser movida 9 m com uma Ação Rápida. Pode ativar poderes como se estivesse no lugar dela; cada ativação assim custa {ch 3}, além da Sobrecarga normal do poder.
+**Mente Manifesta (3º).** Com uma Ação Rápida, projeta a consciência do Arquivo a até 18 m. Ela vê e ouve (visão no escuro de 18 m) e pode ser movida 9 m com uma Ação Rápida. Pode ativar poderes como se estivesse no lugar dela; cada ativação assim custa {ch 3}, além da Sobrecarga normal do poder.
 
-**Copista Mestre (10º) ({ch 5}).** Cria um pergaminho de um poder de NP 1 ou 2 do Arquivo, que funciona um Nível de Poder acima. Criar pergaminhos comuns custa metade do tempo e do dinheiro.
+**Copista Mestre (5º) ({ch 5}).** Cria um pergaminho de um poder de NP 1 ou 2 do Arquivo, que funciona um Nível de Poder acima. Criar pergaminhos comuns custa metade do tempo e do dinheiro.
 
-**Um com o Código (14º) ({ch 8}).** Vantagem em Ocultismo segurando o Arquivo. Quando sofre dano com a Mente Manifesta ativa, pode anular o dano dissipando-a; rola 3d6 e perde do Arquivo poderes cuja soma de Níveis de Poder seja no mínimo esse valor, por 1d6 Recuperações.
+**Um com o Código (7º) ({ch 8}).** Vantagem em Ocultismo segurando o Arquivo. Quando sofre dano com a Mente Manifesta ativa, pode anular o dano dissipando-a; rola 3d6 e perde do Arquivo poderes cuja soma de Níveis de Poder seja no mínimo esse valor, por 1d6 Recuperações.
 
 ### Mestre Estrategista
 
-**Deflexão de Energia (2º).** Quando é atingido ou falha num Teste de Integridade, com a Reação, ganha +2 na CA contra o ataque ou +4 no teste. Até o fim do próximo turno, só pode ativar Técnicas.
+**Deflexão de Energia (1º).** Quando é atingido ou falha num Teste de Integridade, com a Reação, ganha +2 na CA contra o ataque ou +4 no teste. Até o fim do próximo turno, só pode ativar Técnicas.
 
-**Perspicácia Tática (2º).** Soma Lógica à Iniciativa.
+**Perspicácia Tática (1º).** Soma Lógica à Iniciativa.
 
-**Surto de Poder (6º) ({ch 3}).** Uma vez por turno, causa Dano de Energia extra igual à metade do nível com um poder. Ao encerrar um poder com Neutralizar Poder ou Contrapoder, a próxima ativação do Surto na cena não gasta Cargas Heroicas.
+**Surto de Poder (3º) ({ch 3}).** Uma vez por turno, causa Dano de Energia extra igual à metade do nível com um poder. Ao encerrar um poder com Neutralizar Poder ou Contrapoder, a próxima ativação do Surto na cena não gasta Cargas Heroicas.
 
-**Poder Durável (10º).** Enquanto mantém Concentração, ganha +2 na CA e em todos os Testes de Integridade.
+**Poder Durável (5º).** Enquanto mantém Concentração, ganha +2 na CA e em todos os Testes de Integridade.
 
-**Mortalha Defletora (14º).** Ao usar Deflexão de Energia, até três criaturas a até 18 m sofrem Dano de Energia igual à metade do nível.
+**Mortalha Defletora (7º).** Ao usar Deflexão de Energia, até três criaturas a até 18 m sofrem Dano de Energia igual à metade do nível.
 :::
 `;

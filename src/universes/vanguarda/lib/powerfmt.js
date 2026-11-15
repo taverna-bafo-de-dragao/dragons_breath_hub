@@ -1,8 +1,10 @@
 // Utilitários de apresentação dos poderes.
 import { renderInline } from '../../../core/inline.js'
 
-export const GLYPHS = ['Ο', 'Ζ', 'Ε', 'Ι', 'Δ', 'Γ', 'Β', 'Α', 'Λ', 'Ω']
-export const LETTERS = ['Ômicron', 'Zeta', 'Épsilon', 'Iota', 'Delta', 'Gama', 'Beta', 'Alfa', 'Lambda', 'Ômega']
+export const GLYPHS = ['Ο', 'Ζ', 'Ε', 'Ι', 'Δ', 'Γ', 'Β', 'Α', 'Λ', 'Ω', 'Φ']
+// CD do Teste de Sobrecarga: 10 nos Níveis de Poder 1 e 2, +2 a cada dois Níveis (18 no 9 e no 10 · Φ)
+export const cdSobrecarga = n => (n > 0 ? 10 + 2 * Math.floor((n - 1) / 2) : null)
+export const LETTERS = ['Ômicron', 'Zeta', 'Épsilon', 'Iota', 'Delta', 'Gama', 'Beta', 'Alfa', 'Lambda', 'Ômega', 'Fi']
 export const CATEGORIES = ['Proteção', 'Percepção', 'Criação', 'Mente', 'Energia', 'Ilusão', 'Entropia', 'Transformação']
 export const TAGS = {
   'Θ': { name: 'Área', short: 'Área' },

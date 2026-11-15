@@ -65,4 +65,4 @@ export function roll(expr, { adv = 0 } = {}) {
 
 export const fmtMod = n => (n >= 0 ? '+' : '−') + Math.abs(n)
 export const modOf = v => Math.floor((v - 10) / 2)
-export const profOf = lvl => 2 + Math.floor((Math.max(1, lvl) - 1) / 4)
+export const profOf = lvl => 2 + Math.floor((Math.max(1, lvl) - 1) / 3)

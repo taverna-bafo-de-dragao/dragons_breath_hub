@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 const lvl = ref(1)
-const max = computed(() => 5 + Math.floor((lvl.value || 1) / 2))
+const max = computed(() => 5 + Math.min(10, Math.max(1, lvl.value || 1)))
 const used = ref(0)
 watch(max, m => { if (used.value > m) used.value = m })
 function clickPip(i) { const avail = max.value - used.value; used.value = i <= avail ? max.value - i + 1 : max.value - i }
@@ -9,7 +9,7 @@ function clickPip(i) { const avail = max.value - used.value; used.value = i <= a
 
 <template>
   <div class="w-row">
-    <label>Nível <input type="number" min="1" max="20" v-model.number="lvl" /></label>
+    <label>Nível <input type="number" min="1" max="10" v-model.number="lvl" /></label>
     <span class="w-out">{{ max - used }}<small>de {{ max }} disponíveis</small></span>
   </div>
   <div class="pips">

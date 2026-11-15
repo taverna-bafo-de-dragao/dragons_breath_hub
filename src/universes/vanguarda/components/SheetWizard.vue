@@ -6,7 +6,7 @@ import MdiIcon from '../../../components/MdiIcon.vue'
 import ParamsEditor from './ParamsEditor.vue'
 import PowerBrowser from './PowerBrowser.vue'
 import { derive, grantedPowers, defenseOptions, XP_TABLE, BACKGROUNDS, ARMORS, WEAPONS } from '../lib/sheets.js'
-import { ORIGINS, ARCHETYPES, SKILLS } from '../lib/sheetdata.js'
+import { ORIGINS, ARCHETYPES, SKILLS, WEAPON_TRAININGS, armorTraining } from '../lib/sheetdata.js'
 import { powers } from '../lib/book.js'
 import { slugify } from '../../../core/markdown.js'
 import { renderInline } from '../../../core/inline.js'
@@ -36,8 +36,8 @@ const step = computed({ get: () => Math.min(s.value.etapa || 1, LAST), set: v =>
 const cur = computed(() => STEPS[step.value - 1])
 
 // ---------- 1. Conceito ----------
-function setLevel(n) { s.value.nivel = Math.min(20, Math.max(1, Number(n) || 1)); s.value.xp = XP_TABLE[s.value.nivel - 1] }
-const tier = computed(() => d.value.L <= 4 ? 'protegem o bairro' : d.value.L <= 10 ? 'protegem a cidade' : d.value.L <= 16 ? 'protegem o país e o mundo' : 'protegem a realidade')
+function setLevel(n) { s.value.nivel = Math.min(10, Math.max(1, Number(n) || 1)); s.value.xp = XP_TABLE[s.value.nivel - 1] }
+const tier = computed(() => d.value.L <= 2 ? 'protegem o bairro' : d.value.L <= 5 ? 'protegem a cidade' : d.value.L <= 8 ? 'protegem o país e o mundo' : 'protegem a realidade')
 
 // ---------- 2. Origem e Linhagem ----------
 const origin = computed(() => ORIGINS.find(o => o.name === s.value.origem) || null)
@@ -61,7 +61,7 @@ function toggleSkill(name) {
   if (i >= 0) s.value.periciasArq.splice(i, 1)
   else if (s.value.periciasArq.length < a.skillChoice.n) s.value.periciasArq.push(name)
 }
-const skillState = name => d.value.bg?.skills.includes(name) ? 'bg' : s.value.periciasArq.includes(name) ? 'on' : ''
+const skillState = name => d.value.bg?.skills.includes(name) || d.value.arch?.combatSkills.includes(name) ? 'bg' : s.value.periciasArq.includes(name) ? 'on' : ''
 const skillsLeft = computed(() => d.value.arch ? d.value.arch.skillChoice.n - s.value.periciasArq.length : 0)
 const saveNames = computed(() => d.value.saves.filter(x => x.prof).map(x => x.name).join(' e ') || '—')
 
@@ -95,7 +95,6 @@ const countLabel = n => n > 0 ? 'faltam ' + n : n < 0 ? 'remova ' + (-n) : 'comp
 
 // ---------- 8. Créditos e equipamento ----------
 const trainings = computed(() => new Set(d.value.arch?.trainings || []))
-const armorTraining = a => /Pesada/.test(a.type) ? 'Blindagem Pesada' : 'Blindagem Leve'
 const shield = computed(() => ARMORS.find(a => a.shield))
 const defOpts = computed(() => defenseOptions(s.value, d.value.arch, d.value.lin))
 function toggleWeapon(w) { const i = s.value.armas.indexOf(w.name); i >= 0 ? s.value.armas.splice(i, 1) : s.value.armas.push(w.name) }
@@ -173,7 +172,7 @@ const blocksHtml = blocks => blocks.map(b => b.t === 'p' ? `<p>${renderInline(b.
           <button class="mini" @click="setLevel(s.nivel - 1)">−</button>
           <b class="big-n">{{ s.nivel }}</b>
           <button class="mini" @click="setLevel(s.nivel + 1)">+</button>
-          <input type="range" min="1" max="20" :value="s.nivel" @input="e => setLevel(e.target.value)" aria-label="Nível" />
+          <input type="range" min="1" max="10" :value="s.nivel" @input="e => setLevel(e.target.value)" aria-label="Nível" />
           <span class="xp-out"><MdiIcon name="stairs-up" :size="18" /> {{ (s.xp || 0).toLocaleString('pt-BR') }} XP</span>
         </div>
         <p class="w-note">O XP acompanha o nível automaticamente. No {{ s.nivel }}º nível, os heróis {{ tier }}. O padrão é começar no 1º; combine com o Mestre.</p>
@@ -238,7 +237,7 @@ const blocksHtml = blocks => blocks.map(b => b.t === 'p' ? `<p>${renderInline(b.
         <p class="w-note">Características até o {{ d.L }}º nível: {{ d.feats.map(f => f.name).join(' · ') || '—' }}</p>
 
         <h3 class="wz-sub">Perícias <small>{{ d.arch.skillChoice.n - skillsLeft }}/{{ d.arch.skillChoice.n }}</small></h3>
-        <p class="w-note">Escolha {{ d.arch.skillChoice.n }} entre as perícias do Arquétipo.<template v-if="d.bg"> As do Antecedente (verde) já contam.</template></p>
+        <p class="w-note">Escolha {{ d.arch.skillChoice.n }} entre as perícias do Arquétipo.<template v-if="d.arch.combatSkills.length"> As perícias de combate do Arquétipo ({{ d.arch.combatSkills.join(', ') }}) já vêm marcadas.</template><template v-if="d.bg"> As do Antecedente (verde) já contam.</template></p>
         <div class="skill-pick">
           <button v-for="k in SKILLS" :key="k.name" class="chip" :class="{ on: skillState(k.name) === 'on', bgk: skillState(k.name) === 'bg', dim: !d.arch.skillChoice.from.includes(k.name) && !skillState(k.name) }"
             :disabled="!d.arch.skillChoice.from.includes(k.name) && skillState(k.name) !== 'on'" @click="toggleSkill(k.name)">
@@ -328,7 +327,7 @@ const blocksHtml = blocks => blocks.map(b => b.t === 'p' ? `<p>${renderInline(b.
         <span v-if="d.pp" class="stat"><MdiIcon name="comment-check-outline" :size="24" /><span>CD de Poder</span><b>{{ d.cdPoder }}</b><small>8 + {{ d.prof }} {{ fmtMod(d.mod[d.pp]) }}</small></span>
         <span v-if="d.pp" class="stat"><MdiIcon name="target" :size="24" /><span>Ataque de Poder</span><b>{{ fmtMod(d.atqPoder) }}</b></span>
         <span class="stat"><MdiIcon name="eye" :size="24" /><span>Percepção passiva</span><b>{{ d.passiva }}</b></span>
-        <span class="stat"><MdiIcon name="flash" :size="24" /><span>Cargas Heroicas</span><b>{{ d.cargas }}</b><small>5 + metade do nível</small></span>
+        <span class="stat"><MdiIcon name="flash" :size="24" /><span>Cargas Heroicas</span><b>{{ d.cargas }}</b><small>5 + nível</small></span>
       </div>
       <h3 class="wz-sub"><MdiIcon name="shield-check" :size="20" /> Testes de Integridade</h3>
       <div class="skill-pick">
@@ -366,11 +365,11 @@ const blocksHtml = blocks => blocks.map(b => b.t === 'p' ? `<p>${renderInline(b.
 
       <h3 class="wz-sub"><MdiIcon name="pistol" :size="20" /> Armas</h3>
       <input type="search" v-model="weaponQ" placeholder="Filtrar armas…" class="wz-search" />
-      <div v-for="t in ['Combate Corpo a Corpo', 'Armas de Fogo', 'Armamento Pesado']" :key="t">
-        <h4 class="wz-mini"><MdiIcon :name="t === 'Armas de Fogo' ? 'pistol' : t === 'Armamento Pesado' ? 'bomb' : 'sword-cross'" :size="16" /> {{ t }} <small v-if="!trainings.has(t)" class="warn">sem Treinamento</small></h4>
+      <div v-for="t in WEAPON_TRAININGS" :key="t">
+        <h4 class="wz-mini"><MdiIcon :name="t === 'Armamento Leve' ? 'knife-military' : t === 'Armamento Pesado' ? 'bomb' : 'pistol'" :size="16" /> {{ t }} <small v-if="!trainings.has(t)" class="warn">sem Treinamento</small></h4>
         <div class="pick-grid tiny">
           <button v-for="w in WEAPONS.filter(x => x.training === t && (!weaponQ || x.name.toLowerCase().includes(weaponQ.toLowerCase())))" :key="w.name" class="pick-card" :class="{ on: s.armas.includes(w.name) }" @click="toggleWeapon(w)">
-            <span class="pc-txt"><b>{{ w.name }}</b><small v-html="renderInline(w.dmg, { noPowers: true })"></small><em>{{ w.props }} · {{ w.price }}</em></span>
+            <span class="pc-txt"><b>{{ w.name }}</b><small v-html="renderInline(w.dmg, { noPowers: true })"></small><em>{{ w.skill }} · {{ w.props }} · {{ w.price }}</em></span>
           </button>
         </div>
       </div>

@@ -8,11 +8,12 @@ import SheetWizard from './SheetWizard.vue'
 import ParamsEditor from './ParamsEditor.vue'
 import { sheets, createSheet, duplicateSheet, deleteSheet, importSheet, derive, defenseOptions, levelForXp, XP_TABLE,
   PARAMS, ARCH_BY_ID, BACKGROUNDS, ARMORS, WEAPONS, TALENTS } from '../lib/sheets.js'
-import { ORIGINS, ARCHETYPES } from '../lib/sheetdata.js'
+import { ORIGINS, ARCHETYPES, WEAPON_TRAININGS } from '../lib/sheetdata.js'
 import { renderTree } from '../../../core/render.js'
 import { renderInline } from '../../../core/inline.js'
 import { slugify } from '../../../core/markdown.js'
 import { fmtMod, rollDie } from '../../../core/dice.js'
+import { cdSobrecarga } from '../lib/powerfmt.js'
 import { store, doRoll } from '../../../core/store.js'
 import { powers } from '../lib/book.js'
 import { paramIcon, archetypeIcon, originIcon, levelIcon, categoryIcon } from '../lib/iconmap.js'
@@ -55,7 +56,7 @@ watch(() => [current.value?.id, current.value?.origem], (n, o) => { if (sameShee
 watch(() => [current.value?.id, current.value?.linhagem], (n, o) => { if (sameSheet(n, o) && !d.value?.lin?.variants.some(v => v.id === current.value.linhagemVariante)) current.value.linhagemVariante = '' })
 watch(() => [current.value?.id, current.value?.arquetipo], (n, o) => { if (sameSheet(n, o)) { current.value.espec = ''; current.value.periciasArq = [] } })
 // Nível e XP andam juntos: mudar um ajusta o outro
-watch(() => current.value?.nivel, n => { const s = current.value; if (!s || !n) return; const lv = Math.min(20, Math.max(1, n)); if (levelForXp(s.xp || 0) !== lv) s.xp = XP_TABLE[lv - 1] })
+watch(() => current.value?.nivel, n => { const s = current.value; if (!s || !n) return; const lv = Math.min(10, Math.max(1, n)); if (levelForXp(s.xp || 0) !== lv) s.xp = XP_TABLE[lv - 1] })
 watch(() => current.value?.xp, xp => { const s = current.value; if (!s || xp == null) return; const l = levelForXp(xp); if (l !== s.nivel) s.nivel = l })
 
 // ---- perícias ----
@@ -189,7 +190,7 @@ function recuperacao() { current.value.pvAtual = null; current.value.cargasGasta
               <span class="ds-lv">{{ d.L }}</span>
               <b>Nível {{ d.L }}</b>
               <small>{{ (current.xp || 0).toLocaleString('pt-BR') }} XP</small>
-              <select class="no-print" v-model.number="current.nivel" aria-label="Nível"><option v-for="n in 20" :key="n" :value="n">Nível {{ n }}</option></select>
+              <select class="no-print" v-model.number="current.nivel" aria-label="Nível"><option v-for="n in 10" :key="n" :value="n">Nível {{ n }}</option></select>
             </div>
           </section>
 
@@ -219,7 +220,7 @@ function recuperacao() { current.value.pvAtual = null; current.value.cargasGasta
               <span class="ds-vl"><MdiIcon name="flash" :size="18" /> Cargas Heroicas</span>
               <div class="ds-vv"><button class="mini no-print" @click="cargas = cargas - 1">−</button><b>{{ cargas }}</b><span>/ {{ d.cargas }}</span><button class="mini no-print" @click="cargas = cargas + 1">+</button></div>
               <div class="ds-bar"><i :style="{ width: pct(cargas, d.cargas) + '%' }"></i></div>
-              <small>5 + metade do nível</small>
+              <small>5 + nível</small>
             </div>
             <div class="ds-vital matrix">
               <span class="ds-vl"><MdiIcon name="heart-pulse" :size="18" /> Matrizes de Vitalidade</span>
@@ -302,7 +303,7 @@ function recuperacao() { current.value.pvAtual = null; current.value.cargasGasta
             <div class="ds-weapons">
               <div v-for="(w, i) in d.attacks" :key="w.name + i" class="ds-weapon">
                 <MdiIcon :name="w.ranged ? 'bow-arrow' : 'sword'" :size="22" />
-                <div class="ds-w-main"><b>{{ w.name }}</b><small :class="{ warn: !w.trained }">{{ w.training }}{{ w.trained ? '' : ' · sem Treinamento' }}</small></div>
+                <div class="ds-w-main"><b>{{ w.name }}</b><small :class="{ warn: !w.trained || !w.skillProf }">{{ w.training }} · {{ w.skill }}{{ w.skillProf ? '' : ' (sem proficiência)' }}{{ w.trained ? '' : ' · sem Treinamento: Desvantagem' }}</small></div>
                 <div class="ds-w-cell"><span>Ataque</span><button class="dice" @click="rollCheck('Ataque · ' + w.name, w.bonus)">{{ fmtMod(w.bonus) }}</button></div>
                 <div class="ds-w-cell"><span>Dano</span><b><button class="dice" @click="doRoll(w.dmgExpr, { label: 'Dano · ' + w.name, adv: 0 })">{{ w.dmgExpr }}</button> <span v-html="renderInline(w.type, { noPowers: true })"></span></b></div>
                 <div class="ds-w-cell"><span>Preço</span><b>{{ w.price }}</b></div>
@@ -313,10 +314,10 @@ function recuperacao() { current.value.pvAtual = null; current.value.cargasGasta
               <p v-if="!d.attacks.length" class="w-note">Nenhuma arma. Adicione abaixo.</p>
             </div>
             <div class="w-row no-print">
-              <select v-model="weaponSel"><option value="">Adicionar arma…</option><optgroup v-for="t in ['Combate Corpo a Corpo', 'Armas de Fogo', 'Armamento Pesado']" :key="t" :label="t"><option v-for="w in WEAPONS.filter(x => x.training === t)" :key="w.name">{{ w.name }}</option></optgroup></select>
+              <select v-model="weaponSel"><option value="">Adicionar arma…</option><optgroup v-for="t in WEAPON_TRAININGS" :key="t" :label="t"><option v-for="w in WEAPONS.filter(x => x.training === t)" :key="w.name">{{ w.name }}</option></optgroup></select>
               <button class="btn sm" @click="addWeapon"><Plus :size="14" /> Adicionar</button>
             </div>
-            <p class="w-note">Golpe desarmado: 1 + POT ({{ 1 + d.mod.pot }}) de Dano de Concussão.</p>
+            <p class="w-note">Golpe desarmado (Luta {{ fmtMod(d.skills.find(k => k.name === 'Luta')?.total ?? d.mod.pot) }}): 1 + POT ({{ 1 + d.mod.pot }}) de Dano de Concussão.</p>
           </section>
 
           <!-- Poderes -->
@@ -331,7 +332,7 @@ function recuperacao() { current.value.pvAtual = null; current.value.cargasGasta
               <div v-for="p in myPowers" :key="p.n" class="power-row">
                 <MdiIcon :name="levelIcon(p.lv)" :size="24" class="lvi" /><MdiIcon :name="categoryIcon(p.cat)" :size="18" />
                 <a href="#" class="pw" @click.prevent="store.power = slugify(p.n)">{{ p.n }}</a>
-                <small>{{ p.tempo }} · {{ p.alc }}<template v-if="p.lv"> · Sobrecarga CD {{ 11 + p.lv }}</template></small>
+                <small>{{ p.tempo }} · {{ p.alc }}<template v-if="p.lv"> · Sobrecarga CD {{ cdSobrecarga(p.lv) }}</template></small>
                 <button class="mini no-print" @click="current.poderes.splice(current.poderes.indexOf(p.n), 1)">×</button>
               </div>
             </div>

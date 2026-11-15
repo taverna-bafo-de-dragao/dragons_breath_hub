@@ -12,11 +12,11 @@ Siga os passos na ordem. Tenha à mão os Capítulos 2 ([Origens](#/origens)), 3
 :::passos
 1. **Conceito.** Em uma frase: quem é o herói e por que ele luta? "Uma engenheira que transformou a armadura do pai num traje de combate." "Um mutante com fúria incontrolável que protege o bairro onde cresceu."
 2. **Origem e Linhagem.** Escolha de onde vêm os poderes (Humanos, Parahumanos, Mutantes ou Visitantes) e a Linhagem. Anote os traços.
-3. **Arquétipo e Especialização.** Escolha o caminho de heroísmo. Anote os Treinamentos do Arquétipo, as demais proficiências, os Pontos de Vida e as características de 1º nível. A Especialização é escolhida no nível indicado pelo Arquétipo (em geral, o 3º).
+3. **Arquétipo e Especialização.** Escolha o caminho de heroísmo. Anote os Treinamentos do Arquétipo, as demais proficiências, os Pontos de Vida e as características de 1º nível. A Especialização é escolhida no nível indicado pelo Arquétipo (em geral, o 2º).
 4. **Parâmetros.** Gere os seis valores (veja abaixo), distribua-os e aplique o aumento da Linhagem.
 5. **Antecedente.** Escolha o que o herói fazia antes de vestir a máscara.
 6. **Poderes.** Se o Arquétipo usa poderes, escolha Técnicas e poderes de Nível de Poder 1 da lista completa do Capítulo 4.
-7. **Valores derivados.** Calcule PV, Classe de Armadura (CA), Iniciativa, CD de Poder e ataques. Anote também as Cargas Heroicas: 5 + metade do nível (5 no 1º nível).
+7. **Valores derivados.** Calcule PV, Classe de Armadura (CA), Iniciativa, CD de Poder e ataques. Anote também as Cargas Heroicas: 5 + nível (6 no 1º nível).
 8. **Créditos e equipamento.** Gaste os 300 cr iniciais no Capítulo 6.
 9. **Identidade.** Nome heroico, identidade civil (secreta ou pública), aparência, uniforme, motivação e um código pessoal.
 :::
@@ -62,21 +62,16 @@ O herói sobe de nível por marcos (o Mestre avisa ao fim de um arco importante)
 
 | Nível | XP | Nível | XP |
 |---|---|---|---|
-| 1 | 0 | 11 | 85.000 |
-| 2 | 300 | 12 | 100.000 |
-| 3 | 900 | 13 | 120.000 |
-| 4 | 2.700 | 14 | 140.000 |
-| 5 | 6.500 | 15 | 165.000 |
-| 6 | 14.000 | 16 | 195.000 |
-| 7 | 23.000 | 17 | 225.000 |
-| 8 | 34.000 | 18 | 265.000 |
-| 9 | 48.000 | 19 | 305.000 |
-| 10 | 64.000 | 20 | 355.000 |
+| 1 | 0 | 6 | 85.000 |
+| 2 | 900 | 7 | 120.000 |
+| 3 | 6.500 | 8 | 165.000 |
+| 4 | 23.000 | 9 | 225.000 |
+| 5 | 48.000 | 10 | 305.000 |
 
 :::widget xp
 :::
 
-**Níveis de jogo.** Do 1º ao 4º nível, os heróis protegem o bairro. Do 5º ao 10º, a cidade. Do 11º ao 16º, o país e o mundo. Do 17º ao 20º, a realidade.
+**Níveis de jogo.** Do 1º ao 2º nível, os heróis protegem o bairro. Do 3º ao 5º, a cidade. Do 6º ao 8º, o país e o mundo. Do 9º ao 10º, a realidade.
 
 ### Identidade heroica
 
@@ -139,7 +134,7 @@ Talentos são treinos e dons especiais. O herói ganha um talento quando uma reg
 - **Agarrador Nato.** Vantagem em ataques contra uma criatura que o herói esteja agarrando. Pode usar uma Ação Rápida para tentar agarrar ou empurrar.
 - **Alerta.** +5 na Iniciativa. Não pode ser surpreendido enquanto estiver consciente. Criaturas escondidas não ganham Vantagem em ataques contra ele.
 - **Aprendiz de Poderes.** Aprende duas Técnicas e um poder de Nível de Poder 1 à escolha. Escolhe o Parâmetro de poder (Lógica, Espírito ou Magnetismo). Pode ativar esse poder à vontade (Sobrecarga normal).
-- **Armadura Treinada.** Ganha o Treinamento Blindagem Leve ou, se já o tiver, Blindagem Pesada. +1 em Potência ou Reflexos.
+- **Armadura Treinada.** Ganha o Treinamento Proteção Leve; se já o tiver, Proteção Tática e Escudo; se já tiver esses, Proteção Pesada. +1 em Potência ou Reflexos.
 - **Atirador de Elite.** Ataques à distância com armas ignoram meia cobertura e três quartos de cobertura, e atacar no alcance longo não dá Desvantagem. Antes de atacar com uma arma à distância cujo Treinamento tenha, pode aceitar −5 no ataque para causar +10 de dano.
 - **Brigão de Rua.** +1 em Potência ou Resistência. Golpes desarmados causam 1d4 + Potência. Usa armas improvisadas como se tivesse o Treinamento delas. Ao acertar um golpe desarmado ou com arma improvisada, pode usar a Ação Rápida para tentar agarrar o alvo.
 - **Combatente Montado.** Vantagem em Jogadas de Ataque Corpo a Corpo contra criaturas a pé menores que a montaria. Pode fazer com que ataques contra a montaria mirem o herói. A montaria não sofre dano quando passa num Teste de Integridade (Reflexos) que reduziria o dano à metade.
@@ -150,7 +145,7 @@ Talentos são treinos e dons especiais. O herói ganha um talento quando uma reg
 - **Esquiva Ágil.** +1 em Reflexos. Quando uma Jogada de Ataque Corpo a Corpo erra o herói, ele pode se mover 1,5 m sem provocar Contra-ataques, como Reação.
 - **Investigador.** +1 em Lógica ou Espírito. +5 na Percepção passiva e na Investigação passiva. Lê lábios de quem entenda a mesma língua.
 - **Líder Nato ({ch 1}).** *Pré-requisito: Magnetismo 13.* Com 10 minutos de discurso, até seis aliados (inclusive o herói) ganham PV temporários iguais ao nível do herói + modificador de Magnetismo.
-- **Mestre em Armas.** +1 em Potência ou Reflexos. Ganha um Treinamento de armas à escolha (Combate Corpo a Corpo, Armas de Fogo ou Armamento Pesado). Com uma arma de propriedade Pesada, ao fazer um acerto crítico ou reduzir uma criatura a 0 PV, pode fazer uma Jogada de Ataque Corpo a Corpo como Ação Rápida.
+- **Mestre em Armas.** +1 em Potência ou Reflexos. Ganha um Treinamento de armamento à escolha (Armamento Leve, Armamento Tático ou Armamento Pesado) ou proficiência numa perícia de combate (Armas Brancas, Luta, Armas de Fogo ou Arquearia). Com uma arma de propriedade Pesada, ao fazer um acerto crítico ou reduzir uma criatura a 0 PV, pode fazer uma Jogada de Ataque Corpo a Corpo como Ação Rápida.
 - **Mobilidade.** +3 m de Deslocamento. O Disparar ignora terreno difícil. Quem o herói atacar corpo a corpo não pode fazer Contra-ataques contra ele neste turno.
 - **Observador de Poderes.** *Pré-requisito: usar poderes.* Com a Reação, identifica o poder que alguém a até 18 m está ativando. Vantagem em Testes de Integridade contra poderes que o herói conheça.
 - **Poliglota.** +1 em Lógica. Aprende três idiomas. Pode criar códigos escritos que só quem ele ensina consegue ler.

@@ -45,7 +45,7 @@ Antes de rolar, Vantagens e Desvantagens se anulam uma a uma. Um herói com 2 Va
 
 ### Cargas Heroicas
 
-As Cargas Heroicas {ch} representam o esforço extra que separa um herói de uma pessoa comum. Cada herói tem uma reserva de **5 + metade do nível** Cargas Heroicas (arredondado para baixo). Um herói de nível 1 tem 5; um de nível 10, 10. A reserva volta toda ao fim de uma Recuperação.
+As Cargas Heroicas {ch} representam o esforço extra que separa um herói de uma pessoa comum. Cada herói tem uma reserva de **5 + nível** Cargas Heroicas. Um herói de nível 1 tem 6; um de nível 10, 15. A reserva volta toda ao fim de uma Recuperação.
 
 **Concessão do Mestre.** O Mestre pode conceder {ch 1} extra quando o herói faz algo heroico ou age de acordo com sua identidade heroica ou seu código pessoal.
 
@@ -104,20 +104,19 @@ O modificador também pode ser calculado: subtraia 10 do valor e divida por 2, a
 
 ### Bônus de Proficiência
 
-Ter Proficiência em algo (uma perícia, uma ferramenta, um Treinamento de armas, os poderes ou um Teste de Integridade) significa ter treino nisso: o herói é **proficiente**. Quanto mais experiente o herói, melhor ele faz aquilo em que é proficiente, e isso é medido pelo Bônus de Proficiência, que depende do nível. Ele é somado a:
+Ter Proficiência em algo (uma perícia, uma ferramenta, os poderes ou um Teste de Integridade) significa ter treino nisso: o herói é **proficiente**. Quanto mais experiente o herói, melhor ele faz aquilo em que é proficiente, e isso é medido pelo Bônus de Proficiência, que depende do nível. Ele é somado a:
 
-- ataques com armas e poderes em que o herói é proficiente;
+- ataques com armas e desarmados, quando o herói é proficiente na perícia de combate usada, e ataques com poderes;
 - testes de perícias e ferramentas em que é proficiente;
 - Testes de Integridade dos Parâmetros em que o Arquétipo dá proficiência;
 - CD de Poder.
 
 | Nível | Bônus de Proficiência |
 |---|---|
-| 1–4 | +2 |
-| 5–8 | +3 |
-| 9–12 | +4 |
-| 13–16 | +5 |
-| 17–20 | +6 |
+| 1–3 | +2 |
+| 4–6 | +3 |
+| 7–9 | +4 |
+| 10 | +5 |
 
 O Bônus de Proficiência nunca é somado mais de uma vez à mesma rolagem. Uma característica pode dobrá-lo (como Especialista) ou reduzi-lo à metade; isso acontece uma vez só, por mais fontes que existam.
 
@@ -140,8 +139,8 @@ Cada perícia é uma área de treino ligada a um Parâmetro. Um herói proficien
 
 | Parâmetro | Perícias |
 |---|---|
-| **Potência** | Atletismo |
-| **Reflexos** | Acrobacia, Furtividade, Prestidigitação |
+| **Potência** | Armas Brancas, Atletismo, Luta |
+| **Reflexos** | Acrobacia, Armas de Fogo, Arquearia, Furtividade, Prestidigitação |
 | **Lógica** | Ocultismo, Ciências, História, Investigação, Natureza, Religião, Tecnologia |
 | **Espírito** | Adestrar Animais, Intuição, Medicina, Percepção, Sobrevivência |
 | **Magnetismo** | Atuação, Enganação, Intimidação, Persuasão |
@@ -149,7 +148,10 @@ Cada perícia é uma área de treino ligada a um Parâmetro. Um herói proficien
 :::grid
 - **Acrobacia:** equilibrar-se, fazer manobras acrobáticas, escapar de quedas.
 - **Adestrar Animais:** acalmar, controlar ou entender a intenção de um animal.
-- **Atletismo:** escalar, saltar, nadar, agarrar e empurrar.
+- **Armas Brancas:** Jogadas de Ataque Corpo a Corpo com arma; identificar, conservar e manusear armas brancas.
+- **Armas de Fogo:** Jogadas de Ataque à Distância com armas de fogo; identificar, conservar e desemperrar armas de fogo.
+- **Arquearia:** Jogadas de Ataque à Distância com arcos, bestas e lançadores.
+- **Atletismo:** escalar, saltar, nadar, agarrar e empurrar. Também é usada nas Jogadas de Ataque à Distância com arremesso.
 - **Atuação:** entreter, discursar, encenar, tocar um instrumento.
 - **Ciências:** física, química, biologia, genética, medicina experimental, astronomia e matemática; analisar amostras, entender fenômenos e prever reações.
 - **Enganação:** mentir, blefar, disfarçar intenções.
@@ -158,6 +160,7 @@ Cada perícia é uma área de treino ligada a um Parâmetro. Um herói proficien
 - **Intimidação:** influenciar pelo medo e pela ameaça.
 - **Intuição:** perceber mentiras, intenções e o estado emocional de alguém.
 - **Investigação:** procurar pistas, deduzir, analisar documentos e cenas de crime.
+- **Luta:** Jogadas de Ataque Corpo a Corpo desarmado; agarrar e se soltar numa briga.
 - **Medicina:** estabilizar feridos, diagnosticar doenças e venenos.
 - **Natureza:** animais, plantas, clima e fenômenos naturais.
 - **Ocultismo:** conhecimento sobre poderes, entidades, dimensões e fenômenos sobrenaturais.
@@ -298,7 +301,7 @@ O movimento pode ser dividido antes e depois da Ação. Quem tem mais de um ataq
 
 1. **Escolha o alvo** dentro do alcance da arma ou poder.
 2. **Determine modificadores:** cobertura, Vantagem, Desvantagem.
-3. **Role o ataque:** d20 + modificador de Parâmetro + Bônus de Proficiência (se proficiente). Armas corpo a corpo usam Potência; armas à distância usam Reflexos; armas de acuidade usam o melhor dos dois; Jogadas de Ataque de Poder usam o Parâmetro de poder.
+3. **Role o ataque:** d20 + modificador de Parâmetro + Bônus de Proficiência (se proficiente na perícia de combate). Cada ataque usa uma perícia: Armas Brancas (Potência) corpo a corpo com arma, Luta (Potência) desarmado, Armas de Fogo (Reflexos) com armas de fogo, Arquearia (Reflexos) com arcos, bestas e lançadores, e Atletismo (Potência) com arremesso. Armas de acuidade usam o melhor entre Potência e Reflexos; Jogadas de Ataque de Poder usam o Parâmetro de poder. Sem o Treinamento da arma, o ataque tem Desvantagem.
 4. **Compare com a Classe de Armadura (CA)** do alvo. Se o total for igual ou maior, o ataque acerta; então role o dano.
 
 **20 natural** sempre acerta e é um **acerto crítico**: role duas vezes todos os dados de dano do ataque e some os modificadores uma vez. **1 natural** sempre erra.
@@ -308,7 +311,7 @@ O movimento pode ser dividido antes e depois da Ação. Quem tem mais de um ataq
 
 - **Alvos que não se vê.** Atacar algo que o herói não vê dá Desvantagem. Ser atacado por algo que não se vê dá Vantagem ao atacante. Se o herói erra o espaço do alvo escondido, erra automaticamente.
 - **Ataques à distância.** Atacar além do alcance normal da arma (até o alcance longo) tem Desvantagem. Atacar à distância com um inimigo a até 1,5 m que veja o herói e não esteja incapacitado também tem Desvantagem.
-- **Ataques corpo a corpo.** O alcance normal é 1,5 m. Golpes desarmados causam 1 + modificador de Potência de Dano de Concussão e contam como armas em que todos são proficientes.
+- **Ataques corpo a corpo.** O alcance normal é 1,5 m. Golpes desarmados causam 1 + modificador de Potência de Dano de Concussão e usam a perícia Luta.
 - **Contra-ataque.** Quando uma criatura hostil que o herói vê sai do seu alcance, ele pode usar a Reação para fazer uma Jogada de Ataque Corpo a Corpo contra ela. Teleporte e movimento forçado não provocam.
 - **Combate com duas armas.** Ao atacar com uma arma leve numa mão, o herói pode usar a Ação Rápida para atacar com outra arma leve na outra mão, sem somar o modificador de Parâmetro ao dano (a menos que seja negativo).
 - **Agarrar.** Usando um ataque, o herói tenta agarrar uma criatura de até um tamanho maior que ele, com uma mão livre: Teste de Potência (Atletismo) contra Potência (Atletismo) ou Reflexos (Acrobacia) do alvo. Se vencer, o alvo fica agarrado. O alvo usa uma Ação para tentar escapar com o mesmo teste resistido.
