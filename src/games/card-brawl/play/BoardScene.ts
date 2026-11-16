@@ -620,17 +620,20 @@ export class BoardScene {
   private drawToken(t: Token, c: CreatureInstance): void {
     const s = WORLD * t.extent
     const mine = c.ownerIndex === this.ctl.human
+    // com um efeito dela ainda na fila (condição, efeito de classe, controle), a aparência espera a
+    // animação dele: o que o motor já aplicou não aparece antes
+    const frozen = this.running && this.queuedEffectFor(c.instanceId)
     // escondida (Furtividade ativa ou Invisível): a do oponente some de vez; a sua fica bem
     // transparente
-    const concealed = c.isConcealed() || c.hasStatus(StatusId.INVISIBLE)
-    t.hidden = concealed && !mine
+    const concealed = frozen ? t.hidden || t.fade < 1 : c.isConcealed() || c.hasStatus(StatusId.INVISIBLE)
+    if (!frozen) t.hidden = concealed && !mine
     t.root.alpha = t.hidden ? 0 : c.summonedThisTurn && c.ownerIndex === this.ctl.state.activePlayer ? 0.7 : 1
-    t.fade = concealed && mine ? CONFIG.anim_hidden_alpha : 1
+    if (!frozen) t.fade = concealed && mine ? CONFIG.anim_hidden_alpha : 1
     // acinzentada quando não tem mais o que fazer — só no turno do dono (no Godot ficava cinza
     // também no turno do outro, quando nenhuma criatura dela pode agir mesmo)
     t.spent = c.ownerIndex === this.ctl.state.activePlayer && !c.canMove() && !c.canAttack()
     const effects = c.getClassEffects()
-    const aura = AURA_COLORS.find(([e]) => effects.includes(e))?.[1] ?? null
+    const aura = frozen ? t.aura : AURA_COLORS.find(([e]) => effects.includes(e))?.[1] ?? null
     if (aura !== t.aura) {
       t.aura = aura
       t.glow.clear()
@@ -642,10 +645,15 @@ export class BoardScene {
     if (!this.running) { this.drawStatusBar(t, c); this.syncStatusFx(t, c) }
   }
 
-  /** Atualiza a barra de condições de uma criatura (quando o evento da condição toca). */
+  /** Atualiza o token e a barra de condições de uma criatura (quando o evento do efeito toca). */
   private refreshStatus(id: number): void {
     const t = this.tokenMap.get(id), c = this.ctl.state.getCreature(id)
-    if (t && c) { this.drawStatusBar(t, c); this.syncStatusFx(t, c) }
+    if (t && c) { this.drawToken(t, c); this.drawStatusBar(t, c); this.syncStatusFx(t, c) }
+  }
+
+  /** Há um efeito sobre esta criatura ainda na fila (condição, efeito de classe, atributo, controle)? */
+  private queuedEffectFor(id: number): boolean {
+    return this.queue.some(e => e.data?.creature_id === id && (e.type === Ev.STATUS_APPLIED || e.type === Ev.STATUS_REMOVED || e.type === Ev.EFFECT_RESOLVED))
   }
 
   /**
@@ -859,7 +867,9 @@ export class BoardScene {
         t.root.x = c.anchor.x * WORLD
         t.root.y = c.anchor.y * WORLD
       }
-      t.target = { x: c.anchor.x * WORLD, y: c.anchor.y * WORLD }
+      // movida por um efeito que ainda não tocou: fica onde está até a fila chegar no movimento
+      const held = this.heldPos.get(c.instanceId)
+      t.target = held ? { ...held } : { x: c.anchor.x * WORLD, y: c.anchor.y * WORLD }
       if (instant) { t.root.x = t.target.x; t.root.y = t.target.y }
       this.drawToken(t, c)
     }
@@ -894,6 +904,11 @@ export class BoardScene {
   private pendingReveal = new Set<number>()
   /** Criaturas mortas no motor cujo token espera a animação de morte. */
   private pendingDeath = new Set<number>()
+  /**
+   * Criaturas que o motor já moveu (empurrão, puxão, troca, movimento): o token fica nesta posição
+   * até a fila tocar o evento do movimento, para nada mudar antes da carta e das animações.
+   */
+  private heldPos = new Map<number, Point>()
 
   get animating(): boolean { return this.running }
 
@@ -907,6 +922,10 @@ export class BoardScene {
     for (const e of events) {
       if (e.type === Ev.CREATURE_SUMMONED) this.pendingReveal.add(e.data.creature_id)
       if (e.type === Ev.CREATURE_DIED && this.tokenMap.has(e.data.creature_id)) this.pendingDeath.add(e.data.creature_id)
+      if (e.type === Ev.CREATURE_MOVED && !this.heldPos.has(e.data.creature_id)) {
+        const t = this.tokenMap.get(e.data.creature_id)
+        if (t) this.heldPos.set(e.data.creature_id, { ...t.target })
+      }
       // vida e DEF ficam como estavam até a animação do evento tocar
       const d = e.data, ui = this.ctl.ui
       if (e.type === Ev.CREATURE_DAMAGED && !(d.creature_id in ui.defShown)) ui.defShown[d.creature_id] = d.current_def + (d.amount ?? 0)
@@ -933,6 +952,7 @@ export class BoardScene {
       for (const k of Object.keys(this.ctl.ui.hpShown)) delete this.ctl.ui.hpShown[Number(k)]
       // nada fica preso se a cena acabou no meio
       this.pendingReveal.clear()
+      this.heldPos.clear()
       if (this.ready) this.sync()
       for (const w of this.idleWaiters.splice(0)) w()
     }
@@ -948,6 +968,16 @@ export class BoardScene {
   private async play(e: MatchEvent): Promise<void> {
     const d = e.data
     switch (e.type) {
+      case Ev.CREATURE_MOVED: {
+        // a vez do movimento na fila: o token desliza para a casa nova
+        const id = d.creature_id
+        if (this.heldPos.has(id) && Array.isArray(d.to)) {
+          this.heldPos.set(id, { x: d.to[0] * WORLD, y: d.to[1] * WORLD })
+          this.sync()
+          if (d.forced) await this.wait(CONFIG.anim_forced_move)
+        }
+        return
+      }
       case Ev.CREATURE_DAMAGED: {
         if (d.amount > 0) {
           // Dano (Mestre › Animações › Condições): toca no alvo; o dano só aparece depois dela
@@ -1060,11 +1090,13 @@ export class BoardScene {
           const stats: [string, number][] = [['ATK corpo a corpo', d.atk], ['DEF', d.def], ['VEL', d.vel], ['Alcance', d.range]]
           const items = stats.filter(([, v]) => v).map(([icon, v]) => ({ icon, text: v > 0 ? `+${v}` : `−${-v}`, color: v > 0 ? BADGE_UP : BADGE_DOWN }))
           if (items.length) await this.badge(d.creature_id, items)
+          this.refreshStatus(d.creature_id)
           return
         }
         if ((d.effect === 'class_effect_granted' || d.effect === 'class_effect_revoked') && d.creature_id) {
           const granted = d.effect === 'class_effect_granted'
           await this.badge(d.creature_id, [{ icon: CLASS_EFFECT_LABELS[d.class_effect] ?? 'Buff', text: granted ? '+' : '−', color: granted ? BADGE_UP : BADGE_DOWN }])
+          this.refreshStatus(d.creature_id)
           return
         }
         this.showWide()
