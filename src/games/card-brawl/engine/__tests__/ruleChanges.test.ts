@@ -594,3 +594,19 @@ describe('Cumulativo: golpe em quem já morreu', () => {
     expect(r.events.filter(e => e.type === Ev.CREATURE_DAMAGED && e.data.creature_id === weak.instanceId)).toHaveLength(1)
   })
 })
+
+describe('Animação de Área centrada na mira', () => {
+  it('o efeito mirado manda a casa mirada junto da área (mesmo cortada pela borda)', () => {
+    const base = CARDS.all().find(c => c.$class === 'SpellCard' && (c as SpellCardData).special_effect) as SpellCardData
+    const spell = copyCard(base, {
+      id: 'test_blast_edge', elemental_energy_cost: 0,
+      special_effect: definition(pattern(TargetShape.BLAST, { side: TargetSide.ENEMY, radius: 2, max_targets: -1 }), [fx('DamageEffect', { amount: 1 })], TriggerType.NONE),
+    } as any)
+    CARDS.add(spell)
+    giveCard(m, 0, spell.id)
+    const r = m.submit(Action.playCard(0, spell.id, at(0, 5)))
+    const resolved = r.events.find(e => e.type === Ev.EFFECT_RESOLVED)!
+    expect(resolved.data.aim).toEqual([0, 5])
+    expect(Math.min(...(resolved.data.area as number[][]).map(c => c[0]))).toBe(0)
+  })
+})

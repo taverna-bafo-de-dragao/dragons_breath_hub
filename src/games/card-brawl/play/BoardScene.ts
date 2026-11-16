@@ -1179,7 +1179,7 @@ export class BoardScene {
           const rounds = Array.isArray(d.hits) && d.hits.length ? this.hitRounds(d.hits as number[][]) : [cells]
           let played = 0
           for (const spots of rounds) {
-            played += card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', spots, defaultChain('effect', card?.element), 0, undefined, origin, d.hit !== false, this.areaSpot(d.area)) : 0
+            played += card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', spots, defaultChain('effect', card?.element), 0, undefined, origin, d.hit !== false, this.areaSpot(d.area, d.aim)) : 0
           }
           if (!played) await this.wait(CONFIG.anim_effect_wait)
         }
@@ -1376,7 +1376,10 @@ export class BoardScene {
         const aim = this.aimFrom(origin.point, to)
         const live = await this.makeLive(v, { ...aim, look: origin.spot ? this.creatureLookAt(origin.spot) : null })
         if (!live) { if (j === 0) onMid?.(); return }
-        this.placeAtOrigin(live, origin, to, aim.angle)
+        // o golpe não passa da casa do alvo: no máximo até a borda de lá dela (alvo colado encolhe o efeito)
+        const reach = 'pixel' in v ? await effectReach(v.pixel.id) : 0
+        const extent = perTarget ? targets[j]?.extent ?? 1 : 1
+        this.placeAtOrigin(live, origin, to, aim.angle, reach, Math.hypot(to.x - origin.point.x, to.y - origin.point.y) + (WORLD * extent) / 2)
         this.fx.addChild(live.node)
         await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined })
       }))
@@ -1456,9 +1459,18 @@ export class BoardScene {
     return { x: c.x + o.x * s, y: c.y + o.y * s }
   }
 
-  /** A área escolhida de um efeito como um quadrado: centrado nela, do lado dela (o maior lado). */
-  private areaSpot(cells: unknown): Spot | null {
+  /** A área de um efeito como um quadrado: centrado na casa mirada ou no meio da área, do lado dela. */
+  private areaSpot(cells: unknown, aim?: unknown): Spot | null {
     if (!Array.isArray(cells) || !cells.length) return null
+    // mirada (Cruz, Explosão, Quadrado): centrada na casa mirada, do tamanho da área em volta dela
+    // (cortada na borda do tabuleiro, a área não desloca a animação para fora da mira)
+    if (Array.isArray(aim) && aim.length === 2) {
+      const [ax, ay] = aim as number[]
+      const r = Math.max(0, ...(cells as number[][]).map(([x, y]) => Math.max(Math.abs(x - ax), Math.abs(y - ay))))
+      const extent = 2 * r + 1
+      return { x: (ax + 0.5) * WORLD - (extent * WORLD) / 2, y: (ay + 0.5) * WORLD - (extent * WORLD) / 2, extent }
+    }
+    // sem casa mirada (Pessoal, Linha, Cone, Tudo): centrada na área
     const xs = (cells as number[][]).map(c => c[0]), ys = (cells as number[][]).map(c => c[1])
     const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1
     const extent = Math.max(x1 - x0, y1 - y0)
@@ -1559,7 +1571,7 @@ export class BoardScene {
    * Na origem, virado para o alvo: o personagem do efeito (golpe) fica sobre a criatura de origem;
    * sem personagem (sopro, jato), o efeito sai da borda dela. Na escala do personagem do pixelfx.
    */
-  private placeAtOrigin(live: Live, origin: Origin, to: Point, angle: number, reach = 0): void {
+  private placeAtOrigin(live: Live, origin: Origin, to: Point, angle: number, reach = 0, limit = 0): void {
     const size = WORLD * (origin.spot?.extent ?? 1)
     const n = live.node, from = origin.point
     const len = Math.hypot(to.x - from.x, to.y - from.y) || 1
@@ -1567,7 +1579,8 @@ export class BoardScene {
     if (live.pixel) {
       // `reach`: até onde o efeito desenha à frente; se passaria do alvo, encolhe para terminar nele
       let k = size / (live.actorSize ?? PIXELFX_BODY)
-      if (reach > 0 && reach * k > len) k = len / reach
+      const stop = limit > 0 ? limit : len
+      if (reach > 0 && reach * k > stop) k = stop / reach
       n.scale.set(k)
       if (live.actorSize) n.position.set(from.x - live.actorOffset.x * k, from.y - live.actorOffset.y * k)
       else n.position.set(from.x + ux * size * 0.4, from.y + uy * size * 0.4)

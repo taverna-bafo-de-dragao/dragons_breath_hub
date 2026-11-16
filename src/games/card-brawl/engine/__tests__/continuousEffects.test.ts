@@ -62,8 +62,8 @@ describe('cenário Floresta (aura de elemento)', () => {
     m.submit(Action.playCard(0, 'scenario_forest', at(4, 8)))
     giveCard(m, 0, EARTH_CREATURE)
     const printed = card<CreatureCardData>(EARTH_CREATURE).atk
-    expect(m.submit(Action.playCard(0, EARTH_CREATURE, at(6, 9))).ok).toBe(true)
-    const newcomer = m.state.getCreatureAt(at(6, 9))!
+    expect(m.submit(Action.playCard(0, EARTH_CREATURE, at(6, 11))).ok).toBe(true)
+    const newcomer = m.state.getCreatureAt(at(6, 11))!
     expect(newcomer.getAtk()).toBe(printed + 1)
   })
 
