@@ -57,6 +57,8 @@ const HIGHLIGHT: Record<Highlight, { color: number; alpha: number; border?: bool
   range: { color: 0xff9d2e, alpha: 0.1 },
 }
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif'
+/** Resultados de um efeito num alvo: os de alvos diferentes tocam um de cada vez ou juntos (anim_targets_parallel). */
+const PER_TARGET = new Set<string>([Ev.CREATURE_DAMAGED, Ev.CREATURE_HEALED, Ev.STATUS_APPLIED, Ev.STATUS_REMOVED, Ev.CREATURE_MOVED, Ev.CREATURE_DIED])
 
 /** Folhas de efeito do Godot: quadros de 64×64, 9 linhas de cor (EffectColor). */
 const FX_BASE = './games/card-brawl-web/fx/'
@@ -941,7 +943,17 @@ export class BoardScene {
     this.running = true
     this.ctl.ui.animating = true
     try {
-      while (this.queue.length && this.ready) await this.play(this.queue.shift()!)
+      while (this.queue.length && this.ready) {
+        // o mesmo resultado (dano, cura, condição, morte) em vários alvos seguidos: juntos ou um de
+        // cada vez, com o intervalo entre eles (Mestre › Configurações › Animações)
+        const bundles = this.takeTargetBundles()
+        const playBundle = async (b: MatchEvent[]) => { for (const e of b) await this.play(e) }
+        if (bundles.length > 1 && CONFIG.anim_targets_parallel >= 1) await Promise.all(bundles.map(playBundle))
+        else for (const [i, b] of bundles.entries()) {
+          if (i > 0 && CONFIG.anim_target_gap > 0) await this.wait(CONFIG.anim_target_gap)
+          await playBundle(b)
+        }
+      }
     } finally {
       this.running = false
       this.ctl.ui.animating = false
@@ -959,6 +971,45 @@ export class BoardScene {
   }
 
   private wait(ms: number): Promise<void> { return new Promise(r => setTimeout(r, ms)) }
+
+  /**
+   * O próximo evento da fila e, se ele é o resultado de um efeito num alvo, os resultados seguintes
+   * em outros alvos, em pacotes por criatura (dano → condição → movimento de um alvo, depois os do
+   * próximo). Os pacotes tocam um de cada vez ou juntos; dentro de um pacote, sempre em ordem. Para
+   * quando a mesma criatura volta depois de outra (golpes Cumulativos seguem em ordem) ou quando
+   * chega um evento de outro tipo.
+   */
+  /** O tipo do último evento que não era resultado num alvo (para saber se os seguintes vêm de um efeito). */
+  private lastEvent = ''
+
+  private takeTargetBundles(): MatchEvent[][] {
+    const first = this.queue.shift()!
+    const target = (e: MatchEvent): number | undefined => (PER_TARGET.has(e.type) ? e.data?.creature_id : undefined)
+    // só os resultados de um efeito (logo depois do EFFECT_RESOLVED); golpe e revide de um ataque seguem em ordem
+    const afterEffect = this.lastEvent === Ev.EFFECT_RESOLVED
+    if (target(first) !== undefined && !afterEffect) return [[first]]
+    if (target(first) === undefined) { this.lastEvent = first.type; return [[first]] }
+    const bundles: MatchEvent[][] = [[first]]
+    const seen = new Set<number>([target(first)!])
+    let current = target(first)!
+    while (this.queue.length) {
+      const next = this.queue[0]
+      const id = target(next)
+      // o invocador atingido junto com um alvo vai no pacote desse alvo
+      if (id === undefined) {
+        if (next.type === Ev.SUMMONER_DAMAGED || next.type === Ev.SUMMONER_HEALED) { bundles[bundles.length - 1].push(this.queue.shift()!); continue }
+        break
+      }
+      if (id !== current) {
+        if (seen.has(id)) break
+        bundles.push([])
+        seen.add(id)
+        current = id
+      }
+      bundles[bundles.length - 1].push(this.queue.shift()!)
+    }
+    return bundles
+  }
 
   /** Espera a Splash Art desta carta sair da tela (quando ela tem uma). */
   private async afterEntrance(cardId: string): Promise<void> {
