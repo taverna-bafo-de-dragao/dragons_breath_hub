@@ -19,6 +19,7 @@ import {
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
+import CreateMenu from './CreateMenu.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -187,6 +188,7 @@ const showVal = (v: unknown) => (v === undefined || v === null ? '—' : typeof 
         <header class="mst-head">
           <button class="cb-btn ghost" title="Mestre" @click="router.push('/jogos/card-brawl/mestre')"><ArrowLeft :size="15" /></button>
           <h1>Coleções</h1>
+          <CreateMenu />
           <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
         </header>
         <label class="cbx-search"><Search :size="15" /><input v-model="q" type="search" placeholder="Buscar coleção…" /></label>

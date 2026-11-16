@@ -120,22 +120,27 @@ export function applyPatch(files: GameFiles, patch: PatchData): ApplyResult {
 
   for (const card of Object.values(patch.cards)) {
     const before = files.cards[card.id]
-    if (!before) r.warnings.push(`Carta nova ${card.id}: entra no jogo, mas a Wiki precisa da exportação do Godot para as imagens.`)
     files.cards[card.id] = card
     r.changed.cards = true
-    r.report.push(`Carta ${card.display_name} (${card.id})`)
+    r.report.push(`Carta ${before ? '' : 'nova '}${card.display_name} (${card.id})`)
+    if (!before) {
+      const img = addWikiEntry(files, card)
+      r.changed.wiki = true
+      if (img) r.warnings.push(`${card.id}: carta nova com arte própria; as imagens da Wiki precisam estar em public/wiki/card-brawl/img (${img.join(', ')}).`)
+    }
     if (before && before.art !== card.art) r.warnings.push(`${card.id}: sprite trocado; as imagens da Wiki vêm da exportação do Godot.`)
     if (before && (before as any).splash_art !== (card as any).splash_art) r.warnings.push(`${card.id}: Splash Art trocada; as imagens da Wiki vêm da exportação do Godot.`)
     if (updateWikiEntry(files, card, labels)) r.changed.wiki = true
   }
 
   for (const [id, raw] of Object.entries(patch.opponents)) {
-    const old = files.ai.profiles[id] ?? {}
-    // mantém campos que o Mestre não edita (ex.: portrait, $class)
+    const isNew = !files.ai.profiles[id]
+    // mantém campos que o Mestre não edita (ex.: portrait, $class); um oponente novo ganha os padrões
+    const old = files.ai.profiles[id] ?? { $class: 'OpponentProfile', portrait: 'res://assets/portraits/test.png' }
     files.ai.profiles[id] = { ...old, ...raw }
     if (!raw.overrides) delete (files.ai.profiles[id] as any).overrides
     r.changed.ai = true
-    r.report.push(`Oponente ${raw.display_name} (${id})`)
+    r.report.push(`Oponente ${isNew ? 'novo ' : ''}${raw.display_name} (${id})`)
   }
 
   if (patch.texts) for (const [group, entries] of Object.entries(patch.texts)) for (const [key, text] of Object.entries(entries)) {
@@ -272,6 +277,45 @@ function iconTables(files: GameFiles) {
 
 const glossaryText = (glossary: any, group: string, name: string): string =>
   (glossary?.[group] as { name: string; description: string }[] | undefined)?.find(x => x.name === name)?.description ?? ''
+
+/** O nome do arquivo de imagem que a exportação da Wiki dá a um caminho res:// (sem a extensão). */
+export const wikiImageBase = (res: string): string =>
+  res.replace(/^res:\/\//, '').replace(/\.[a-z0-9]+$/i, '').toLowerCase().replace(/ /g, '-').replace(/\//g, '_')
+
+/**
+ * Cria a entrada da Wiki de uma carta nova (os campos fixos; o resto vem de updateWikiEntry). A arte
+ * vem de uma carta que já usa o mesmo sprite; arte nova segue o nome que a exportação da Wiki daria.
+ * Devolve as imagens que precisam existir em public/wiki/card-brawl/img (null se já existem).
+ */
+export function addWikiEntry(files: GameFiles, card: CardData): string[] | null {
+  const list = files.wiki.cards
+  if (list.some(w => w.id === card.id)) return null
+  const raw = card as any
+  const same = raw.art ? list.find(w => w.artPath === raw.art) : null
+  const kind = CARD_TYPE_LABELS[cardType(card)]
+  const group = /^res:\/\/assets\/characters\/([^/]+)\//.exec(raw.art ?? '')?.[1]
+  const entry: any = { id: card.id, file: raw.file ?? '', name: card.display_name, kind, typeLabel: kind }
+  if (group) entry.group = group
+  let missing: string[] | null = null
+  if (raw.art) {
+    entry.artPath = raw.art
+    if (same) {
+      entry.art = same.art
+      if (same.sprite) entry.sprite = { ...same.sprite }
+    } else {
+      const base = wikiImageBase(raw.art)
+      const [w, h] = raw.sprite_frame_size ?? [16, 16]
+      entry.art = `${base}_0_0_${w}_${h}.png`
+      entry.sprite = { src: `${base}.png`, frames: raw.sprite_frame_count ?? 1, w, h }
+      missing = [entry.sprite.src, entry.art]
+    }
+  }
+  const splash = raw.splash_art ? list.find(w => (files.cards[w.id] as any)?.splash_art === raw.splash_art && w.splash) : null
+  if (splash) entry.splash = splash.splash
+  list.push(entry)
+  updateWikiEntry(files, card, files.constants.GameEnums.COLLECTION_LABELS)
+  return missing
+}
 
 /** Refaz os campos da entrada da Wiki que vêm dos dados da carta. Devolve se mudou algo. */
 export function updateWikiEntry(files: GameFiles, card: CardData, labels: Record<string, string>): boolean {

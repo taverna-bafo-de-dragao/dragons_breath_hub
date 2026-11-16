@@ -81,7 +81,64 @@ export const collectionLabel = (id: number): string => master.newCollections[id]
 
 export const originalOf = (id: string): CardData | null => ORIGINAL[id] ?? null
 export const currentOf = (id: string): CardData | null => master.saved[id] ?? ORIGINAL[id] ?? null
-export const allIds = (): string[] => Object.keys(ORIGINAL)
+/** As cartas do jogo e as criadas no Mestre. */
+export const allIds = (): string[] => [...Object.keys(ORIGINAL), ...Object.keys(master.saved).filter(id => !(id in ORIGINAL))]
+export const isNewCard = (id: string): boolean => !(id in ORIGINAL)
+
+/** Os tipos de carta que o Mestre cria, com a pasta do .tres no Godot. */
+export const NEW_CARD_TYPES = [
+  { cls: 'CreatureCard', label: 'Criatura', dir: 'creatures' },
+  { cls: 'SpellCard', label: 'Magia', dir: 'spells' },
+  { cls: 'EquipmentCard', label: 'Equipamento', dir: 'equipment' },
+  { cls: 'AbilityCard', label: 'Habilidade', dir: 'abilities' },
+  { cls: 'ScenarioCard', label: 'Cenário', dir: 'scenarios' },
+  { cls: 'QuestCard', label: 'Missão', dir: 'quests' },
+] as const
+export type NewCardClass = (typeof NEW_CARD_TYPES)[number]['cls']
+
+/** Um id a partir do nome (minúsculas, sem acento, com _), único entre os já usados. */
+export function slugId(name: string, taken: (id: string) => boolean, fallback = 'novo'): string {
+  const base = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || fallback
+  let id = base
+  for (let n = 2; taken(id); n++) id = `${base}_${n}`
+  return id
+}
+
+/**
+ * Cria uma carta nova do tipo escolhido e já a salva (entra no jogo e no patch). Parte da carta de
+ * menor nível desse tipo, sem nome, arte, efeito, coleções nem animações próprias.
+ */
+export function createCard(cls: NewCardClass, name: string): CardData | null {
+  const clean = name.trim()
+  if (!clean) return null
+  const type = NEW_CARD_TYPES.find(t => t.cls === cls)!
+  const template = Object.values(ORIGINAL).filter(c => c.$class === cls).sort((a, b) => a.lvl - b.lvl)[0]
+  if (!template) return null
+  const id = slugId(clean, x => x in ORIGINAL || x in master.saved)
+  const card: any = clone(template)
+  // animações, sons e mídia próprios do modelo não vêm junto
+  for (const k of Object.keys(card)) {
+    if (/_animation_(extra|tint|mode|sound|aim)$/.test(k) || /^activation_animation/.test(k)) delete card[k]
+    else if (/_animation$/.test(k) || /_sound$/.test(k)) card[k] = null
+  }
+  Object.assign(card, {
+    id, display_name: clean, description: '', art: null, splash_art: null, voice: null, theme: null,
+    special_effect: null, collections: [], rarity: 0, file: `${type.dir}/${id}.tres`,
+  })
+  if (cls === 'CreatureCard') {
+    Object.assign(card, { atk: 1, def: 1, vel: 3, size: 0, class_effects: [], immune_to: [], sprite_frame_count: 4, sprite_frame_size: [16, 16] })
+    delete card.extra_classes; delete card.extra_elements; delete card.elemental_energy
+  }
+  return saveCard(card as CardData)
+}
+
+/** Remove uma carta criada no Mestre (as do jogo voltam ao original em vez disso). */
+export function removeNewCard(id: string): void {
+  if (!isNewCard(id)) return
+  delete master.saved[id]
+  delete master.savedAt[id]
+  CARDS.remove(id)
+}
 export const isChanged = (id: string): boolean => id in master.saved
 export const changedCount = (): number =>
   Object.keys(master.saved).length + Object.keys(master.opponents).length
@@ -359,6 +416,7 @@ export function saveCard(card: CardData): CardData {
 }
 
 export function revertCard(id: string): void {
+  if (isNewCard(id)) return
   delete master.saved[id]
   delete master.savedAt[id]
   if (ORIGINAL[id]) CARDS.add(clone(ORIGINAL[id]))
@@ -411,8 +469,29 @@ export const PARAMS: ParamSpec[] = PARAM_GROUPS.flatMap(g => g.params)
 
 export const originalOpponent = (id: string): OpponentProfile | null => ORIGINAL_OPPONENTS[id] ?? null
 export const currentOpponent = (id: string): OpponentProfile | null => master.opponents[id] ?? ORIGINAL_OPPONENTS[id] ?? null
-export const opponentIds = (): string[] => Object.keys(ORIGINAL_OPPONENTS)
+export const opponentIds = (): string[] => [...Object.keys(ORIGINAL_OPPONENTS), ...Object.keys(master.opponents).filter(id => !(id in ORIGINAL_OPPONENTS))]
 export const isOpponentChanged = (id: string): boolean => id in master.opponents
+export const isNewOpponent = (id: string): boolean => !(id in ORIGINAL_OPPONENTS)
+
+/** Cria um oponente com o arquétipo escolhido (parâmetros dele, sem coleções) e já o salva. */
+export function createOpponent(name: string, archetype: string): OpponentProfile | null {
+  const clean = name.trim()
+  const base = PERSONALITIES[archetype]
+  if (!clean || !base) return null
+  const id = slugId(clean, x => x in ORIGINAL_OPPONENTS || x in master.opponents || PROFILES.some(p => p.id === x), 'oponente')
+  const p: OpponentProfile = { id, display_name: clean, personality: clone(base), collections: [] }
+  PROFILES.push(clone(p))
+  return saveOpponent(p)
+}
+
+/** Remove um oponente criado no Mestre (sai do sorteio e do patch). */
+export function removeNewOpponent(id: string): void {
+  if (!isNewOpponent(id)) return
+  delete master.opponents[id]
+  delete master.opponentsAt[id]
+  const i = PROFILES.findIndex(p => p.id === id)
+  if (i >= 0) PROFILES.splice(i, 1)
+}
 export const opponentDraft = (id: string): OpponentProfile | null => {
   const p = currentOpponent(id)
   return p ? clone(p) : null
@@ -463,6 +542,7 @@ export function saveOpponent(p: OpponentProfile): OpponentProfile {
 }
 
 export function revertOpponent(id: string): void {
+  if (isNewOpponent(id)) return
   delete master.opponents[id]
   delete master.opponentsAt[id]
   if (ORIGINAL_OPPONENTS[id]) replaceProfile(clone(ORIGINAL_OPPONENTS[id]))
@@ -596,18 +676,21 @@ export function patchMarkdown(): string {
   }
   for (const id of ids) {
     const after = master.saved[id], before = ORIGINAL[id]
-    const changes = diff(before, after)
-    lines.push(`## ${after.display_name} (\`${id}\`)`, '', `Tipo: ${after.$class} · ${changes.length} campo(s) alterado(s)`, '')
-    lines.push('| Campo | Antes | Depois |', '|---|---|---|')
-    for (const ch of changes) lines.push(`| \`${ch.path}\` | ${show(ch.before)} | ${show(ch.after)} |`)
+    if (!before) lines.push(`## ${after.display_name} (\`${id}\`, nova)`, '', `Tipo: ${after.$class} · carta nova`, '')
+    else {
+      const changes = diff(before, after)
+      lines.push(`## ${after.display_name} (\`${id}\`)`, '', `Tipo: ${after.$class} · ${changes.length} campo(s) alterado(s)`, '')
+      lines.push('| Campo | Antes | Depois |', '|---|---|---|')
+      for (const ch of changes) lines.push(`| \`${ch.path}\` | ${show(ch.before)} | ${show(ch.after)} |`)
+    }
     lines.push('', '```json', JSON.stringify(after, null, 2), '```', '')
   }
   if (opps.length) {
     lines.push('# Oponentes', '', 'Cada bloco `json` é a entrada do perfil em `src/games/card-brawl/data/ai.json` (`profiles.<id>`). `overrides` traz só os parâmetros que diferem do arquétipo; `collections_current` indica que as coleções já estão na numeração atual.', '')
     for (const id of opps) {
       const after = master.opponents[id], before = ORIGINAL_OPPONENTS[id]
-      const changes = diff(opponentView(before), opponentView(after))
-      lines.push(`## ${after.display_name} (\`${id}\`)`, '', `Arquétipo: ${after.personality.display_name} · ${changes.length} campo(s) alterado(s)`, '')
+      const changes = before ? diff(opponentView(before), opponentView(after)) : diff({}, opponentView(after))
+      lines.push(`## ${after.display_name} (\`${id}\`${before ? '' : ', novo'})`, '', `Arquétipo: ${after.personality.display_name} · ${before ? `${changes.length} campo(s) alterado(s)` : 'oponente novo'}`, '')
       lines.push('| Campo | Antes | Depois |', '|---|---|---|')
       for (const ch of changes) lines.push(`| \`${ch.path}\` | ${show(ch.before)} | ${show(ch.after)} |`)
       lines.push('', '```json', JSON.stringify({ [id]: rawProfile(after) }, null, 2), '```', '')

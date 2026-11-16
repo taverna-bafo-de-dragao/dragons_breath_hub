@@ -270,3 +270,37 @@ describe('ícones dos termos (Mestre › Ícones)', () => {
     expect(isIconChanged('Defensor')).toBe(false)
   })
 })
+
+describe('registros novos (botão Novo)', () => {
+  it('Nova Carta: cria do tipo escolhido, entra no jogo e no patch; Remover tira de tudo', async () => {
+    const { createCard, removeNewCard, isNewCard, allIds } = await import('../../master/store')
+    const { parsePatch } = await import('../../patch/applyPatch')
+    const c = createCard('CreatureCard', 'Golem de Teste')!
+    expect(c.id).toBe('golem_de_teste')
+    expect(c).toMatchObject({ $class: 'CreatureCard', display_name: 'Golem de Teste', special_effect: null, collections: [], art: null, file: 'creatures/golem_de_teste.tres' })
+    expect(isNewCard(c.id)).toBe(true)
+    expect(allIds()).toContain(c.id)
+    expect(CARDS.get(c.id)?.display_name).toBe('Golem de Teste')
+    // o mesmo nome ganha outro id
+    expect(createCard('SpellCard', 'Golem de Teste')!.id).toBe('golem_de_teste_2')
+    const md = patchMarkdown()
+    expect(md).toContain('(`golem_de_teste`, nova)')
+    expect(Object.keys(parsePatch(md).cards)).toEqual(expect.arrayContaining(['golem_de_teste', 'golem_de_teste_2']))
+    for (const id of ['golem_de_teste', 'golem_de_teste_2']) removeNewCard(id)
+    expect(CARDS.get('golem_de_teste')).toBeNull()
+    expect(allIds()).not.toContain('golem_de_teste')
+    expect(isChanged('golem_de_teste')).toBe(false)
+  })
+  it('Novo Oponente: entra no sorteio com o arquétipo escolhido e no patch; Remover tira', async () => {
+    const { createOpponent, removeNewOpponent, opponentIds } = await import('../../master/store')
+    const p = createOpponent('Rival de Teste', 'aggro')!
+    expect(p.id).toBe('rival_de_teste')
+    expect(p.personality.id).toBe('aggro')
+    expect(PROFILES.some(x => x.id === p.id)).toBe(true)
+    expect(opponentIds()).toContain(p.id)
+    expect(patchMarkdown()).toContain('"rival_de_teste"')
+    removeNewOpponent(p.id)
+    expect(PROFILES.some(x => x.id === p.id)).toBe(false)
+    expect(isOpponentChanged(p.id)).toBe(false)
+  })
+})

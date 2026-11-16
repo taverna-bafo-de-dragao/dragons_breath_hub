@@ -268,3 +268,8 @@ figcaption { font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--i
 .mh-run small { color: var(--ink-3); }
 .mh-run ul { margin: 6px 0 0; padding-left: 18px; }
 .mh-run li.warn { color: #f2c230; }
+
+/* botão Novo na coluna da lista (estreita): só o ícone, e o menu abre para a direita */
+.mst-head .mnew .mnew-label { display: none; }
+.mst-head .mnew > .cb-btn { padding: 0 8px; }
+.mst-head .mnew .mnew-pop { right: auto; left: 0; }

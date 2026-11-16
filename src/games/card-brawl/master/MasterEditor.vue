@@ -3,10 +3,10 @@
 // no jogo nem na Wiki. "Salvar" guarda em memória (e a partida passa a usar a versão salva);
 // "Patch" baixa um .md com todas as alterações, que é como a base do jogo é atualizada.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Search, Save, FileDown, Undo2, AlertTriangle, CircleX, Mic, Music, Image, Film, Plus, ArrowLeft, ArrowUp, ArrowDown, X } from 'lucide-vue-next'
+import { Search, Save, FileDown, Undo2, AlertTriangle, CircleX, Mic, Music, Image, Film, Plus, ArrowLeft, ArrowUp, ArrowDown, X, Trash2 } from 'lucide-vue-next'
 import { newStep, type AnimKind, type AnimStep } from '../play/animChain'
 import { defaultAnim } from '../play/animDefaults'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { loadWiki } from '../data.js'
 import { breakdown } from '../engine/cost'
 import { CARD_TYPE_LABELS, CLASS_EFFECT_LABELS, CREATURE_CLASS_LABELS, ELEMENT_LABELS } from '../engine/enums'
@@ -32,11 +32,13 @@ import { EFFECT_ALLOWANCE, OPTIONS, derivedCollections, fieldsFor, newDefinition
 import {
   DEFAULT_SHEETS, THEME_OPTIONS, VOICE_OPTIONS, audioFor, loadSheets, lookFor, sheetFor, sheets, splashFor, splashOptions, spriteFor, spriteOptions,
 } from './media'
-import { addCollection, allIds, changedCount, clone, collectionLabel, currentOf, diff, applyPatchNow, draftOf, isChanged, master, originalOf, revertCard, saveCard } from './store'
+import { addCollection, allIds, changedCount, clone, collectionLabel, currentOf, diff, applyPatchNow, draftOf, isChanged, isNewCard, master, originalOf, removeNewCard, revertCard, saveCard } from './store'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
+import CreateMenu from './CreateMenu.vue'
 
+const route = useRoute()
 const router = useRouter()
 const ready = ref(false)
 onMounted(async () => {
@@ -91,8 +93,11 @@ function closeEditor(): void {
   if (dirty.value && !confirm('Descartar as mudanças não salvas desta carta?')) return
   selectedId.value = ''
   draft.value = null
+  if (route.query.id) router.replace('/jogos/card-brawl/mestre/cartas')
 }
 const dirty = computed(() => !!draft.value && JSON.stringify(draft.value) !== JSON.stringify(currentOf(draft.value.id)))
+// ?id=… abre a carta (o botão Novo cria e vem para cá)
+watch(() => String(route.query.id ?? ''), id => { if (id && currentOf(id) && id !== selectedId.value) select(id) }, { immediate: true })
 const issues = computed(() => (draft.value ? validate(draft.value) : []))
 const cost = computed(() => (draft.value ? breakdown(draft.value) : null))
 const changesVsOriginal = computed(() => (draft.value ? diff(originalOf(draft.value.id), draft.value) : []))
@@ -239,6 +244,13 @@ function save(): void {
   draft.value = clone(saved)
   message.value = isChanged(saved.id) ? `Salva em memória (Nível ${saved.lvl}).` : 'Igual à original: nada a salvar.'
 }
+function remove(): void {
+  if (!draft.value || !confirm(`Remover a carta nova ${draft.value.display_name}? Ela sai do jogo e do patch.`)) return
+  removeNewCard(draft.value.id)
+  selectedId.value = ''
+  draft.value = null
+  if (route.query.id) router.replace('/jogos/card-brawl/mestre/cartas')
+}
 function revert(): void {
   if (!draft.value || !confirm('Voltar esta carta à versão original?')) return
   revertCard(draft.value.id)
@@ -268,6 +280,7 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
         <header class="mst-head">
           <button class="cb-btn ghost" title="Mestre" @click="router.push('/jogos/card-brawl/mestre')"><ArrowLeft :size="15" /></button>
           <h1>Cartas</h1>
+          <CreateMenu />
           <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
         </header>
         <label class="cbx-search"><Search :size="15" /><input v-model="q" type="search" placeholder="Buscar carta…" /></label>
@@ -304,10 +317,11 @@ const costTerms = computed(() => (cost.value ? Object.entries(COST_LABELS).map((
           <button class="cb-btn ghost" title="Voltar à grade" @click="closeEditor"><ArrowLeft :size="15" /></button>
           <div>
             <h2>{{ draft.display_name || '(sem nome)' }}</h2>
-            <small><code>{{ draft.id }}</code> · {{ typeOf(draft) }} · Nível {{ cost?.level }}</small>
+            <small><code>{{ draft.id }}</code> · {{ typeOf(draft) }} · Nível {{ cost?.level }}{{ isNewCard(draft.id) ? ' · nova' : '' }}</small>
           </div>
           <span v-if="message" class="ms-notice">{{ message }}</span>
-          <button class="cb-btn" :disabled="!isChanged(draft.id)" @click="revert"><Undo2 :size="15" /> Original</button>
+          <button v-if="isNewCard(draft.id)" class="cb-btn" title="Remover esta carta nova" @click="remove"><Trash2 :size="15" /> Remover</button>
+          <button v-else class="cb-btn" :disabled="!isChanged(draft.id)" @click="revert"><Undo2 :size="15" /> Original</button>
           <button class="cb-btn primary" :disabled="!dirty" @click="save"><Save :size="15" /> Salvar</button>
         </header>
 

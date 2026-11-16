@@ -10,6 +10,7 @@ import { applyPatchNow, changedCount, isSoundChanged, master, revertSound, saveS
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
+import CreateMenu from './CreateMenu.vue'
 
 const router = useRouter()
 onMounted(() => { document.title = 'Card Brawl Tactics · Mestre · Sons' })
@@ -41,6 +42,7 @@ async function patch(): Promise<void> {
         <small>{{ Object.keys(master.sounds).length }} evento(s) com som trocado · arquivos de public/games/card-brawl-web/sfx</small>
       </div>
       <span v-if="message" class="ms-notice">{{ message }}</span>
+      <CreateMenu />
       <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
     </header>
     <div class="mcfg-groups">

@@ -13,6 +13,7 @@ import { changedCount, applyPatchNow, isIconChanged, master, revertTermIcon, sav
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
+import CreateMenu from './CreateMenu.vue'
 
 const router = useRouter()
 const ready = ref(false)
@@ -97,6 +98,7 @@ async function patch(): Promise<void> {
         <header class="mst-head">
           <button class="cb-btn ghost" title="Mestre" @click="router.push('/jogos/card-brawl/mestre')"><ArrowLeft :size="15" /></button>
           <h1>Ícones</h1>
+          <CreateMenu />
           <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
         </header>
         <p v-if="message" class="ms-notice">{{ message }}</p>

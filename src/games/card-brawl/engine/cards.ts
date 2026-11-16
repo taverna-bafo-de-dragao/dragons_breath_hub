@@ -22,6 +22,7 @@ export class CardRegistry {
   add(card: CardData): void { this.cards.set(card.id, card) }
   get(id: string): CardData | null { return this.cards.get(id) ?? null }
   has(id: string): boolean { return this.cards.has(id) }
+  remove(id: string): void { this.cards.delete(id) }
   all(): CardData[] { return [...this.cards.values()] }
 }
 

@@ -4,7 +4,7 @@
 // perfil no sorteio, "Patch" leva tudo para o .md junto com as cartas.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Search, Save, FileDown, Undo2, AlertTriangle, CircleX, Plus, ArrowLeft, Brain, Gauge, Layers, IdCard, Shuffle, RotateCcw } from 'lucide-vue-next'
+import { Search, Save, FileDown, Undo2, AlertTriangle, CircleX, Plus, ArrowLeft, Brain, Gauge, Layers, IdCard, Shuffle, RotateCcw, Trash2 } from 'lucide-vue-next'
 import { loadWiki } from '../data.js'
 import { PERSONALITIES, type OpponentProfile } from '../engine/ai/personality'
 import { buildDeck } from '../engine/ai/deckBuilder'
@@ -18,11 +18,12 @@ import { OPTIONS } from './schema'
 import { ARCHETYPES, fitSprite, rosterInfo } from './roster'
 import {
   PARAMS, PARAM_GROUPS, addCollection, changedCount, collectionLabel, currentOpponent, diff, applyPatchNow, isOpponentChanged, master,
-  opponentDraft, opponentIds, originalOpponent, revertOpponent, saveOpponent, setArchetype, validateOpponent,
+  opponentDraft, opponentIds, originalOpponent, revertOpponent, saveOpponent, setArchetype, validateOpponent, isNewOpponent, removeNewOpponent,
 } from './store'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
+import CreateMenu from './CreateMenu.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -77,6 +78,12 @@ function save(): void {
   draft.value = saveOpponent(draft.value)
   draft.value = opponentDraft(draft.value.id)
   message.value = isOpponentChanged(draft.value!.id) ? 'Salvo. O sorteio do jogo já usa esta versão.' : 'Igual ao original: nada a salvar.'
+}
+function remove(): void {
+  if (!draft.value || !confirm(`Remover o oponente novo ${draft.value.display_name}? Ele sai do sorteio e do patch.`)) return
+  removeNewOpponent(draft.value.id)
+  draft.value = null
+  close()
 }
 function revert(): void {
   if (!draft.value || !confirm('Voltar este oponente à versão original?')) return
@@ -152,6 +159,7 @@ const showVal = (v: unknown) => (v === undefined ? '—' : Array.isArray(v) ? v.
         <header class="mst-head">
           <button class="cb-btn ghost" title="Mestre" @click="router.push('/jogos/card-brawl/mestre')"><ArrowLeft :size="15" /></button>
           <h1>Oponentes</h1>
+          <CreateMenu />
           <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
         </header>
         <label class="cbx-search"><Search :size="15" /><input v-model="q" type="search" placeholder="Buscar oponente…" /></label>
@@ -200,7 +208,8 @@ const showVal = (v: unknown) => (v === undefined ? '—' : Array.isArray(v) ? v.
             <small><code>{{ draft.id }}</code> · {{ draft.personality.display_name }}</small>
           </div>
           <span v-if="message" class="ms-notice">{{ message }}</span>
-          <button class="cb-btn" :disabled="!isOpponentChanged(draft.id)" @click="revert"><Undo2 :size="15" /> Original</button>
+          <button v-if="isNewOpponent(draft.id)" class="cb-btn" title="Remover este oponente novo" @click="remove"><Trash2 :size="15" /> Remover</button>
+          <button v-else class="cb-btn" :disabled="!isOpponentChanged(draft.id)" @click="revert"><Undo2 :size="15" /> Original</button>
           <button class="cb-btn primary" :disabled="!dirty || !!errors.length" @click="save"><Save :size="15" /> Salvar</button>
         </header>
 

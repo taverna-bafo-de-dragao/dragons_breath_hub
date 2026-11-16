@@ -10,6 +10,7 @@ import { changedCount, clone, applyPatchNow, isConfigChanged, master, resetConfi
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
+import CreateMenu from './CreateMenu.vue'
 
 const router = useRouter()
 onMounted(() => { document.title = 'Card Brawl Tactics · Mestre · Configurações' })
@@ -65,6 +66,7 @@ async function patch(): Promise<void> {
       <button class="cb-btn" :disabled="!changed" @click="resetAll"><RotateCcw :size="15" /> Tudo no padrão</button>
       <button class="cb-btn" :disabled="!dirtyKeys.length" @click="discard">Descartar</button>
       <button class="cb-btn primary" :disabled="!dirtyKeys.length || !!errors.length" @click="save"><Save :size="15" /> Salvar</button>
+      <CreateMenu />
       <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
     </header>
     <ul v-if="errors.length" class="mst-issues mcfg-errors"><li v-for="e in errors" :key="e" class="erro"><AlertTriangle :size="14" /> {{ e }}</li></ul>

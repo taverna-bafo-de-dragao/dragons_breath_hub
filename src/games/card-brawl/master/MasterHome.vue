@@ -9,6 +9,7 @@ import { CONFIG_SPECS } from '../engine/config'
 import '../play/play.css'
 import '../play/meta.css'
 import './master.css'
+import CreateMenu from './CreateMenu.vue'
 import { VERSION_LABEL } from '../version'
 
 const router = useRouter()
@@ -51,6 +52,7 @@ const ITEMS = computed(() => [
         <span class="op-kicker">Card Brawl Tactics · {{ VERSION_LABEL }}</span>
         <h1>Mestre</h1>
       </div>
+      <CreateMenu />
       <button class="cb-btn primary" :disabled="!pending" @click="patch"><FileDown :size="15" /> Aplicar patch ({{ pending }})</button>
     </header>
     <p v-if="notice" class="ms-notice mh-sub">{{ notice }}</p>
