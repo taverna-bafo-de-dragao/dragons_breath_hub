@@ -304,3 +304,13 @@ describe('registros novos (botão Novo)', () => {
     expect(isOpponentChanged(p.id)).toBe(false)
   })
 })
+
+describe('Alcance no editor', () => {
+  it('-1 (sem limite) fica gravado; 0 sai da carta', () => {
+    const c = draftOf('spell_arcane_magic_missile')!
+    c.special_effect!.pattern!.range = -1
+    expect(saveCard(c).special_effect!.pattern!.range).toBe(-1)
+    c.special_effect!.pattern!.range = 0
+    expect('range' in saveCard(c).special_effect!.pattern!).toBe(false)
+  })
+})

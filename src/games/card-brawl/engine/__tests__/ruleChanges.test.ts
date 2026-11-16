@@ -485,6 +485,11 @@ describe('#21 Alcance e Raio separados', () => {
     expect(far(pattern(TargetShape.BLAST, { radius: 1, range: 3 }))).toBe(3)
     expect(far(pattern(TargetShape.BLAST, { radius: 2 }))).toBe(2)
   })
+  it('Alcance -1: sem limite, para magia e para criatura', () => {
+    expect(cast(blastSpell(-1), at(5, 0)).ok).toBe(true)
+    const cands = aimCandidates(pattern(TargetShape.BLAST, { radius: 1, range: -1 }), at(8, 6))
+    expect(cands).toHaveLength(16 * 12)
+  })
   it('magia sem Alcance mira em qualquer casa, como antes', () => {
     expect(cast(blastSpell(undefined), at(5, 0)).ok).toBe(true)
   })

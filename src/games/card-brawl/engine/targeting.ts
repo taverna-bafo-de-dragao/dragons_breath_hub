@@ -227,8 +227,8 @@ export function resolveTargets(state: MatchState, p: TargetPatternData | null, c
   }
 }
 
-/** Alcance da mira de uma criatura (casas a partir do corpo): o Alcance, ou o raio se não tem. */
-export const aimReach = (p: TargetPatternData | null) => (!p ? 1 : (p.range ?? 0) > 0 ? p.range! : Math.max(1, p.radius))
+/** Alcance da mira de uma criatura (casas a partir do corpo): o Alcance (-1 = o tabuleiro todo), ou o raio se não tem. */
+export const aimReach = (p: TargetPatternData | null) => (!p ? 1 : (p.range ?? 0) < 0 ? Math.max(WIDTH, HEIGHT) : (p.range ?? 0) > 0 ? p.range! : Math.max(1, p.radius))
 
 /**
  * Distância de uma casa até o invocador: ele fica fora do tabuleiro, uma casa além da última
@@ -236,7 +236,7 @@ export const aimReach = (p: TargetPatternData | null) => (!p ? 1 : (p.range ?? 0
  */
 export const summonerDistance = (index: number, cell: Cell): number => (index === 0 ? HEIGHT - cell.y : cell.y + 1)
 
-/** Alcance da mira de uma magia (casas a partir do invocador); -1 = sem limite. */
+/** Alcance da mira de uma magia (casas a partir do invocador); -1 (ou sem Alcance) = sem limite. */
 export const spellRange = (p: TargetPatternData | null): number => ((p?.range ?? 0) > 0 ? p!.range! : -1)
 
 /** A mira de uma magia está ao alcance do invocador que a lança? (sem mira ou sem Alcance: sempre) */

@@ -396,9 +396,9 @@ export const draftOf = (id: string): CardData | null => {
 
 export function saveCard(card: CardData): CardData {
   const clean = applyRules(clone(card))
-  // Alcance 0 = o padrão (sem o campo)
+  // Alcance 0 = o padrão (sem o campo); -1 = sem limite fica gravado
   const pattern = (clean as any).special_effect?.pattern
-  if (pattern && !(pattern.range > 0)) delete pattern.range
+  if (pattern && !pattern.range) delete pattern.range
   // Cumulativo desmarcado = o padrão (sem o campo)
   const def = (clean as any).special_effect
   if (def && !def.cumulative) delete def.cumulative

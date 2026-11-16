@@ -88,7 +88,7 @@ export function specialEntries(def: EffectDefinitionData | null): { name: string
   const p = def.pattern
   if (p) {
     const shape = TARGET_SHAPE_LABELS[p.shape]
-    const parts = [glossaryText('shapes', shape), `Atinge: ${TARGET_SIDE_LABELS[p.side] ?? '?'}`, p.max_targets < 0 ? 'Sem limite de alvos.' : `Até ${p.max_targets} alvo(s).`, `Raio ${p.radius}.`, ...((p.range ?? 0) > 0 ? [`Alcance ${p.range}.`] : []), ...(def.cumulative ? ['Cumulativo: o mesmo alvo pode ser escolhido mais de uma vez.'] : [])]
+    const parts = [glossaryText('shapes', shape), `Atinge: ${TARGET_SIDE_LABELS[p.side] ?? '?'}`, p.max_targets < 0 ? 'Sem limite de alvos.' : `Até ${p.max_targets} alvo(s).`, `Raio ${p.radius}.`, ...((p.range ?? 0) > 0 ? [`Alcance ${p.range}.`] : (p.range ?? 0) < 0 ? ['Alcance sem limite.'] : []), ...(def.cumulative ? ['Cumulativo: o mesmo alvo pode ser escolhido mais de uma vez.'] : [])]
     out.push({ name: shape, description: parts.filter(Boolean).join('\n') })
   }
   for (const e of def.effects) if (e) {
