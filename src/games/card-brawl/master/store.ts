@@ -399,6 +399,9 @@ export function saveCard(card: CardData): CardData {
   // Alcance 0 = o padrão (sem o campo)
   const pattern = (clean as any).special_effect?.pattern
   if (pattern && !(pattern.range > 0)) delete pattern.range
+  // Cumulativo desmarcado = o padrão (sem o campo)
+  const def = (clean as any).special_effect
+  if (def && !def.cumulative) delete def.cumulative
   // passos extras de animação sem folha não entram
   for (const kind of ['summon', 'effect', 'attack']) {
     const key = kind + '_animation_extra'

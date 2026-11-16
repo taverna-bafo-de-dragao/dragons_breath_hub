@@ -1124,7 +1124,12 @@ export class BoardScene {
           const cells = this.spotsOfCells(d.cells as number[][]).slice(0, 8)
           // Ataque, Área e Projétil partem de quem ativou; numa magia, do avatar do invocador
           const origin = d.region ? null : d.source_id ? this.creatureOrigin(d.source_id) : typeof d.owner === 'number' ? this.summonerOrigin(d.owner) : null
-          const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultChain('effect', card?.element), 0, undefined, origin, d.hit !== false, this.areaSpot(d.area)) : 0
+          // Cumulativo: um golpe por escolha; a rodada k toca nos alvos que levaram mais de k golpes
+          const rounds = Array.isArray(d.hits) && d.hits.length ? this.hitRounds(d.hits as number[][]) : [cells]
+          let played = 0
+          for (const spots of rounds) {
+            played += card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', spots, defaultChain('effect', card?.element), 0, undefined, origin, d.hit !== false, this.areaSpot(d.area)) : 0
+          }
           if (!played) await this.wait(CONFIG.anim_effect_wait)
         }
         if (areaMark) this.fadeOut(areaMark)
@@ -1378,6 +1383,20 @@ export class BoardScene {
       } else out.push({ x: x * WORLD, y: y * WORLD, extent: 1 })
     }
     return out
+  }
+
+  /** Golpes de um efeito Cumulativo em rodadas: a 1ª com cada alvo, a 2ª com quem levou 2 ou mais… */
+  private hitRounds(hits: number[][]): Spot[][] {
+    const count = new Map<string, { spot: Spot; n: number }>()
+    for (const h of hits) {
+      const spot = this.spotsOfCells([h])[0]
+      if (!spot) continue
+      const key = `${spot.x},${spot.y}`
+      const entry = count.get(key)
+      if (entry) entry.n++; else count.set(key, { spot, n: 1 })
+    }
+    const most = Math.max(0, ...[...count.values()].map(e => e.n))
+    return Array.from({ length: most }, (_, k) => [...count.values()].filter(e => e.n > k).map(e => e.spot).slice(0, 8))
   }
 
   /** O ponto de um alvo que a animação atinge: o meio do token, ou o meio de uma das bordas. */

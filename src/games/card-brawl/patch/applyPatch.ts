@@ -346,7 +346,7 @@ export function updateWikiEntry(files: GameFiles, card: CardData, labels: Record
     const shape = p ? TARGET_SHAPE_LABELS[p.shape] : ''
     const shapeDesc = glossaryText(g, 'shapes', shape)
     // como a exportação do Godot: "Forma · descrição", o lado, os alvos (e o raio, quando passa de 1)
-    const reach = p ? [`Atinge: ${TARGET_SIDE_LABELS[p.side] ?? '?'}`, p.max_targets < 0 ? 'Sem limite de alvos.' : `Até ${p.max_targets} alvo(s).`, p.radius > 1 ? `Raio ${p.radius}.` : '', (p.range ?? 0) > 0 ? `Alcance ${p.range}.` : ''].filter(Boolean) : []
+    const reach = p ? [`Atinge: ${TARGET_SIDE_LABELS[p.side] ?? '?'}`, p.max_targets < 0 ? 'Sem limite de alvos.' : `Até ${p.max_targets} alvo(s).`, p.radius > 1 ? `Raio ${p.radius}.` : '', (p.range ?? 0) > 0 ? `Alcance ${p.range}.` : '', def.cumulative ? 'Cumulativo: o mesmo alvo pode ser escolhido mais de uma vez.' : ''].filter(Boolean) : []
     const target = p ? [shapeDesc ? `${shape} · ${shapeDesc}` : shape, ...reach].join('\n') : ''
     effect = { text: def.display_name || parts.join(', '), continuous: !!def.continuous, trigger, triggerDesc, parts, target }
     if (trigger) entries.push({ icon: icons.byName.get(trigger) ?? '', name: trigger, description: triggerDesc })

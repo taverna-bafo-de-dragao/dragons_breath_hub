@@ -6,7 +6,7 @@ import { ClassEffect, TriggerType } from './enums'
 import { Ev, event, type MatchEvent } from './actions'
 import * as Status from './statuses'
 import { applyEffect, describeDefinition } from './effects'
-import { EffectContext, aimCandidates, clampAim, eligibleAims, isDirectional, needsAim, resolveTargets } from './targeting'
+import { EffectContext, aimCandidates, clampAim, creaturesIn, eligibleAims, isDirectional, needsAim, resolveTargets } from './targeting'
 import type { CreatureInstance } from './creature'
 import type { MatchState } from './state'
 import type { MatchManager } from './manager'
@@ -243,7 +243,23 @@ export class TriggerBus {
 
     resolveTargets(this.state, def.pattern, ctx)
     const start = events.length
-    for (const fx of def.effects) if (fx) events.push(...applyEffect(fx, ctx))
+    // Cumulativo: cada casa escolhida é um golpe, e a mesma criatura pode levar vários
+    const rounds = TriggerBus.cumulativeRounds(this.state, def, ctx)
+    const hits: number[][] = []
+    if (rounds) {
+      const players = ctx.targetPlayers
+      rounds.forEach((chosen, k) => {
+        // quem morreu num golpe anterior não leva os seguintes
+        const targets = chosen.filter(t => t.isAlive())
+        ctx.targets = targets
+        // o invocador (quando o efeito pode atingi-lo) leva só o primeiro golpe
+        ctx.targetPlayers = k === 0 ? players : []
+        for (const t of targets) hits.push([t.anchor.x, t.anchor.y])
+        for (const fx of def.effects) if (fx) events.push(...applyEffect(fx, ctx))
+      })
+      ctx.targetPlayers = players
+      ctx.targets = [...new Set(rounds.flat())]
+    } else for (const fx of def.effects) if (fx) events.push(...applyEffect(fx, ctx))
     if (card) for (const e of events) e.data.source_card_id = card.id
     // uma área mirada aparece no tabuleiro mesmo quando não atinge ninguém
     if (events.length || (needsAim(def.pattern) && ctx.targetCells.length)) {
@@ -258,9 +274,22 @@ export class TriggerBus {
         hit: ctx.targets.length > 0,
         // a área escolhida inteira (as animações do tipo Área tocam uma vez sobre ela)
         area: ctx.targetCells.map(c => [c.x, c.y]),
+        // Cumulativo: um golpe por casa escolhida, com repetição (a animação toca uma vez por golpe)
+        ...(rounds ? { hits } : {}),
       }))
     }
     return events
+  }
+
+  /**
+   * Os golpes de um efeito Cumulativo: uma lista de alvos por casa escolhida (até max_targets
+   * casas), na ordem da escolha. null quando o efeito não é Cumulativo ou tem uma casa só.
+   */
+  private static cumulativeRounds(state: MatchState, def: EffectDefinitionData, ctx: EffectContext): CreatureInstance[][] | null {
+    const p = def.pattern
+    if (!def.cumulative || p?.shape !== TargetShape.SINGLE || ctx.aimCells.length < 2) return null
+    const aims = p.max_targets > 0 ? ctx.aimCells.slice(0, p.max_targets) : ctx.aimCells
+    return aims.map(a => creaturesIn(state, [a], p, ctx.sourcePlayer, ctx.sourceCreature))
   }
 
   private static cellsOf(ctx: EffectContext): number[][] {
@@ -285,7 +314,7 @@ export class TriggerBus {
     const valid = (cells.length ? cells : [cell]).map(c => a.cells.find(o => o.x === c.x && o.y === c.y)).filter((c): c is Cell => !!c)
     const p = a.definition.pattern
     const limit = p?.shape === TargetShape.SINGLE && p.max_targets >= 0 ? Math.max(1, p.max_targets) : p?.shape === TargetShape.SINGLE ? Infinity : 1
-    const picks = valid.filter((c, i) => valid.findIndex(o => o.x === c.x && o.y === c.y) === i).slice(0, limit)
+    const picks = (a.definition.cumulative ? valid : valid.filter((c, i) => valid.findIndex(o => o.x === c.x && o.y === c.y) === i)).slice(0, limit)
     const chosen = picks[0] ?? a.cells[0]
     const opts: TriggerOpts = { ...a.opts, aim_cell: [chosen.x, chosen.y], aim_chosen: true }
     opts.aim_cells = (picks.length ? picks : [chosen]).map(c => [c.x, c.y])

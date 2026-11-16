@@ -18,6 +18,7 @@ const DEF_FIELDS: FieldSpec[] = [
   { key: 'display_name', label: 'Nome do efeito', kind: 'text' },
   { key: 'trigger', label: 'Ativador', kind: 'select', options: OPTIONS.trigger, icon: (v: number) => TRIGGER_TYPE_LABELS[v] },
   { key: 'continuous', label: 'Contínuo (aura)', kind: 'bool' },
+  { key: 'cumulative', label: 'Cumulativo', kind: 'bool', hint: 'Alvo Único com mais de um alvo: o mesmo alvo pode ser escolhido várias vezes, e cada vez aplica os efeitos de novo' },
 ]
 const PATTERN_FIELDS: FieldSpec[] = [
   { key: 'shape', label: 'Forma', kind: 'select', options: OPTIONS.shape, icon: (v: number) => TARGET_SHAPE_LABELS[v] },

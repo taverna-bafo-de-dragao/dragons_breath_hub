@@ -38,6 +38,11 @@ export interface EffectDefinitionData {
   pattern: TargetPatternData | null
   effects: (CardEffectData | null)[]
   continuous: boolean
+  /**
+   * Cumulativo (Alvo Único com mais de um alvo): o mesmo alvo pode ser escolhido várias vezes, e
+   * cada escolha aplica os efeitos de novo (Mísseis Mágicos: 4 mísseis, todos num alvo só).
+   */
+  cumulative?: boolean
 }
 
 interface CardBase {

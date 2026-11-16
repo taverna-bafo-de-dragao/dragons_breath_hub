@@ -537,3 +537,55 @@ describe('Alvo Único com mais de um alvo: várias casas escolhidas', () => {
     expect(b.currentDef).toBeLessThan(hp[1])
   })
 })
+
+describe('Cumulativo: o mesmo alvo pode ser escolhido de novo', () => {
+  const missiles = (cumulative: boolean) => {
+    const base = card<SpellCardData>('spell_arcane_magic_missile')
+    return copyCard(base, {
+      id: `test_missiles_${cumulative}`, elemental_energy_cost: 0,
+      special_effect: { ...base.special_effect!, cumulative, pattern: { ...base.special_effect!.pattern!, can_target_summoner: false, max_targets: 4 }, effects: [fx('DamageEffect', { amount: 1 })] },
+    } as any)
+  }
+  const cast = (c: SpellCardData, cells: { x: number; y: number }[]) => {
+    CARDS.add(c)
+    giveCard(m, 0, c.id)
+    return m.submit(Action.playCard(0, c.id, cells[0], { cells }))
+  }
+  it('cada escolha aplica o efeito de novo: 3 mísseis no mesmo alvo, 1 no outro', () => {
+    const a = place(m, 'lizardfolk_gladiator', 1, at(4, 6))
+    const b = place(m, 'lizardfolk_gladiator', 1, at(9, 6))
+    const hp = [a.currentDef, b.currentDef]
+    const r = cast(missiles(true), [at(4, 6), at(4, 6), at(4, 6), at(9, 6)])
+    expect(r.ok).toBe(true)
+    expect(hp[0] - a.currentDef).toBe(3)
+    expect(hp[1] - b.currentDef).toBe(1)
+    const resolved = r.events.find(e => e.type === Ev.EFFECT_RESOLVED)!
+    expect(resolved.data.hits).toHaveLength(4)
+  })
+  it('sem Cumulativo, repetir o alvo vale uma vez só', () => {
+    const a = place(m, 'lizardfolk_gladiator', 1, at(4, 6))
+    const hp = a.currentDef
+    expect(cast(missiles(false), [at(4, 6), at(4, 6), at(4, 6)]).ok).toBe(true)
+    expect(hp - a.currentDef).toBe(1)
+  })
+  it('não passa do limite de alvos', () => {
+    const a = place(m, 'lizardfolk_gladiator', 1, at(4, 6))
+    const hp = a.currentDef
+    cast(missiles(true), Array.from({ length: 6 }, () => at(4, 6)))
+    expect(hp - a.currentDef).toBe(4)
+  })
+})
+
+describe('Cumulativo: golpe em quem já morreu', () => {
+  it('não gera dano numa criatura morta por um golpe anterior', () => {
+    const base = card<SpellCardData>('spell_arcane_magic_missile')
+    const spell = copyCard(base, { id: 'test_missiles_dead', elemental_energy_cost: 0, special_effect: { ...base.special_effect!, cumulative: true, pattern: { ...base.special_effect!.pattern!, can_target_summoner: false } } } as any)
+    CARDS.add(spell)
+    const weak = place(m, 'goblin_fighter', 1, at(4, 6))
+    weak.currentDef = 1
+    giveCard(m, 0, spell.id)
+    const r = m.submit(Action.playCard(0, spell.id, at(4, 6), { cells: [at(4, 6), at(4, 6), at(4, 6)] }))
+    expect(r.ok).toBe(true)
+    expect(r.events.filter(e => e.type === Ev.CREATURE_DAMAGED && e.data.creature_id === weak.instanceId)).toHaveLength(1)
+  })
+})

@@ -330,6 +330,20 @@ export class MatchController {
     return p.max_targets < 0 ? Infinity : p.max_targets
   }
 
+  /** O efeito em mira é Cumulativo (o mesmo alvo pode ser escolhido de novo)? */
+  pickCumulative(): boolean {
+    const def = this.ui.mode === 'choose' ? this.card(this.manager.pendingTargetChoice()?.cardId ?? '')?.special_effect
+      : this.ui.mode === 'spell' ? this.selectedHandCard()?.special_effect : null
+    return !!def?.cumulative
+  }
+
+  /** Desfaz a última escolha (Backspace). */
+  undoPick(): void {
+    if (!this.ui.picks.length) return
+    this.ui.picks.pop()
+    this.version.value++
+  }
+
   /** Uma casa pode ser escolhida como alvo agora? (a mira pedida, ou criatura visível ao alcance da magia) */
   private canPick(cell: Cell): boolean {
     if (this.ui.mode === 'choose') return !!this.manager.pendingTargetChoice()?.cells.some(c => c.x === cell.x && c.y === cell.y)
@@ -345,7 +359,8 @@ export class MatchController {
     if (!this.canPick(cell)) { this.toast(this.ui.mode === 'spell' ? 'Escolha uma criatura ao alcance.' : 'Escolha uma casa amarela.'); return }
     const who = this.state.getCreatureAt(cell)
     const same = (c: Cell) => (who ? this.state.getCreatureAt(c) === who : c.x === cell.x && c.y === cell.y)
-    const i = this.ui.picks.findIndex(same)
+    // Cumulativo: clicar de novo no mesmo alvo soma outro golpe (Backspace desfaz); senão, desmarca
+    const i = this.pickCumulative() ? -1 : this.ui.picks.findIndex(same)
     if (i >= 0) this.ui.picks.splice(i, 1)
     else this.ui.picks.push({ ...cell })
     this.version.value++

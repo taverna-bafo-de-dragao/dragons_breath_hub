@@ -69,6 +69,7 @@ function onKey(e: KeyboardEvent): void {
   if (e.key === 'Escape') { ctl.clearSelection(); return }
   // Alvo Único com mais de um alvo: Enter lança com os alvos já escolhidos (menos que o limite)
   if (e.key === 'Enter' && ctl.ui.picks.length && ctl.pickLimit() !== null) { e.preventDefault(); ctl.confirmPicks(); return }
+  if (e.key === 'Backspace' && ctl.ui.picks.length) { e.preventDefault(); ctl.undoPick(); return }
   if (e.key.toLowerCase() === 'd') { ctl.draw(); return }
   if (e.key === ' ') { e.preventDefault(); ctl.endTurn() }
 }
@@ -124,7 +125,9 @@ const hint = computed(() => {
   const limit = ctl.pickLimit()
   if (limit !== null) {
     const n = ctl.ui.picks.length
-    return n ? `${n} de ${limit === Infinity ? 'quantos quiser' : `até ${limit}`} alvo(s): Confirmar (ou Enter) lança já; escolha mais ou clique de novo para desmarcar.` : `Escolha de 1 ${limit === Infinity ? 'a quantos quiser' : `até ${limit}`} alvos e confirme.`
+    const max = limit === Infinity ? 'quantos quiser' : `até ${limit}`
+    if (ctl.pickCumulative()) return n ? `${n} de ${max} golpe(s), o mesmo alvo pode repetir: Confirmar (ou Enter) lança já; Backspace desfaz.` : `Escolha ${max} golpes (o mesmo alvo pode repetir) e confirme.`
+    return n ? `${n} de ${max} alvo(s): Confirmar (ou Enter) lança já; escolha mais ou clique de novo para desmarcar.` : `Escolha de 1 ${limit === Infinity ? 'a quantos quiser' : `até ${limit}`} alvos e confirme.`
   }
   switch (ctl.ui.mode) {
     case 'choose': return 'Escolha onde soltar o efeito (casas amarelas); o cursor mostra a área.'
@@ -215,7 +218,7 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
       </button>
     </div>
     <div class="hud-hint" :class="{ mine: myTurn }"><GameIcon v-for="n in hintIcons" :key="n" :name="n" :size="16" />{{ hint }}</div>
-    <button v-if="pickCount" class="hud-picks cb-btn primary" @click="ctl.confirmPicks()">Confirmar {{ pickCount }} alvo{{ pickCount === 1 ? '' : 's' }}</button>
+    <button v-if="pickCount" class="hud-picks cb-btn primary" @click="ctl.confirmPicks()">Confirmar {{ pickCount }} {{ ctl.pickCumulative() ? 'golpe' : 'alvo' }}{{ pickCount === 1 ? '' : 's' }}</button>
 
     <!-- oponente e registro (direita) -->
     <div class="hud-right">
