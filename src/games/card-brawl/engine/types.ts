@@ -13,7 +13,14 @@ export interface TargetPatternData {
   filter: number
   filter_value?: number
   max_targets: number
+  /** Tamanho da área (Pessoal, Linha, Cone, Cruz, Explosão, Quadrado). */
   radius: number
+  /**
+   * Alcance da mira: até quantas casas de distância o efeito pode ser mirado (RULE_CHANGES #21).
+   * Magia: a partir do invocador; criatura: a partir do corpo dela. Ausente ou 0: magia mira em
+   * qualquer casa e criatura usa o raio, como antes.
+   */
+  range?: number
   can_target_summoner: boolean
 }
 

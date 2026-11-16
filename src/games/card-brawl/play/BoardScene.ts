@@ -54,6 +54,7 @@ const HIGHLIGHT: Record<Highlight, { color: number; alpha: number; border?: bool
   ally: { color: 0x8be04e, alpha: 0.3, border: true },
   threat: { color: 0xff5a4f, alpha: 0.08 },
   area: { color: 0xff7326, alpha: 0.42, border: true },
+  range: { color: 0xff9d2e, alpha: 0.1 },
 }
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif'
 

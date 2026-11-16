@@ -5,7 +5,7 @@ import { applyEffect } from '../effects'
 import { ClassEffect, Collection, CreatureClass, Element, StatusId, TargetFilter, TargetShape, TargetSide, TriggerType } from '../enums'
 import { breakdown } from '../cost'
 import { collectionsOf, hasClass } from '../cards'
-import { matchesFilter } from '../targeting'
+import { aimCandidates, matchesFilter } from '../targeting'
 import { NO_OVERRIDE } from '../creature'
 import { QuestCondition } from '../types'
 import { StatusEffect } from '../statuses'
@@ -456,5 +456,44 @@ describe('#20 zona de invocação até a criatura mais longe', () => {
     const c = place(m, 'goblin_fighter', 0, at(2, 3))
     c.currentDef = 0
     expect(m.deploymentFrontRow(0)).toBe(H - rows())
+  })
+})
+
+describe('#21 Alcance e Raio separados', () => {
+  const blastSpell = (range: number | undefined, radius = 1): SpellCardData => {
+    const base = CARDS.all().find(c => c.$class === 'SpellCard' && (c as SpellCardData).special_effect) as SpellCardData
+    return copyCard(base, {
+      id: `range_test_${range}_${radius}`, elemental_energy_cost: 0,
+      special_effect: definition(pattern(TargetShape.BLAST, { side: TargetSide.ENEMY, radius, max_targets: -1, ...(range ? { range } : {}) }), [fx('DamageEffect', { amount: 1 })], TriggerType.NONE),
+    } as any)
+  }
+  const cast = (card: SpellCardData, cell: { x: number; y: number }) => {
+    CARDS.add(card)
+    giveCard(m, 0, card.id)
+    return m.submit(Action.playCard(0, card.id, cell))
+  }
+  it('magia com Alcance: mira até tantas casas do invocador; fora disso é recusada', () => {
+    // jogador 0 fica embaixo: a fileira 11 está a 1 casa, a fileira 8 a 4
+    expect(cast(blastSpell(4), at(5, 8)).ok).toBe(true)
+    const r = cast(blastSpell(4), at(5, 7))
+    expect(r.ok).toBe(false)
+    expect(r.reason).toBe('spell_out_of_range')
+    expect(m.state.getPlayer(0).hand).toContain('range_test_4_1')
+  })
+  it('criatura: o Alcance é até onde mira a partir do corpo; sem ele, vale o Raio', () => {
+    const far = (p: ReturnType<typeof pattern>) => Math.max(...aimCandidates(p, at(8, 6)).map(c => Math.max(Math.abs(c.x - 8), Math.abs(c.y - 6))))
+    expect(far(pattern(TargetShape.BLAST, { radius: 1, range: 3 }))).toBe(3)
+    expect(far(pattern(TargetShape.BLAST, { radius: 2 }))).toBe(2)
+  })
+  it('magia sem Alcance mira em qualquer casa, como antes', () => {
+    expect(cast(blastSpell(undefined), at(5, 0)).ok).toBe(true)
+  })
+  it('o Raio só muda a área: Alcance grande com Raio 1 atinge só a vizinhança da mira', () => {
+    const near = place(m, 'goblin_fighter', 1, at(5, 2))
+    const far = place(m, 'goblin_fighter', 1, at(5, 5))
+    const hpNear = near.currentDef, hpFar = far.currentDef
+    expect(cast(blastSpell(12, 1), at(5, 3)).ok).toBe(true)
+    expect(near.currentDef).toBeLessThan(hpNear)
+    expect(far.currentDef).toBe(hpFar)
   })
 })

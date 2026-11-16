@@ -396,6 +396,9 @@ export const draftOf = (id: string): CardData | null => {
 
 export function saveCard(card: CardData): CardData {
   const clean = applyRules(clone(card))
+  // Alcance 0 = o padrão (sem o campo)
+  const pattern = (clean as any).special_effect?.pattern
+  if (pattern && !(pattern.range > 0)) delete pattern.range
   // passos extras de animação sem folha não entram
   for (const kind of ['summon', 'effect', 'attack']) {
     const key = kind + '_animation_extra'

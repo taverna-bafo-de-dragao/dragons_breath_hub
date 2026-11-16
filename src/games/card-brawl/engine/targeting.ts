@@ -227,7 +227,24 @@ export function resolveTargets(state: MatchState, p: TargetPatternData | null, c
   }
 }
 
-export const aimReach = (p: TargetPatternData | null) => (p ? Math.max(1, p.radius) : 1)
+/** Alcance da mira de uma criatura (casas a partir do corpo): o Alcance, ou o raio se não tem. */
+export const aimReach = (p: TargetPatternData | null) => (!p ? 1 : (p.range ?? 0) > 0 ? p.range! : Math.max(1, p.radius))
+
+/**
+ * Distância de uma casa até o invocador: ele fica fora do tabuleiro, uma casa além da última
+ * fileira do lado dele (RULE_CHANGES #14), então a fileira dele está a 1 casa.
+ */
+export const summonerDistance = (index: number, cell: Cell): number => (index === 0 ? HEIGHT - cell.y : cell.y + 1)
+
+/** Alcance da mira de uma magia (casas a partir do invocador); -1 = sem limite. */
+export const spellRange = (p: TargetPatternData | null): number => ((p?.range ?? 0) > 0 ? p!.range! : -1)
+
+/** A mira de uma magia está ao alcance do invocador que a lança? (sem mira ou sem Alcance: sempre) */
+export function spellAimInRange(p: TargetPatternData | null, index: number, cell: Cell): boolean {
+  const r = spellRange(p)
+  if (r < 0 || !needsAim(p)) return true
+  return summonerDistance(index, cell) <= r
+}
 
 /** Pontos de mira oferecidos: as 4 direções (Linha/Cone) ou um quadrado do tamanho do raio. */
 export function aimCandidates(p: TargetPatternData | null, origin: Cell, extent = 1): Cell[] {

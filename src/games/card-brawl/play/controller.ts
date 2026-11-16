@@ -7,8 +7,8 @@ import { Action, Ev, type ActionResult, type MatchAction, type MatchEvent } from
 import { cardType, isCreature, isSpell, printedClassEffects } from '../engine/cards'
 import { CardType, ClassEffect, MatchPhase, TargetShape } from '../engine/enums'
 import { MatchManager } from '../engine/manager'
-import { cellKey, footprint, footprintReach, isInside } from '../engine/board'
-import { cellsFor, isDirectional, needsAim } from '../engine/targeting'
+import { HEIGHT, WIDTH, cellKey, footprint, footprintReach, isInside } from '../engine/board'
+import { cellsFor, isDirectional, needsAim, spellAimInRange, spellRange } from '../engine/targeting'
 import type { CreatureInstance } from '../engine/creature'
 import type { CardData, Cell } from '../engine/types'
 
@@ -36,7 +36,7 @@ export type Mode =
   | 'attack'    // Atacar (menu): escolher o inimigo
   | 'choose'    // o motor pediu uma mira
 
-export type Highlight = 'deploy' | 'move' | 'attack' | 'aim' | 'choose' | 'ally' | 'threat' | 'area'
+export type Highlight = 'deploy' | 'move' | 'attack' | 'aim' | 'choose' | 'ally' | 'threat' | 'area' | 'range'
 
 /** Animação no avatar do invocador: uma folha de efeito (opcional) e a marca com ícone e valor. */
 export interface SummonerFx { key: number; src?: string; row?: number; fps?: number; tint?: string | null; pixel?: { id: string; color: number | null }; badge?: { icon: string; text: string; tone: 'up' | 'down' } }
@@ -63,6 +63,7 @@ const REASONS: Record<string, string> = {
   not_enough_hp: 'Vida insuficiente para o Ritual.',
   not_enough_exp: 'EXP insuficiente.',
   not_enough_elemental_energy: 'Energia Elemental insuficiente.',
+  spell_out_of_range: 'Fora do alcance da magia.',
   creature_not_found: 'Criatura não encontrada.',
   not_your_creature: 'Essa criatura não é sua.',
   wrong_creature_class: 'Classe de criatura errada para esta carta.',
@@ -646,12 +647,17 @@ export class MatchController {
       for (const c of this.manager.getDeploymentCells(this.human, this.manager.extentOf(card))) set(c, 'deploy')
     } else if (mode === 'spell' && isSpell(card)) {
       const p = card.special_effect?.pattern ?? null
+      // Alcance (RULE_CHANGES #21): as casas que a magia pode mirar, a partir do invocador
+      const inRange = (c: { x: number; y: number }) => spellAimInRange(p, this.human, c)
+      if (needsAim(p) && spellRange(p) >= 0) {
+        for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) if (inRange({ x, y })) set({ x, y }, 'range')
+      }
       // a criatura escondida do oponente não é marcada (nem revela onde está)
       if (needsAim(p) || p?.shape === TargetShape.ALL) {
-        for (const c of this.state.getCreatures()) if (c.canBeTargetedBy(this.human)) for (const f of c.getFootprint()) set(f, 'aim')
+        for (const c of this.state.getCreatures()) if (c.canBeTargetedBy(this.human)) for (const f of c.getFootprint()) if (!needsAim(p) || inRange(f)) set(f, 'aim')
       }
       // a área da magia na casa sob o cursor (Linha/Cone apontam para a frente do jogador)
-      if (p && hover && needsAim(p) && p.shape !== TargetShape.SINGLE) {
+      if (p && hover && needsAim(p) && p.shape !== TargetShape.SINGLE && inRange(hover)) {
         const facing = isDirectional(p) ? (this.human === 0 ? { x: 0, y: -1 } : { x: 0, y: 1 }) : { x: 0, y: 0 }
         for (const c of cellsFor(p, hover, hover, facing)) if (isInside(c)) set(c, 'area')
       }

@@ -14,7 +14,7 @@ import { type PlayerState } from './player'
 import { Rng } from './rng'
 import * as Status from './statuses'
 import { STATUS_TABLE, StatusEffect, statusLabel } from './statuses'
-import { EffectContext, allCells, blastCells, coneCells, crossCells, directionTo, lineCells, personalCells, resolveTargets, squareCells } from './targeting'
+import { EffectContext, allCells, blastCells, coneCells, crossCells, directionTo, lineCells, personalCells, resolveTargets, spellAimInRange, squareCells } from './targeting'
 import { TriggerBus, type TriggerOpts } from './triggers'
 import { applyEffect, isAuraEffect } from './effects'
 import { QuestCondition } from './types'
@@ -348,6 +348,9 @@ export class MatchManager {
   private playSpell(action: MatchAction, p: PlayerState, card: SpellCardData): ActionResult {
     const required = this.getSpellCost(p.index, card)
     if (this.state.getSpellEnergy(p.index, card.element) < required) return failure('not_enough_elemental_energy')
+    // Alcance (RULE_CHANGES #21): a mira não passa de tantas casas do invocador
+    const pattern = card.special_effect?.pattern ?? null
+    if (MatchManager.aimCells(action).some(([x, y]) => !spellAimInRange(pattern, p.index, { x, y }))) return failure('spell_out_of_range')
     p.removeFromHand(card.id)
     p.graveyard.push(card.id)
     p.spellsCast += 1

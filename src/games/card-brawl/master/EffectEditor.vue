@@ -22,7 +22,8 @@ const DEF_FIELDS: FieldSpec[] = [
 const PATTERN_FIELDS: FieldSpec[] = [
   { key: 'shape', label: 'Forma', kind: 'select', options: OPTIONS.shape, icon: (v: number) => TARGET_SHAPE_LABELS[v] },
   { key: 'side', label: 'Lado', kind: 'select', options: OPTIONS.side },
-  { key: 'radius', label: 'Raio / alcance', kind: 'number', min: 0 },
+  { key: 'radius', label: 'Raio', kind: 'number', min: 0, hint: 'tamanho da área' },
+  { key: 'range', label: 'Alcance', kind: 'number', min: 0, hint: 'até quantas casas pode ser mirado (0 = magia: qualquer casa; criatura: o raio)' },
   { key: 'max_targets', label: 'Alvos (-1 = todos)', kind: 'number', min: -1 },
   { key: 'can_target_summoner', label: 'Pode atingir o invocador', kind: 'bool' },
   { key: 'filter', label: 'Filtro', kind: 'select', options: OPTIONS.filter, icon: (v: number) => `Filtro: ${FILTER_LABELS[v]}` },
