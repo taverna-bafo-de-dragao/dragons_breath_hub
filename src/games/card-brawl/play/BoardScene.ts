@@ -128,6 +128,8 @@ const SPENT_TINT = [0.55, 0.55, 0.6]
 
 interface Token {
   lunge: { dx: number; dy: number; t: number } | null
+  /** Para onde o sprite olha: 1 = direita (as do jogador), -1 = esquerda (as do oponente); vira ao atacar. */
+  facing: 1 | -1
   root: Container
   body: Container
   /** O sprite da criatura. */
@@ -171,6 +173,8 @@ interface Live {
   actorSize: number | null
   actorOffset: Point
   pixel: boolean
+  /** Folha espelhada (sobre um token virado para a esquerda); o pixelfx espelha no próprio efeito. */
+  mirror?: boolean
   /** Duração de uma passada, em segundos reais. */
   duration: number
   /** Avança dt segundos; true quando acabou. */
@@ -550,7 +554,7 @@ export class BoardScene {
     const statusBar = new Container()
     root.addChild(glow, body, statusBar)
     this.tokens.addChild(root)
-    const t: Token = { lunge: null, root, body, sprite: null, fade: 1, statusBar, statusKey: '', statusIcons: new Map(), statusFx: new Map(), cardId: c.card.id, glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
+    const t: Token = { lunge: null, facing: c.ownerIndex === this.ctl.human ? 1 : -1, root, body, sprite: null, fade: 1, statusBar, statusKey: '', statusIcons: new Map(), statusFx: new Map(), cardId: c.card.id, glow, aura: null, hidden: false, spent: false, extent: c.getExtent(), target: { x: 0, y: 0 }, owner: c.ownerIndex }
     void this.framesFor(c.card.id).then(frames => {
       if (root.destroyed) return
       if (!frames) {
@@ -614,13 +618,18 @@ export class BoardScene {
     const sprite = t.sprite
     if (!sprite) return
     const native = Math.max(sprite.texture.width, sprite.texture.height)
-    sprite.scale.set(Math.max(1, Math.floor(s / native)))
-    sprite.x = Math.floor((s - sprite.width) / 2)
-    sprite.y = Math.floor((s - sprite.height) / 2)
+    const k = Math.max(1, Math.floor(s / native))
+    const w = sprite.texture.width * k, h = sprite.texture.height * k
+    // virado para a esquerda: espelhado (flip h), no mesmo lugar
+    sprite.scale.set(k * t.facing, k)
+    sprite.x = Math.floor((s - w) / 2) + (t.facing < 0 ? w : 0)
+    sprite.y = Math.floor((s - h) / 2)
   }
 
   private drawToken(t: Token, c: CreatureInstance): void {
     const s = WORLD * t.extent
+    // trocou de lado (Controle Mental): olha para o lado do novo dono
+    if (t.owner !== c.ownerIndex) { t.owner = c.ownerIndex; this.turnToken(t, c.ownerIndex === this.ctl.human ? 1 : -1) }
     const mine = c.ownerIndex === this.ctl.human
     // com um efeito dela ainda na fila (condição, efeito de classe, controle), a aparência espera a
     // animação dele: o que o motor já aplicou não aparece antes
@@ -685,7 +694,8 @@ export class BoardScene {
         const sprite = this.spriteFor(c.card.id)
         const s = WORLD * t.extent, native = sprite ? Math.max(sprite.w, sprite.h) : 16
         const look = sprite ? { sprite, fill: Math.min(1, (native * Math.max(1, Math.floor(s / native))) / s) } : null
-        const live = visual ? await this.makeLive(visual, { look, repeat: true }) : null
+        // espelhada como o token (virado para a esquerda)
+        const live = visual ? await this.makeLive(visual, { look, repeat: true, flip: t.facing < 0 }) : null
         // a condição pode ter acabado (ou o token sumido) enquanto carregava
         if (!live) { if (t.statusFx.get(id) === null) t.statusFx.delete(id); return }
         if (t.root.destroyed || t.statusFx.get(id) !== null) { live.destroy(); return }
@@ -1348,7 +1358,7 @@ export class BoardScene {
     if (mode === 'area' && (area || targets.length)) {
       const c = area ? null : this.centroid(targets)
       const at: Spot = area ?? (targets.length === 1 ? targets[0] : { x: c!.x - WORLD / 2, y: c!.y - WORLD / 2, extent: 1 })
-      const live = await this.makeLive(v, { look: this.creatureLookAt(at) })
+      const live = await this.makeLive(v, { look: this.creatureLookAt(at), flip: this.facesLeftAt(at) })
       if (!live) { onMid?.(); return }
       this.placeOnSpot(live, at, null)
       this.fx.addChild(live.node)
@@ -1408,7 +1418,7 @@ export class BoardScene {
       return
     }
     await Promise.all(spots.map(async (at, j) => {
-      const live = await this.makeLive(v, { look: this.creatureLookAt(at) })
+      const live = await this.makeLive(v, { look: this.creatureLookAt(at), flip: this.facesLeftAt(at) })
       if (!live) { if (j === 0) onMid?.(); return }
       this.placeOnSpot(live, at, side)
       this.fx.addChild(live.node)
@@ -1541,7 +1551,7 @@ export class BoardScene {
     anim.onComplete = () => { ended = true }
     anim.play()
     return {
-      node: anim, pixel: false, actorSize: null, actorOffset: { x: 0, y: 0 }, duration: frames.length / Math.max(1, v.fps),
+      node: anim, pixel: false, mirror: !!o.flip && o.angle === undefined, actorSize: null, actorOffset: { x: 0, y: 0 }, duration: frames.length / Math.max(1, v.fps),
       step: () => ended,
       destroy: () => { if (!anim.destroyed) anim.destroy() },
     }
@@ -1563,6 +1573,7 @@ export class BoardScene {
       n.scale.set((size * CONFIG.anim_sheet_scale) / FX_FRAME)
       n.position.set(at.x + size / 2, at.y + size / 2)
     }
+    if (live.mirror) n.scale.x = -Math.abs(n.scale.x)
     // o ponto atingido: o meio do token, ou uma borda dele
     n.position.set(n.position.x + o.x * size, n.position.y + o.y * size)
   }
@@ -1673,7 +1684,7 @@ export class BoardScene {
   }
 
   /** O sprite da criatura que ocupa exatamente esta área (e quanto do token ele ocupa). */
-  private creatureLookAt(at: { x: number; y: number; extent: number }): { sprite: SpriteInfo; fill: number } | null {
+  private creatureLookAt(at: { x: number; y: number; extent: number }): { sprite: SpriteInfo; fill: number; flip: boolean } | null {
     for (const [id, t] of this.tokenMap) {
       if (t.target.x !== at.x || t.target.y !== at.y || t.extent !== at.extent) continue
       // pela carta do token: na morte, a criatura já saiu do motor, mas o corpo dela ainda é o personagem
@@ -1682,9 +1693,27 @@ export class BoardScene {
       if (!sprite) return null
       // o token desenha o sprite em escala inteira, centrado: o mesmo aqui
       const s = WORLD * t.extent, native = Math.max(sprite.w, sprite.h)
-      return { sprite, fill: Math.min(1, (native * Math.max(1, Math.floor(s / native))) / s) }
+      return { sprite, fill: Math.min(1, (native * Math.max(1, Math.floor(s / native))) / s), flip: t.facing < 0 }
     }
     return null
+  }
+
+  /** O token neste lugar olha para a esquerda? (as animações sobre ele são espelhadas como ele) */
+  private facesLeftAt(at: { x: number; y: number; extent: number }): boolean {
+    for (const t of this.tokenMap.values()) if (t.target.x === at.x && t.target.y === at.y && t.extent === at.extent) return t.facing < 0
+    // sem token ainda (invocação): pelo lado da criatura que está ali no motor
+    const c = this.ctl.state.getCreatureAt({ x: Math.round(at.x / WORLD), y: Math.round(at.y / WORLD) })
+    return !!c && !c.isObject && c.ownerIndex !== this.ctl.human
+  }
+
+  /** Vira o token para um lado (o sprite e as animações contínuas presas nele). */
+  private turnToken(t: Token, facing: 1 | -1): void {
+    if (t.facing === facing) return
+    t.facing = facing
+    this.sizeToken(t)
+    // as condições em laço refazem espelhadas como o token
+    const id = [...this.tokenMap].find(([, x]) => x === t)?.[0]
+    if (id !== undefined && t.statusFx.size) { this.clearStatusFx(t); this.refreshStatus(id) }
   }
 
   private lungeAt(attackerId: number, target: { x: number; y: number; extent: number } | null): void {
@@ -1693,6 +1722,8 @@ export class BoardScene {
     const s = WORLD
     const ax = t.target.x + (t.extent * s) / 2, ay = t.target.y + (t.extent * s) / 2
     const bx = target.x + (target.extent * s) / 2, by = target.y + (target.extent * s) / 2
+    // ao atacar, vira para o lado do alvo (alvo na mesma coluna: continua como está)
+    if (Math.abs(bx - ax) > 1) this.turnToken(t, bx < ax ? -1 : 1)
     const len = Math.hypot(bx - ax, by - ay) || 1
     t.lunge = { dx: (bx - ax) / len, dy: (by - ay) / len, t: 0 }
   }
