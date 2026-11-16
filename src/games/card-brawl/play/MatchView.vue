@@ -67,6 +67,8 @@ watch(() => [ctl.version.value, ctl.ui.mode, ctl.ui.creatureId, ctl.ui.handIndex
 function onKey(e: KeyboardEvent): void {
   if ((e.target as HTMLElement)?.tagName?.match(/input|textarea|select/i)) return
   if (e.key === 'Escape') { ctl.clearSelection(); return }
+  // Alvo Único com mais de um alvo: Enter lança com os alvos já escolhidos (menos que o limite)
+  if (e.key === 'Enter' && ctl.ui.picks.length && ctl.pickLimit() !== null) { e.preventDefault(); ctl.confirmPicks(); return }
   if (e.key.toLowerCase() === 'd') { ctl.draw(); return }
   if (e.key === ' ') { e.preventDefault(); ctl.endTurn() }
 }
@@ -122,7 +124,7 @@ const hint = computed(() => {
   const limit = ctl.pickLimit()
   if (limit !== null) {
     const n = ctl.ui.picks.length
-    return `Escolha ${limit === Infinity ? 'os alvos' : `até ${limit} alvos`} (${n} escolhido${n === 1 ? '' : 's'}); clique de novo para desmarcar.`
+    return n ? `${n} de ${limit === Infinity ? 'quantos quiser' : `até ${limit}`} alvo(s): Confirmar (ou Enter) lança já; escolha mais ou clique de novo para desmarcar.` : `Escolha de 1 ${limit === Infinity ? 'a quantos quiser' : `até ${limit}`} alvos e confirme.`
   }
   switch (ctl.ui.mode) {
     case 'choose': return 'Escolha onde soltar o efeito (casas amarelas); o cursor mostra a área.'

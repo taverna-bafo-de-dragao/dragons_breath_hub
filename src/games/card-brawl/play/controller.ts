@@ -354,7 +354,8 @@ export class MatchController {
 
   /** Lança com os alvos escolhidos. */
   confirmPicks(): void {
-    const picks = [...this.ui.picks]
+    // casas simples (ui.picks é reativo): a ação vai para o Worker da IA
+    const picks = this.ui.picks.map(c => ({ x: c.x, y: c.y }))
     if (!picks.length) return
     if (this.ui.mode === 'choose') {
       const r = this.submit(Action.chooseTarget(this.human, picks[0], picks))

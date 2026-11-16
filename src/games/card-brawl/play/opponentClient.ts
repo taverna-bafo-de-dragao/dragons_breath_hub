@@ -33,7 +33,9 @@ export class OpponentClient {
 
   /** Toda ação aceita pela partida real vai para o espelho do Worker. */
   observe(action: MatchAction): void {
-    if (this.worker) this.post({ kind: 'observe', action: structuredClone(action) })
+    // cópia em JSON: a ação pode trazer objetos reativos da interface (casas escolhidas), que o
+    // structuredClone recusa, e a exceção interromperia a jogada no meio
+    if (this.worker) this.post({ kind: 'observe', action: JSON.parse(JSON.stringify(action)) })
   }
 
   /** O próximo passo do oponente. */
