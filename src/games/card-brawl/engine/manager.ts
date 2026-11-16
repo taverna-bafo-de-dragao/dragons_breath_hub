@@ -761,11 +761,25 @@ export class MatchManager {
     return d >= 0 && d + 1 <= attacker.getAttackRange()
   }
 
-  /** Jogador 0 invoca nas 4 linhas de baixo; jogador 1 nas 4 de cima. */
+  /**
+   * A fileira mais avançada (em direção ao inimigo) em que o jogador pode invocar: as fileiras de
+   * invocação do lado dele (deployment_rows) e, além delas, até a casa da criatura dele que estiver
+   * mais longe. RULE_CHANGES #20.
+   */
+  deploymentFrontRow(index: number): number {
+    let front = index === 0 ? HEIGHT - CONFIG.deployment_rows : CONFIG.deployment_rows - 1
+    for (const c of this.state.getCreatures(index)) {
+      for (const cell of c.getFootprint()) front = index === 0 ? Math.min(front, cell.y) : Math.max(front, cell.y)
+    }
+    return front
+  }
+
+  /** Jogador 0 invoca de baixo até a fileira da frente; jogador 1, de cima até ela. */
   isInDeploymentZone(index: number, anchor: Cell, extent = 1): boolean {
+    const front = this.deploymentFrontRow(index)
     for (const c of footprint(anchor, extent)) {
       if (!isInside(c)) return false
-      if (index === 0 ? c.y < HEIGHT - CONFIG.deployment_rows : c.y >= CONFIG.deployment_rows) return false
+      if (index === 0 ? c.y < front : c.y > front) return false
     }
     return true
   }

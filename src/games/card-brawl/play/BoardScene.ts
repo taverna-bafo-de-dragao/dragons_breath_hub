@@ -473,17 +473,27 @@ export class BoardScene {
     for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
       g.rect(x * s + 1, y * s + 1, s - 2, s - 2).fill((x + y) % 2 ? cellA : cellB)
     }
-    // zonas de invocação: as 4 linhas de cada lado, com uma borda discreta na cor do dono
-    const mineTop = (this.ctl.human === 0 ? HEIGHT - CONFIG.deployment_rows : 0) * s
-    const theirsTop = (this.ctl.human === 0 ? 0 : HEIGHT - CONFIG.deployment_rows) * s
-    g.rect(0, mineTop, WIDTH * s, CONFIG.deployment_rows * s).fill({ color: COLORS.mine, alpha: 0.035 })
-    g.rect(0, theirsTop, WIDTH * s, CONFIG.deployment_rows * s).fill({ color: COLORS.theirs, alpha: 0.035 })
-    g.rect(1, mineTop + 1, WIDTH * s - 2, CONFIG.deployment_rows * s - 2).stroke({ width: 2, color: COLORS.mine, alpha: 0.25 })
-    g.rect(1, theirsTop + 1, WIDTH * s - 2, CONFIG.deployment_rows * s - 2).stroke({ width: 2, color: COLORS.theirs, alpha: 0.25 })
+    // zonas de invocação: do lado de cada um até a fileira da frente (as fileiras de invocação, ou a
+    // criatura dele mais avançada: RULE_CHANGES #20), com uma borda discreta na cor do dono
+    const fronts = this.deployFronts()
+    this.frontsKey = fronts.join(',')
+    for (const index of [0, 1]) {
+      const top = index === 0 ? fronts[0] : 0
+      const rows = index === 0 ? HEIGHT - fronts[0] : fronts[1] + 1
+      const color = index === this.ctl.human ? COLORS.mine : COLORS.theirs
+      g.rect(0, top * s, WIDTH * s, rows * s).fill({ color, alpha: 0.035 })
+      g.rect(1, top * s + 1, WIDTH * s - 2, rows * s - 2).stroke({ width: 2, color, alpha: 0.25 })
+    }
     g.rect(0, 0, WIDTH * s, HEIGHT * s).stroke({ width: 3, color: COLORS.line })
   }
 
+  /** A fileira da frente da zona de invocação de cada jogador (0 e 1). */
+  private deployFronts(): number[] { return [0, 1].map(i => this.ctl.manager.deploymentFrontRow(i)) }
+  /** As fileiras da frente com que a grade foi desenhada (a zona cresce com as criaturas). */
+  private frontsKey = ''
+
   private drawMarks(): void {
+    if (this.deployFronts().join(',') !== this.frontsKey) this.drawGrid()
     const g = this.marks, s = WORLD
     g.clear()
     for (const [key, kind] of this.ctl.highlights()) {

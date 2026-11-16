@@ -425,3 +425,36 @@ describe('animação do dano ao invocador', () => {
     expect(events.findIndex(e => e.type === Ev.CREATURE_DIED)).toBeLessThan(events.indexOf(hit))
   })
 })
+
+describe('#20 zona de invocação até a criatura mais longe', () => {
+  const H = 12, rows = () => CONFIG.deployment_rows
+  it('sem criatura além das fileiras de invocação, valem só elas', () => {
+    expect(m.deploymentFrontRow(0)).toBe(H - rows())
+    expect(m.deploymentFrontRow(1)).toBe(rows() - 1)
+    expect(m.isInDeploymentZone(0, at(3, H - rows() - 1))).toBe(false)
+  })
+  it('a zona vai até a fileira da criatura mais avançada, e a invocação ali é aceita', () => {
+    place(m, 'goblin_fighter', 0, at(2, 3))
+    place(m, 'goblin_fighter', 0, at(9, 6))
+    expect(m.deploymentFrontRow(0)).toBe(3)
+    expect(m.isInDeploymentZone(0, at(14, 3))).toBe(true)
+    expect(m.isInDeploymentZone(0, at(14, 2))).toBe(false)
+    giveCard(m, 0, 'goblin_archer')
+    grantExp(m, 0, 5)
+    expect(m.submit(Action.playCard(0, 'goblin_archer', at(14, 3))).ok).toBe(true)
+  })
+  it('vale para o jogador de cima, conta o corpo inteiro de criaturas grandes e não muda a zona do outro', () => {
+    const big = CARDS.all().find(c => c.$class === 'CreatureCard' && (c as CreatureCardData).size === 1) as CreatureCardData
+    placeCard(m, big, 1, at(5, 7))
+    // 2x2 em (5,7): ocupa as fileiras 7 e 8
+    expect(m.deploymentFrontRow(1)).toBe(8)
+    expect(m.isInDeploymentZone(1, at(0, 8))).toBe(true)
+    expect(m.isInDeploymentZone(1, at(0, 9))).toBe(false)
+    expect(m.deploymentFrontRow(0)).toBe(H - rows())
+  })
+  it('criatura morta não estende a zona', () => {
+    const c = place(m, 'goblin_fighter', 0, at(2, 3))
+    c.currentDef = 0
+    expect(m.deploymentFrontRow(0)).toBe(H - rows())
+  })
+})

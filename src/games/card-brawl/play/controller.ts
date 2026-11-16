@@ -57,7 +57,7 @@ const REASONS: Record<string, string> = {
   deck_empty: 'O baralho acabou.',
   card_not_in_hand: 'Essa carta não está na mão.',
   out_of_bounds: 'Fora do tabuleiro.',
-  outside_deployment_zone: 'Invoque nas 4 linhas do seu lado.',
+  outside_deployment_zone: 'Invoque do seu lado, até a fileira da sua criatura mais avançada.',
   cell_occupied: 'Casa ocupada.',
   card_has_no_ritual: 'Essa criatura não tem Ritual.',
   not_enough_hp: 'Vida insuficiente para o Ritual.',
