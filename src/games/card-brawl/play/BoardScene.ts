@@ -11,7 +11,7 @@ import { HEIGHT, WIDTH, cellKey } from '../engine/board'
 import { Ev, type MatchEvent } from '../engine/actions'
 import { MatchManager } from '../engine/manager'
 import type { CreatureInstance } from '../engine/creature'
-import { CLASS_EFFECT_LABELS, CardType, ClassEffect, ELEMENT_LABELS, ELEMENT_STATUS_LADDER, StatusId } from '../engine/enums'
+import { CLASS_EFFECT_LABELS, CardType, ClassEffect, ELEMENT_LABELS, ELEMENT_STATUS_LADDER, StatusId, TargetShape } from '../engine/enums'
 import { statusLabel } from '../engine/statuses'
 import { cardType } from '../engine/cards'
 import { gameIcon, statusElement } from '../icons'
@@ -194,6 +194,8 @@ export class BoardScene {
   /** O que já está desenhado do cenário (para só refazer quando muda). */
   private scenarioKey = ''
   private marks = new Graphics()
+  /** Destaque das casas de um efeito em área enquanto ele toca (sob os tokens). */
+  private areaLayer = new Container()
   private hover = new Graphics()
   private tokens = new Container()
   private fx = new Container()
@@ -232,7 +234,7 @@ export class BoardScene {
   async init(): Promise<void> {
     await this.app.init({ background: COLORS.bg, antialias: false, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, width: 800, height: 600 })
     this.host.appendChild(this.app.canvas)
-    this.board.addChild(this.grid, this.weatherLayer, this.weatherMask, this.regionsG, this.marks, this.hover, this.tokens, this.fx)
+    this.board.addChild(this.grid, this.weatherLayer, this.weatherMask, this.regionsG, this.marks, this.areaLayer, this.hover, this.tokens, this.fx)
     this.weatherLayer.mask = this.weatherMask
     this.app.stage.addChild(this.board)
     this.bindGestures(this.app.canvas)
@@ -1066,6 +1068,9 @@ export class BoardScene {
           return
         }
         this.showWide()
+        // efeito em área (de qualquer jogador): as casas da área ficam destacadas da ativação até o
+        // fim da animação do efeito
+        const areaMark = this.markArea(d)
         {
           // efeito especial ativado (com ou sem casas atingidas): zoom mínimo até a última animação, a
           // carta apresentada no centro e, depois, a Ativação na origem (ou no avatar, numa magia)
@@ -1090,6 +1095,7 @@ export class BoardScene {
           const played = card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', cells, defaultChain('effect', card?.element), 0, undefined, origin, d.hit !== false, this.areaSpot(d.area)) : 0
           if (!played) await this.wait(CONFIG.anim_effect_wait)
         }
+        if (areaMark) this.fadeOut(areaMark)
         return
     }
   }
@@ -1664,6 +1670,22 @@ export class BoardScene {
     this.fx.addChild(node)
     this.badges.set(id, { node, life: CONFIG.anim_badge, total: CONFIG.anim_badge })
     await this.wait(CONFIG.anim_badge_gap)
+  }
+
+  /**
+   * Destaca as casas de um efeito em área (Pessoal, Linha, Cone, Cruz, Explosão, Quadrado, Tudo),
+   * na cor do elemento da carta. Devolve o desenho, que some quando o efeito termina.
+   */
+  private markArea(d: any): Graphics | null {
+    if (d.region || !Array.isArray(d.area) || !d.area.length) return null
+    const card = CARDS.get(d.card_id) as any
+    const shape = card?.special_effect?.pattern?.shape
+    if (shape === undefined || shape === TargetShape.SELF || shape === TargetShape.SINGLE) return null
+    const color = ELEMENT_TINT[card?.element ?? 0] ?? 0xffffff, s = WORLD
+    const g = new Graphics()
+    for (const [x, y] of d.area as number[][]) g.rect(x * s + 2, y * s + 2, s - 4, s - 4).fill({ color, alpha: 0.28 }).stroke({ width: 2, color, alpha: 0.8 })
+    this.areaLayer.addChild(g)
+    return g
   }
 
   private flashCells(cells: number[][], color: number): void {
