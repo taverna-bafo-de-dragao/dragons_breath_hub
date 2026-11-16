@@ -112,10 +112,18 @@ const mustDraw = computed(() => { void ctl.version.value; return myTurn.value &&
 const mustDiscard = computed(() => { void ctl.version.value; return myTurn.value && ctl.me().excessCards() > 0 })
 const selected = computed(() => { void ctl.version.value; return ctl.selectedHandCard() })
 const over = computed(() => { void ctl.version.value; return ctl.state.isOver() })
+/** Alvos já escolhidos num Alvo Único com mais de um alvo (o botão Confirmar aparece com 1 ou mais). */
+const pickCount = computed(() => { void ctl.version.value; return ctl.pickLimit() !== null ? ctl.ui.picks.length : 0 })
 const hint = computed(() => {
   void ctl.version.value
   if (over.value) return ''
-  if (!myTurn.value) return 'Vez do oponente…'
+  if (!myTurn.value && ctl.ui.mode !== 'choose') return 'Vez do oponente…'
+  // Alvo Único com mais de um alvo: escolhe cada criatura e confirma
+  const limit = ctl.pickLimit()
+  if (limit !== null) {
+    const n = ctl.ui.picks.length
+    return `Escolha ${limit === Infinity ? 'os alvos' : `até ${limit} alvos`} (${n} escolhido${n === 1 ? '' : 's'}); clique de novo para desmarcar.`
+  }
   switch (ctl.ui.mode) {
     case 'choose': return 'Escolha onde soltar o efeito (casas amarelas); o cursor mostra a área.'
     case 'summon': return 'Escolha uma casa verde para invocar.'
@@ -205,6 +213,7 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
       </button>
     </div>
     <div class="hud-hint" :class="{ mine: myTurn }"><GameIcon v-for="n in hintIcons" :key="n" :name="n" :size="16" />{{ hint }}</div>
+    <button v-if="pickCount" class="hud-picks cb-btn primary" @click="ctl.confirmPicks()">Confirmar {{ pickCount }} alvo{{ pickCount === 1 ? '' : 's' }}</button>
 
     <!-- oponente e registro (direita) -->
     <div class="hud-right">

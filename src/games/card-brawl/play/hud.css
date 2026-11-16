@@ -11,6 +11,7 @@
 .hud-icon:hover { color: var(--cb); border-color: var(--cb); }
 .hud-hint { top: var(--edge); left: 50%; transform: translateX(-50%); max-width: calc(100% - 2 * var(--side) - 60px); padding: 6px 14px; background: rgba(7, 8, 11, .72); border-radius: 4px; font: 600 15px var(--font-ui); letter-spacing: .4px; color: var(--ink-3); text-align: center; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-hint.mine { color: var(--cb); }
+.hud-picks { position: absolute; top: calc(var(--edge) + 40px); left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: auto; }
 
 /* direita: oponente no canto superior, registro logo abaixo */
 .hud-right { top: var(--edge); right: var(--edge); bottom: calc(var(--card-h) + var(--actions-h) + 16px); width: max(var(--side), var(--piles)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }

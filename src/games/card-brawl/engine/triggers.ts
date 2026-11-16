@@ -276,13 +276,19 @@ export class TriggerBus {
     return { owner: a.owner, cardId: a.card?.id ?? '', trigger: a.definition.trigger, origin: a.origin, extent: a.extent, cells: [...a.cells], pattern: a.definition.pattern ?? null }
   }
 
-  provideChoice(cell: Cell): MatchEvent[] {
+  provideChoice(cell: Cell, cells: Cell[] = []): MatchEvent[] {
     const events: MatchEvent[] = []
     const a = this.awaiting
     if (!a) return events
     this.awaiting = null
-    const chosen = a.cells.find(c => c.x === cell.x && c.y === cell.y) ?? a.cells[0]
-    const opts = { ...a.opts, aim_cell: [chosen.x, chosen.y], aim_chosen: true }
+    // Alvo Único com mais de um alvo: várias casas escolhidas (só as oferecidas, até max_targets)
+    const valid = (cells.length ? cells : [cell]).map(c => a.cells.find(o => o.x === c.x && o.y === c.y)).filter((c): c is Cell => !!c)
+    const p = a.definition.pattern
+    const limit = p?.shape === TargetShape.SINGLE && p.max_targets >= 0 ? Math.max(1, p.max_targets) : p?.shape === TargetShape.SINGLE ? Infinity : 1
+    const picks = valid.filter((c, i) => valid.findIndex(o => o.x === c.x && o.y === c.y) === i).slice(0, limit)
+    const chosen = picks[0] ?? a.cells[0]
+    const opts: TriggerOpts = { ...a.opts, aim_cell: [chosen.x, chosen.y], aim_chosen: true }
+    opts.aim_cells = (picks.length ? picks : [chosen]).map(c => [c.x, c.y])
     this.draining = true
     this.currentPhase = a.phase
     events.push(...this.resolveDefinition(a.definition, a.creature, a.owner, a.card, opts))

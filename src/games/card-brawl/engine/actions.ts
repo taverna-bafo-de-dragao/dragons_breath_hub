@@ -44,7 +44,8 @@ export const Action = {
   draw(player: number): MatchAction { return base(player, ActionType.DRAW) },
   discard(player: number, cardId: string): MatchAction { return { ...base(player, ActionType.DISCARD), cardId } },
   endTurn(player: number): MatchAction { return base(player, ActionType.END_TURN) },
-  chooseTarget(player: number, cell: Cell): MatchAction { return { ...base(player, ActionType.CHOOSE_TARGET), cell } },
+  /** A mira pedida pelo motor; `cells`: várias casas, num Alvo Único com mais de um alvo. */
+  chooseTarget(player: number, cell: Cell, cells: Cell[] = []): MatchAction { return { ...base(player, ActionType.CHOOSE_TARGET), cell, cells } },
 }
 
 export const hasEffectAim = (a: MatchAction): boolean => !(a.effectCell.x === -1 && a.effectCell.y === -1)

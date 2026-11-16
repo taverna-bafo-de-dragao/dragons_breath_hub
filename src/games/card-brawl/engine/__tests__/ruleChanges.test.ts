@@ -497,3 +497,43 @@ describe('#21 Alcance e Raio separados', () => {
     expect(far.currentDef).toBe(hpFar)
   })
 })
+
+describe('Alvo Único com mais de um alvo: várias casas escolhidas', () => {
+  const crier = (max: number) => copyCard(legacyCard('goblin_fighter'), {
+    id: `test_multi_${max}`, special_effect: definition(pattern(TargetShape.SINGLE, { radius: 6, side: TargetSide.ENEMY, max_targets: max }), [fx('DamageEffect', { amount: 1 })]),
+  })
+  it('a mira pedida aceita várias casas e atinge cada criatura escolhida', () => {
+    m.triggers.interactiveSeats = [0]
+    const a = place(m, 'lizardfolk_spearman', 1, at(4, 7))
+    const b = place(m, 'lizardfolk_spearman', 1, at(6, 7))
+    const c = place(m, 'lizardfolk_spearman', 1, at(8, 7))
+    const hp = [a, b, c].map(x => x.currentDef)
+    m.summonCreature(0, crier(2), at(6, 9))
+    expect(m.triggers.isAwaitingChoice()).toBe(true)
+    expect(m.submit(Action.chooseTarget(0, at(4, 7), [at(4, 7), at(8, 7)])).ok).toBe(true)
+    expect(a.currentDef).toBeLessThan(hp[0])
+    expect(b.currentDef).toBe(hp[1])
+    expect(c.currentDef).toBeLessThan(hp[2])
+  })
+  it('não passa do limite de alvos nem aceita casa que não foi oferecida', () => {
+    m.triggers.interactiveSeats = [0]
+    const a = place(m, 'lizardfolk_spearman', 1, at(4, 7))
+    const b = place(m, 'lizardfolk_spearman', 1, at(6, 7))
+    const hp = [a.currentDef, b.currentDef]
+    m.summonCreature(0, crier(1), at(6, 9))
+    expect(m.submit(Action.chooseTarget(0, at(4, 7), [at(4, 7), at(6, 7), at(0, 0)])).ok).toBe(true)
+    expect(a.currentDef).toBeLessThan(hp[0])
+    expect(b.currentDef).toBe(hp[1])
+  })
+  it('magia de Alvo Único com vários alvos (Mísseis Mágicos): uma casa por alvo', () => {
+    const spell = card<SpellCardData>('spell_arcane_magic_missile')
+    for (let i = 0; i < spell.elemental_energy_cost; i++) placeWithElement(m, spell.element, 0, at(2 + i, 10))
+    const a = place(m, 'lizardfolk_spearman', 1, at(4, 6))
+    const b = place(m, 'lizardfolk_spearman', 1, at(9, 6))
+    const hp = [a.currentDef, b.currentDef]
+    giveCard(m, 0, spell.id)
+    expect(m.submit(Action.playCard(0, spell.id, at(4, 6), { cells: [at(4, 6), at(9, 6)] })).ok).toBe(true)
+    expect(a.currentDef).toBeLessThan(hp[0])
+    expect(b.currentDef).toBeLessThan(hp[1])
+  })
+})

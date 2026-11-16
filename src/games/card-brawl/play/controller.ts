@@ -116,6 +116,8 @@ export class MatchController {
      */
     hpShown: {} as Record<number, number>,
     defShown: {} as Record<number, number>,
+    /** Alvo Único com mais de um alvo: as casas já escolhidas (uma por criatura), antes de confirmar. */
+    picks: [] as Cell[],
   })
   log = reactive<LogEntry[]>([])
   /** Eventos novos para o tabuleiro animar (dano, morte...). */
@@ -255,9 +257,11 @@ export class MatchController {
   private afterAction(): void {
     const choice = this.manager.pendingTargetChoice()
     if (choice && choice.owner === this.human) {
+      if (this.ui.mode !== 'choose') this.ui.picks = []
       this.ui.mode = 'choose'
       return
     }
+    this.ui.picks = []
     if (this.ui.mode === 'choose') this.ui.mode = 'idle'
     if (this.state.isOver()) { this.settle(); this.clearSelection(); return }
     if (this.isMyTurn()) {
@@ -315,12 +319,63 @@ export class MatchController {
     return ['summon', 'spell', 'attach', 'play', 'choose', 'move', 'attack'].includes(this.ui.mode)
   }
 
+  /**
+   * Alvo Único com mais de um alvo (max_targets ≠ 1), na mira pedida pelo motor ou numa magia:
+   * quantos alvos podem ser escolhidos (Infinity = todos os que quiser). null = um clique só.
+   */
+  pickLimit(): number | null {
+    const p = this.ui.mode === 'choose' ? this.manager.pendingTargetChoice()?.pattern ?? null
+      : this.ui.mode === 'spell' ? (this.selectedHandCard() as any)?.special_effect?.pattern ?? null : null
+    if (!p || p.shape !== TargetShape.SINGLE || p.max_targets === 1 || p.max_targets === 0) return null
+    return p.max_targets < 0 ? Infinity : p.max_targets
+  }
+
+  /** Uma casa pode ser escolhida como alvo agora? (a mira pedida, ou criatura visível ao alcance da magia) */
+  private canPick(cell: Cell): boolean {
+    if (this.ui.mode === 'choose') return !!this.manager.pendingTargetChoice()?.cells.some(c => c.x === cell.x && c.y === cell.y)
+    const p = (this.selectedHandCard() as any)?.special_effect?.pattern ?? null
+    const c = this.state.getCreatureAt(cell)
+    return !!c && c.canBeTargetedBy(this.human) && spellAimInRange(p, this.human, cell)
+  }
+
+  /** Marca ou desmarca o alvo da casa (uma vez por criatura); chegando ao limite, já confirma. */
+  togglePick(cell: Cell): void {
+    const limit = this.pickLimit()
+    if (limit === null) return
+    if (!this.canPick(cell)) { this.toast(this.ui.mode === 'spell' ? 'Escolha uma criatura ao alcance.' : 'Escolha uma casa amarela.'); return }
+    const who = this.state.getCreatureAt(cell)
+    const same = (c: Cell) => (who ? this.state.getCreatureAt(c) === who : c.x === cell.x && c.y === cell.y)
+    const i = this.ui.picks.findIndex(same)
+    if (i >= 0) this.ui.picks.splice(i, 1)
+    else this.ui.picks.push({ ...cell })
+    this.version.value++
+    if (this.ui.picks.length >= limit) this.confirmPicks()
+  }
+
+  /** Lança com os alvos escolhidos. */
+  confirmPicks(): void {
+    const picks = [...this.ui.picks]
+    if (!picks.length) return
+    if (this.ui.mode === 'choose') {
+      const r = this.submit(Action.chooseTarget(this.human, picks[0], picks))
+      if (r.ok) this.ui.picks = []
+      return
+    }
+    const card = this.selectedHandCard()
+    if (this.ui.mode === 'spell' && card) {
+      const facing = this.human === 0 ? { x: 0, y: -1 } : { x: 0, y: 1 }
+      const r = this.submit(Action.playCard(this.human, card.id, picks[0], { cells: picks, aimDirection: facing }))
+      if (r.ok) this.clearSelection()
+    }
+  }
+
   clearSelection(): void {
     this.ui.menu = null
     this.ui.inspect = null
     this.ui.handIndex = -1
     this.ui.creatureId = 0
     this.ui.payWithHp = false
+    this.ui.picks = []
     // Uma mira pedida pelo motor não pode ser cancelada pela interface: a partida esperaria por ela.
     const choice = this.manager.pendingTargetChoice()
     this.ui.mode = choice && choice.owner === this.human ? 'choose' : 'idle'
@@ -516,6 +571,7 @@ export class MatchController {
       return
     }
 
+    if ((mode === 'choose' || mode === 'spell') && this.pickLimit() !== null) { this.togglePick(cell); return }
     if (mode === 'choose') {
       this.submit(Action.chooseTarget(this.human, cell))
       return
@@ -633,9 +689,17 @@ export class MatchController {
     const set = (c: Cell, h: Highlight) => out.set(cellKey(c), h)
     const mode = this.ui.mode
     const hover = this.ui.hover
+    // alvos já escolhidos (Alvo Único com mais de um alvo): o corpo inteiro de cada um
+    const markPicks = () => {
+      for (const c of this.ui.picks) {
+        const who = this.state.getCreatureAt(c)
+        for (const f of who ? who.getFootprint() : [c]) set(f, 'attack')
+      }
+    }
     if (mode === 'choose') {
       const choice = this.manager.pendingTargetChoice()
       for (const c of choice?.cells ?? []) set(c, 'choose')
+      markPicks()
       // a área que sai da opção sob o cursor: a direção do cone/linha, ou o quadrado/explosão
       if (choice && hover && choice.cells.some(c => c.x === hover.x && c.y === hover.y)) {
         for (const c of cellsFor(choice.pattern, choice.origin, hover, { x: 0, y: 0 }, choice.extent)) if (isInside(c)) set(c, 'area')
@@ -661,6 +725,7 @@ export class MatchController {
         const facing = isDirectional(p) ? (this.human === 0 ? { x: 0, y: -1 } : { x: 0, y: 1 }) : { x: 0, y: 0 }
         for (const c of cellsFor(p, hover, hover, facing)) if (isInside(c)) set(c, 'area')
       }
+      markPicks()
     } else if (mode === 'attach') {
       for (const c of this.state.getCreatures(this.human)) for (const f of c.getFootprint()) set(f, 'ally')
     } else if (mode === 'move') {

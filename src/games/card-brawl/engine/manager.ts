@@ -1223,7 +1223,7 @@ export class MatchManager {
     if (!this.triggers.isAwaitingChoice()) return failure('nothing_to_choose')
     const pending = this.triggers.pendingChoice()!
     if (action.playerIndex !== pending.owner) return failure('not_your_choice')
-    const events = this.triggers.provideChoice(action.cell)
+    const events = this.triggers.provideChoice(action.cell, action.cells ?? [])
     events.push(...this.collectDeaths())
     return success(events)
   }
