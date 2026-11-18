@@ -209,14 +209,48 @@ describe('combate', () => {
     expect(guard.actsUsed).toBe(0)
   })
 
-  it('sair e andar dentro da área são livres, sem ataque', () => {
+  it('sair direto da área é livre, sem ataque', () => {
     const [, mover] = heldPair()
-    const inside = m.submit(Action.move(0, mover.instanceId, at(7, 9)))
-    expect(inside.ok).toBe(true)
-    expect(inside.events.some(e => e.type === Ev.CREATURE_ATTACKED)).toBe(false)
-    mover.movesUsed = 0
-    expect(m.submit(Action.move(0, mover.instanceId, at(7, 11))).ok).toBe(true)
+    const r = m.submit(Action.move(0, mover.instanceId, at(8, 11)))
+    expect(r.ok).toBe(true)
+    expect(r.events.some(e => e.type === Ev.CREATURE_ATTACKED)).toBe(false)
   })
+
+  it('andar dentro da área também ativa o Ameaçador', () => {
+    const [guard, mover] = heldPair()
+    const r = m.submit(Action.move(0, mover.instanceId, at(7, 9)))
+    expect(r.ok).toBe(true)
+    expect(r.events.some(e => e.type === Ev.CREATURE_ATTACKED && e.data.free && e.data.attacker_id === guard.instanceId)).toBe(true)
+  })
+
+  it('passar pela área (sem parar nela) ativa o Ameaçador', () => {
+    // corredor de uma casa: o único caminho de (3,9) até (3,11)... cercado para obrigar a passar ao lado do guarda
+    const guard = placeWithEffects(m, 'lizardfolk_spearman', 1, at(4, 10), [ClassEffect.THREATENING])
+    for (const x of [1, 2]) place(m, 'lizardfolk_spearman', 0, at(x, 10))
+    const mover = place(m, 'lizardfolk_spearman', 0, at(3, 8))
+    mover.summonedThisTurn = false
+    const path = m.movePath(mover, at(3, 11))!
+    expect(path.some(a => MatchState.threatens(guard, footprint(a, 1)))).toBe(true)
+    expect(MatchState.threatens(guard, footprint(at(3, 11), 1))).toBe(true)
+    const far = place(m, 'lizardfolk_spearman', 0, at(12, 8))
+    far.summonedThisTurn = false
+    expect(m.threatsAlong(far, m.movePath(far, at(12, 11))!)).toEqual([])
+  })
+
+  it('o caminho contorna a área quando dá', () => {
+    const guard = placeWithEffects(m, 'lizardfolk_spearman', 1, at(5, 9), [ClassEffect.THREATENING])
+    const mover = place(m, 'lizardfolk_spearman', 0, at(3, 10))
+    mover.summonedThisTurn = false
+    mover.velBonus = 10
+    const direct = m.state.board.pathCost(mover.anchor, at(7, 10), 1, mover.getMoveBudget(), mover.instanceId)
+    const path = m.movePath(mover, at(7, 10))!
+    expect(path.length).toBeGreaterThan(direct)
+    expect(path.some(a => MatchState.threatens(guard, footprint(a, 1)))).toBe(false)
+    const r = m.submit(Action.move(0, mover.instanceId, at(7, 10)))
+    expect(r.ok).toBe(true)
+    expect(r.events.some(e => e.type === Ev.CREATURE_ATTACKED)).toBe(false)
+  })
+
 
   it('Disparada entra sem levar o ataque', () => {
     placeWithEffects(m, 'lizardfolk_spearman', 1, at(8, 8), [ClassEffect.THREATENING])

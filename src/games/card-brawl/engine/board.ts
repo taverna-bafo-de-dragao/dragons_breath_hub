@@ -153,6 +153,37 @@ export class Board {
     return result
   }
 
+  /** O menor caminho até target: as âncoras passo a passo, sem a de partida (null = inalcançável). */
+  findPath(origin: Cell, target: Cell, extent: number, maxSteps: number, id = EMPTY, blocked?: Set<number>, fly = false): Cell[] | null {
+    if (sameCell(origin, target)) return []
+    if (fly && !this.canPlace(target, extent, id)) return null
+    const visited = new Map<number, number>([[cellKey(origin), 0]])
+    const parent = new Map<number, Cell>()
+    const queue: Cell[] = [origin]
+    while (queue.length) {
+      const current = queue.shift()!
+      const steps = visited.get(cellKey(current))!
+      if (steps >= maxSteps) continue
+      for (const d of DIRECTIONS) {
+        const cand = add(current, d)
+        const k = cellKey(cand)
+        if (visited.has(k)) continue
+        const free = this.canPlace(cand, extent, id)
+        if (!free && !(fly && this.fitsBoard(cand, extent))) continue
+        if (this.footprintBlocked(cand, extent, blocked)) continue
+        visited.set(k, steps + 1)
+        parent.set(k, current)
+        if (sameCell(cand, target)) {
+          const path: Cell[] = [cand]
+          for (let at = current; !sameCell(at, origin); at = parent.get(cellKey(at))!) path.unshift(at)
+          return path
+        }
+        queue.push(cand)
+      }
+    }
+    return null
+  }
+
   /** Passos do menor caminho até target (-1 = inalcançável em maxSteps). fly: ver reachableAnchors. */
   pathCost(origin: Cell, target: Cell, extent: number, maxSteps: number, id = EMPTY, blocked?: Set<number>, fly = false): number {
     if (sameCell(origin, target)) return 0

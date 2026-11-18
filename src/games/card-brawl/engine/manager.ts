@@ -854,11 +854,13 @@ export class MatchManager {
     if (!c.canMove()) return failure('creature_cannot_move')
     if (!isInside(action.cell)) return failure('out_of_bounds')
     const extent = c.getExtent()
-    const steps = this.state.board.pathCost(c.anchor, action.cell, extent, c.getMoveBudget(), c.instanceId, undefined, this.ignoresBlockers(c))
-    if (steps < 0) return failure('unreachable')
+    const path = this.movePath(c, action.cell)
+    if (!path) return failure('unreachable')
+    const steps = path.length
     if (!this.respectsFear(c, action.cell)) return failure('frightened')
     const from = { ...c.anchor }
-    const fromFp = c.getFootprint()
+    // Ameaçador (#24): quem anda pela área (passa, para ou anda dentro dela) leva o ataque automático
+    const threats = this.threatsAlong(c, path)
     if (!this.state.board.move(c.instanceId, action.cell, extent)) return failure('cell_occupied')
     c.anchor = { ...action.cell }
     c.movesUsed += 1
@@ -867,8 +869,44 @@ export class MatchManager {
     c.velBonus -= Status.velLossPerMove(c.statuses)
     c.defBonus -= Status.defLossPerMove(c.statuses)
     if (!c.isAlive()) events.push(...this.destroyCreature(c, null))
-    else events.push(...this.threatEntryAttacks(c, fromFp))
+    else events.push(...this.threatAttacks(c, threats))
     return success(events)
+  }
+
+  /**
+   * O caminho de um movimento (as âncoras passo a passo). Quem leva o golpe do Ameaçador (#24) prefere
+   * um caminho que contorne as áreas de ameaça inimigas, quando há um dentro do alcance; senão, o menor.
+   */
+  movePath(c: CreatureInstance, dest: Cell): Cell[] | null {
+    const extent = c.getExtent(), budget = c.getMoveBudget(), fly = this.ignoresBlockers(c)
+    if (!MatchState.ignoresThreat(c)) {
+      const areas = this.state.summonBlockFor(c.ownerIndex)
+      // a área em volta do destino (e da partida) não conta: o destino pode estar nela de propósito
+      for (const f of [...footprint(dest, extent), ...c.getFootprint()]) areas.delete(cellKey(f))
+      if (areas.size) {
+        const around = this.state.board.findPath(c.anchor, dest, extent, budget, c.instanceId, areas, fly)
+        if (around) return around
+      }
+    }
+    return this.state.board.findPath(c.anchor, dest, extent, budget, c.instanceId, undefined, fly)
+  }
+
+  /** Ameaçadores inimigos cuja área o caminho toca (a casa de partida não conta). Disparada, Furtividade e Invisível: nenhum. */
+  threatsAlong(c: CreatureInstance, path: Cell[]): CreatureInstance[] {
+    if (c.isObject || MatchState.ignoresThreat(c) || !path.length) return []
+    const extent = c.getExtent()
+    return this.state.getCreatures().filter(t => t.ownerIndex !== c.ownerIndex && !t.isObject && t.isAlive() && t.hasClassEffect(ClassEffect.THREATENING)
+      && path.some(a => MatchState.threatens(t, footprint(a, extent))))
+  }
+
+  /** O ataque automático de cada Ameaçador da lista (até a criatura cair). */
+  private threatAttacks(mover: CreatureInstance, threats: CreatureInstance[]): MatchEvent[] {
+    const events: MatchEvent[] = []
+    for (const t of threats) {
+      if (!mover.isAlive() || !mover.canBeAttacked() || !t.isAlive() || Status.blocksAbilities(t.statuses)) continue
+      events.push(this.classFx(t, ClassEffect.THREATENING), ...this.freeAttack(t, mover))
+    }
+    return events
   }
 
   getLegalMoves(creatureId: number): Cell[] {
@@ -1044,11 +1082,7 @@ export class MatchManager {
   threatEntryAttacks(mover: CreatureInstance, from: Cell[]): MatchEvent[] {
     const events: MatchEvent[] = []
     if (mover.isObject || !mover.isAlive() || MatchState.ignoresThreat(mover)) return events
-    for (const t of this.state.threatsEntered(mover, from, mover.getFootprint())) {
-      if (!mover.isAlive() || !mover.canBeAttacked() || Status.blocksAbilities(t.statuses)) continue
-      events.push(this.classFx(t, ClassEffect.THREATENING), ...this.freeAttack(t, mover))
-    }
-    return events
+    return this.threatAttacks(mover, this.state.threatsEntered(mover, from, mover.getFootprint()))
   }
 
   /** Um golpe fora da vez (ataque automático): dano, reações e morte, sem gastar a ação nem pedir alcance. */

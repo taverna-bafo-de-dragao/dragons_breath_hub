@@ -145,7 +145,7 @@ export function moves(manager: MatchManager, seat: number): MatchAction[] {
   const out: MatchAction[] = []
   for (const c of manager.state.getCreatures(seat)) {
     if (!c.isAlive() || !c.canMove()) continue
-    const reachable = avoidThreat(manager.state, c, manager.getLegalMoves(c.instanceId), seat)
+    const reachable = avoidThreat(manager, c, manager.getLegalMoves(c.instanceId), seat)
     if (!reachable.length) continue
     for (const cell of moveTargets(manager.state, c, reachable, seat)) out.push(Action.move(seat, c.instanceId, cell))
   }
@@ -153,19 +153,21 @@ export function moves(manager: MatchManager, seat: number): MatchAction[] {
 }
 
 /**
- * Ameaçador (RULE_CHANGES #24): a IA evita entrar na área de um Ameaçador inimigo (o ataque automático).
- * Só entra se dali já ataca alguém e sobrevive ao golpe (sem isso, um Ameaçador nunca seria atacado
- * corpo a corpo pela IA). Disparada, Furtividade e Invisível não levam o golpe e andam como sempre.
+ * Ameaçador (RULE_CHANGES #24): a IA evita andar pela área de um Ameaçador inimigo (o ataque automático):
+ * o caminho até o destino não pode tocar a área. Só aceita se do destino já ataca alguém e sobrevive ao
+ * golpe (sem isso, um Ameaçador nunca seria atacado corpo a corpo pela IA). Disparada, Furtividade e
+ * Invisível não levam o golpe e andam como sempre.
  */
-function avoidThreat(st: MatchState, c: CreatureInstance, reachable: Cell[], seat: number): Cell[] {
+function avoidThreat(manager: MatchManager, c: CreatureInstance, reachable: Cell[], seat: number): Cell[] {
   if (MatchState.ignoresThreat(c)) return reachable
-  const here = c.getFootprint()
+  const st = manager.state
   const extent = c.getExtent()
   const reach = c.getAttackRange()
   const enemies = st.getCreatures(1 - seat).filter(e => e.isAlive())
   return reachable.filter(cell => {
     const body = footprint(cell, extent)
-    const entered = st.threatsEntered(c, here, body)
+    const path = manager.movePath(c, cell)
+    const entered = path ? manager.threatsAlong(c, path) : []
     if (!entered.length) return true
     const hit = entered.reduce((n, t) => n + t.getAtk(), 0)
     if (hit >= c.currentDef) return false
