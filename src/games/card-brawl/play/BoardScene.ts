@@ -1070,12 +1070,15 @@ export class BoardScene {
       }
       case Ev.CREATURE_DAMAGED: {
         if (d.amount > 0) {
-          // Dano (Mestre › Animações › Condições): toca no alvo; o dano só aparece depois dela
+          // Dano (Mestre › Animações › Condições): toca no alvo junto com a marca, sem segurar o jogo;
+          // a DEF nova aparece quando a animação acaba
           const step = effectAnim('statuses', DAMAGE_ANIM_ID)
           const at = this.where(d.creature_id)
-          if (step && at && !this.tokenMap.get(d.creature_id)?.hidden) await this.playStep({ ...step, mode: step.mode ?? 'target' }, [at])
-          this.ctl.ui.defShown[d.creature_id] = d.current_def
-          await this.badge(d.creature_id, [{ icon: 'Dano', text: `−${d.amount}`, color: BADGE_DOWN }])
+          const id = d.creature_id, def = d.current_def
+          if (step && at && !this.tokenMap.get(id)?.hidden) void this.playStep({ ...step, mode: step.mode ?? 'target' }, [at]).then(() => { if (this.running) this.ctl.ui.defShown[id] = def })
+          else this.ctl.ui.defShown[id] = def
+          await this.badge(id, [{ icon: 'Dano', text: `−${d.amount}`, color: BADGE_DOWN }])
+          return
         } else if (d.source === 'resisted') await this.badge(d.creature_id, [{ icon: 'Resistência Elemental', text: '0', color: BADGE_NEUTRAL }])
         this.ctl.ui.defShown[d.creature_id] = d.current_def
         return
@@ -1099,7 +1102,8 @@ export class BoardScene {
       case Ev.CLASS_EFFECT_TRIGGERED: {
         const step = effectAnim('classEffects', d.effect)
         const at = this.where(d.creature_id)
-        if (step && at && !this.tokenMap.get(d.creature_id)?.hidden) await this.playStep(step, [at])
+        // em paralelo: a animação do efeito de classe não segura a fila
+        if (step && at && !this.tokenMap.get(d.creature_id)?.hidden) void this.playStep(step, [at])
         return
       }
       case Ev.STATUS_REMOVED: this.refreshStatus(d.creature_id); return
@@ -1367,8 +1371,14 @@ export class BoardScene {
   private async avatarDamage(player: number, amount: number, hp?: number): Promise<void> {
     const badge = { icon: 'Dano', text: `−${amount}`, tone: 'down' as const }
     const step = effectAnim('statuses', DAMAGE_ANIM_ID)
-    if (step) await this.playOnAvatar(player, [step], badge)
-    else { this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, badge }; await this.wait(CONFIG.anim_summoner_hit) }
+    // Dano no avatar (com a marca) em paralelo: a vida nova aparece quando ele acaba
+    if (step) {
+      void this.playOnAvatar(player, [step], badge).then(() => { if (hp !== undefined && this.running) this.ctl.ui.hpShown[player] = hp })
+      await this.wait(CONFIG.anim_badge_gap)
+      return
+    }
+    this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, badge }
+    await this.wait(CONFIG.anim_summoner_hit)
     if (hp !== undefined) this.ctl.ui.hpShown[player] = hp
   }
 
