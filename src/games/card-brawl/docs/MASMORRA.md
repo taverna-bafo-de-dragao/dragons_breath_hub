@@ -228,9 +228,12 @@ chance de curva.
 
 ## 10. Ordem de construção
 
-1. **Dados e Mestre:** `data/dungeons.json`, os cinco editores, o botão Novo e o Patch.
-2. **Gerador:** a função pura da seção 2.4, com testes: toda chave antes da sua porta, nenhuma
-   sobreposição, totais respeitados, mesma seed gera o mesmo mapa.
+1. **Dados e Mestre** (feito): `data/dungeons.json`, `dungeon/data.ts`, a página Mestre ›
+   Masmorras (`master/DungeonsEditor.vue`), o botão Novo e o Patch.
+2. **Gerador** (feito): `dungeon/generator.ts`, a função pura da seção 2.4, com testes em
+   `engine/__tests__/dungeonGenerator.test.ts`: toda chave antes da sua porta, nenhuma
+   sobreposição, totais respeitados, mesma seed gera o mesmo mapa. O Mestre mostra a prévia do mapa
+   com a seed.
 3. **Exploração:** cena, movimento, névoa, portas, itens e o salvamento da incursão.
 4. **Ligação com a batalha:** PV e bônus na entrada, PV na saída, cenário, Grupo de Inimigos e chefe.
 5. **Campanha:** mapa da campanha, requisitos, recompensas e os textos de cada Masmorra.

@@ -13,7 +13,7 @@ import {
   type DungeonDef, type DungeonKind, type DungeonRecord, type EnemyGroupDef, type ItemDef, type KeyTypeDef, type RoomDef,
 } from '../dungeon/data'
 import {
-  createRecord, currentRecord, isRecordChanged, isRecordNew, originalRecord, recordDraft, recordIds, recordUsers,
+  createRecord, currentRecord, dungeonContext, isRecordChanged, isRecordNew, originalRecord, recordDraft, recordIds, recordUsers,
   removeRecord, removedRecords, revertRecord, saveRecord, validateRecord,
 } from './dungeonStore'
 import { applyPatchNow, changedCount, diff, master } from './store'
@@ -29,6 +29,7 @@ import RoomForm from './dungeon/RoomForm.vue'
 import GroupForm from './dungeon/GroupForm.vue'
 import ItemForm from './dungeon/ItemForm.vue'
 import KeyForm from './dungeon/KeyForm.vue'
+import MapPreview from './dungeon/MapPreview.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -137,6 +138,8 @@ const asItem = computed(() => draft.value as ItemDef)
 const asGroup = computed(() => draft.value as EnemyGroupDef)
 const asKey = computed(() => draft.value as KeyTypeDef)
 const asDungeon = computed(() => draft.value as DungeonDef)
+/** Os registros em uso, para a prévia do mapa (refeita quando algo é salvo). */
+const previewData = computed(() => { void JSON.stringify(master.dungeons); return dungeonContext().data })
 const lockTotal = computed(() => (dk.value === 'dungeons' && draft.value ? Object.values(asDungeon.value.locks).reduce((n, v) => n + (Number(v) || 0), 0) : 0))
 
 const pending = computed(() => { void master.dungeons; return changedCount() })
@@ -237,6 +240,8 @@ async function patch(): Promise<void> {
                 <small>{{ asDungeon.rooms_min }} a {{ asDungeon.rooms_max }} salas · {{ lockTotal }} porta(s) trancada(s) · até {{ asDungeon.groups_max }} grupo(s), {{ asDungeon.summoners_max }} invocador(es) e {{ asDungeon.items_max }} item(ns)</small>
               </template>
             </section>
+
+            <MapPreview v-if="dk === 'dungeons' && !errors.length" :dungeon="asDungeon" :data="previewData" />
 
             <section v-if="issues.length" class="mst-box">
               <h3><AlertTriangle :size="18" /> Regras</h3>
