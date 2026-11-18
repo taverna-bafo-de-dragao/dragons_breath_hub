@@ -8,7 +8,7 @@ import { cardType, isCreature, isSpell, printedClassEffects } from '../engine/ca
 import { CardType, ClassEffect, MatchPhase, TargetShape } from '../engine/enums'
 import { MatchManager } from '../engine/manager'
 import { HEIGHT, WIDTH, cellKey, footprint, footprintReach, isInside } from '../engine/board'
-import { cellsFor, isDirectional, needsAim, spellAimInRange, spellRange } from '../engine/targeting'
+import { cellsFor, isDirectional, needsAim, spellAimInRange, spellRange, summonerAllowed, summonerCell, summonerOfCell } from '../engine/targeting'
 import type { CreatureInstance } from '../engine/creature'
 import type { CardData, Cell } from '../engine/types'
 
@@ -359,8 +359,44 @@ export class MatchController {
     this.version.value++
   }
 
+  /**
+   * O invocador deste lado pode ser escolhido como alvo agora? (Alvo Único que pode atingir o
+   * invocador: na mira pedida pelo motor, ele está entre as opções; numa magia, o lado bate e está
+   * ao alcance.) O avatar dele fica destacado e aceita o clique.
+   */
+  summonerTargetable(seat: number): boolean {
+    void this.version.value
+    if (this.ui.mode === 'choose') {
+      const choice = this.manager.pendingTargetChoice()
+      return !!choice && choice.owner === this.human && choice.cells.some(c => summonerOfCell(c) === seat)
+    }
+    if (this.ui.mode !== 'spell') return false
+    const p = (this.selectedHandCard() as any)?.special_effect?.pattern ?? null
+    return p?.shape === TargetShape.SINGLE && summonerAllowed(p, seat, this.human) && spellAimInRange(p, this.human, summonerCell(seat))
+  }
+
+  /** Quantas vezes o invocador deste lado já foi escolhido (Alvo Único com mais de um alvo). */
+  summonerPicks(seat: number): number { void this.version.value; return this.ui.picks.filter(c => summonerOfCell(c) === seat).length }
+
+  /** Clique no avatar de um invocador (o sprite no painel): escolhe ele como alvo. */
+  clickSummoner(seat: number): void {
+    if (!this.summonerTargetable(seat)) return
+    playEventSound('select')
+    const cell = summonerCell(seat)
+    if (this.pickLimit() !== null) { this.togglePick(cell); return }
+    if (this.ui.mode === 'choose') { this.submit(Action.chooseTarget(this.human, cell)); return }
+    const card = this.selectedHandCard()
+    if (this.ui.mode === 'spell' && card) {
+      const facing = this.human === 0 ? { x: 0, y: -1 } : { x: 0, y: 1 }
+      const r = this.submit(Action.playCard(this.human, card.id, cell, { aimDirection: facing }))
+      if (r.ok) this.clearSelection()
+    }
+  }
+
   /** Uma casa pode ser escolhida como alvo agora? (a mira pedida, ou criatura visível ao alcance da magia) */
   private canPick(cell: Cell): boolean {
+    const who = summonerOfCell(cell)
+    if (who >= 0) return this.summonerTargetable(who)
     if (this.ui.mode === 'choose') return !!this.manager.pendingTargetChoice()?.cells.some(c => c.x === cell.x && c.y === cell.y)
     const p = (this.selectedHandCard() as any)?.special_effect?.pattern ?? null
     const c = this.state.getCreatureAt(cell)
@@ -723,13 +759,15 @@ export class MatchController {
     // alvos já escolhidos (Alvo Único com mais de um alvo): o corpo inteiro de cada um
     const markPicks = () => {
       for (const c of this.ui.picks) {
+        if (!isInside(c)) continue
         const who = this.state.getCreatureAt(c)
         for (const f of who ? who.getFootprint() : [c]) set(f, 'attack')
       }
     }
     if (mode === 'choose') {
       const choice = this.manager.pendingTargetChoice()
-      for (const c of choice?.cells ?? []) set(c, 'choose')
+      // a casa do invocador (fora do tabuleiro) não: o avatar dele é que destaca
+      for (const c of choice?.cells ?? []) if (isInside(c)) set(c, 'choose')
       markPicks()
       // a área que sai da opção sob o cursor: a direção do cone/linha, ou o quadrado/explosão
       if (choice && hover && choice.cells.some(c => c.x === hover.x && c.y === hover.y)) {

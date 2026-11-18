@@ -1177,12 +1177,12 @@ export class BoardScene {
             await this.playActivation(activated, d.source_id ? this.creatureOrigin(d.source_id) : null, typeof d.owner === 'number' ? d.owner : -1)
           }
         }
-        if (Array.isArray(d.cells) && d.cells.length) {
+        if ((Array.isArray(d.cells) && d.cells.length) || (Array.isArray(d.players) && d.players.length)) {
           const card = CARDS.get(d.card_id) as any
           this.flashCells(d.cells, ELEMENT_TINT[card?.element ?? 0] ?? 0xffffff)
           // até 8 casas ao mesmo tempo (uma área grande vira um mar de animações); cada passo da
           // sequência toca em todas elas e o próximo espera
-          const cells = this.spotsOfCells(d.cells as number[][]).slice(0, 8)
+          const cells = this.spotsOfCells((d.cells ?? []) as number[][]).slice(0, 8)
           // Ataque, Área e Projétil partem de quem ativou; numa magia, do avatar do invocador
           const origin = d.region ? null : d.source_id ? this.creatureOrigin(d.source_id) : typeof d.owner === 'number' ? this.summonerOrigin(d.owner) : null
           // Cumulativo: um golpe por escolha; a rodada k toca nos alvos que levaram mais de k golpes
@@ -1190,7 +1190,9 @@ export class BoardScene {
           let played = 0
           // invocadores atingidos: a mesma sequência no avatar, junto com a das criaturas
           const players: number[] = Array.isArray(d.players) && card?.effect_animation_enabled !== false ? d.players : []
-          const onAvatars = Promise.all(players.map(p => this.playChainOnAvatar(card, p, origin, d.hit !== false)))
+          // cada invocador atingido: a sequência uma vez por golpe (Cumulativo: o mesmo invocador várias vezes)
+          const perPlayer = [...new Set(players)].map(p => ({ p, n: players.filter(x => x === p).length }))
+          const onAvatars = Promise.all(perPlayer.map(async ({ p, n }) => { for (let k = 0; k < n; k++) await this.playChainOnAvatar(card, p, origin, d.hit !== false && k === 0) }))
           // só o invocador foi atingido por um alvo único: nada a tocar no tabuleiro (área continua na área)
           const onlySummoner = d.hit === false && players.length > 0 && card?.special_effect?.pattern?.shape === TargetShape.SINGLE
           for (const spots of onlySummoner ? [] : rounds) {

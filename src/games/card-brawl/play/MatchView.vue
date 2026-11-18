@@ -139,10 +139,13 @@ const hint = computed(() => {
   if (!myTurn.value && ctl.ui.mode !== 'choose') return 'Vez do oponente…'
   // Alvo Único com mais de um alvo: escolhe cada criatura e confirma
   const limit = ctl.pickLimit()
+  // o invocador também pode ser o alvo: o avatar dele destaca e aceita o clique
+  const summoner = ctl.summonerTargetable(1 - ctl.human) || ctl.summonerTargetable(ctl.human) ? ' Clique no avatar para mirar o invocador.' : ''
+  if (limit === null && summoner && (ctl.ui.mode === 'spell' || ctl.ui.mode === 'choose')) return (ctl.ui.mode === 'spell' ? 'Escolha onde lançar a magia.' : 'Escolha o alvo (casas amarelas).') + summoner
   if (limit !== null) {
     const n = ctl.ui.picks.length
     const max = limit === Infinity ? 'quantos quiser' : `até ${limit}`
-    if (ctl.pickCumulative()) return n ? `${n} de ${max} golpe(s), o mesmo alvo pode repetir: Confirmar (ou Enter) lança já; Backspace desfaz.` : `Escolha ${max} golpes (o mesmo alvo pode repetir) e confirme.`
+    if (ctl.pickCumulative()) return (n ? `${n} de ${max} golpe(s), o mesmo alvo pode repetir: Confirmar (ou Enter) lança já; Backspace desfaz.` : `Escolha ${max} golpes (o mesmo alvo pode repetir) e confirme.`) + summoner
     return n ? `${n} de ${max} alvo(s): Confirmar (ou Enter) lança já; escolha mais ou clique de novo para desmarcar.` : `Escolha de 1 ${limit === Infinity ? 'a quantos quiser' : `até ${limit}`} alvos e confirme.`
   }
   switch (ctl.ui.mode) {

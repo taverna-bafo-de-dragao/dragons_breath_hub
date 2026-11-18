@@ -5,7 +5,7 @@ import { applyEffect } from '../effects'
 import { ClassEffect, Collection, CreatureClass, Element, StatusId, TargetFilter, TargetShape, TargetSide, TriggerType } from '../enums'
 import { breakdown } from '../cost'
 import { collectionsOf, hasClass } from '../cards'
-import { aimCandidates, matchesFilter } from '../targeting'
+import { aimCandidates, matchesFilter, summonerCell } from '../targeting'
 import { NO_OVERRIDE } from '../creature'
 import { QuestCondition } from '../types'
 import { StatusEffect } from '../statuses'
@@ -617,9 +617,41 @@ describe('Efeito que atinge o invocador', () => {
     for (let i = 0; i < spell.elemental_energy_cost; i++) placeWithElement(m, spell.element, 0, at(2 + i, 10))
     place(m, 'lizardfolk_gladiator', 1, at(4, 6))
     giveCard(m, 0, spell.id)
-    const r = m.submit(Action.playCard(0, spell.id, at(4, 6)))
+    const r = m.submit(Action.playCard(0, spell.id, at(4, 6), { cells: [at(4, 6), summonerCell(1)] }))
     const resolved = r.events.find(e => e.type === Ev.EFFECT_RESOLVED)!
     expect(resolved.data.players).toEqual([1])
+  })
+  const missiles = () => {
+    const spell = card<SpellCardData>('spell_arcane_magic_missile')
+    for (let i = 0; i < spell.elemental_energy_cost; i++) placeWithElement(m, spell.element, 0, at(2 + i, 10))
+    giveCard(m, 0, spell.id)
+    return spell
+  }
+  it('o invocador só é atingido quando é escolhido como alvo', () => {
+    const spell = missiles()
+    place(m, 'lizardfolk_gladiator', 1, at(4, 6))
+    const hp = m.state.getPlayer(1).hp
+    expect(m.submit(Action.playCard(0, spell.id, at(4, 6))).ok).toBe(true)
+    expect(m.state.getPlayer(1).hp).toBe(hp)
+  })
+  it('Cumulativo: o invocador escolhido 3 vezes leva 3 golpes', () => {
+    const spell = missiles()
+    const hp = m.state.getPlayer(1).hp
+    const dmg = (spell.special_effect!.effects[0] as any).amount as number
+    expect(m.submit(Action.playCard(0, spell.id, summonerCell(1), { cells: [summonerCell(1), summonerCell(1), summonerCell(1)] })).ok).toBe(true)
+    expect(hp - m.state.getPlayer(1).hp).toBe(3 * dmg)
+  })
+  it('efeito de criatura: o invocador ao alcance aparece entre as miras', () => {
+    m.triggers.interactiveSeats = [0]
+    const crier = copyCard(legacyCard('goblin_fighter'), {
+      id: 'test_summoner_aim', special_effect: definition(pattern(TargetShape.SINGLE, { radius: 3, side: TargetSide.ENEMY, max_targets: 1, can_target_summoner: true }), [fx('DamageEffect', { amount: 1 })]),
+    })
+    m.summonCreature(0, crier, at(5, 1))
+    const choice = m.pendingTargetChoice()!
+    expect(choice.cells.some(c => c.y === -1)).toBe(true)
+    const hp = m.state.getPlayer(1).hp
+    expect(m.submit(Action.chooseTarget(0, summonerCell(1, 0))).ok).toBe(true)
+    expect(m.state.getPlayer(1).hp).toBe(hp - 1)
   })
 })
 

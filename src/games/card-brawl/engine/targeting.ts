@@ -220,7 +220,10 @@ export function resolveTargets(state: MatchState, p: TargetPatternData | null, c
   ctx.targetCells = cellsForAims(p, ctx.originCell, aims, ctx.aimDirection, ctx.originExtent)
   ctx.targets = creaturesIn(state, ctx.targetCells, p, ctx.sourcePlayer, ctx.sourceCreature)
   ctx.targetPlayers = []
-  if (p && p.can_target_summoner) {
+  // Alvo Único: o invocador é atingido só quando é escolhido como alvo (a casa dele, além da borda)
+  if (p && p.can_target_summoner && p.shape === TargetShape.SINGLE) {
+    ctx.targetPlayers = [...new Set(aims.map(summonerOfCell).filter(i => i >= 0 && summonerAllowed(p, i, ctx.sourcePlayer)))]
+  } else if (p && p.can_target_summoner) {
     if (p.side === TargetSide.ALLY) ctx.targetPlayers = [ctx.sourcePlayer]
     else if (p.side === TargetSide.ENEMY) ctx.targetPlayers = [ctx.opponentIndex()]
     else ctx.targetPlayers = [ctx.sourcePlayer, ctx.opponentIndex()]
@@ -267,9 +270,25 @@ export function aimCandidates(p: TargetPatternData | null, origin: Cell, extent 
   return out
 }
 
+/**
+ * O invocador como alvo: ele fica fora do tabuleiro, uma casa além da última fileira do lado dele
+ * (RULE_CHANGES #14); a mira nele é essa casa (a coluna não importa).
+ */
+export const summonerCell = (index: number, x = Math.floor(WIDTH / 2)): Cell => ({ x, y: index === 0 ? HEIGHT : -1 })
+/** De qual invocador é esta casa de mira (-1: uma casa do tabuleiro). */
+export const summonerOfCell = (c: Cell): number => (c.y === HEIGHT ? 0 : c.y === -1 ? 1 : -1)
+/** O efeito pode atingir este invocador (pode atingir invocador, e o lado bate)? */
+export function summonerAllowed(p: TargetPatternData | null, index: number, sourcePlayer: number): boolean {
+  if (!p?.can_target_summoner) return false
+  if (p.side === TargetSide.ALLY) return index === sourcePlayer
+  if (p.side === TargetSide.ENEMY) return index !== sourcePlayer
+  return true
+}
+
 /** Mira de quem tem corpo: puxada para dentro do alcance (raio) se veio de longe demais. */
 export function clampAim(p: TargetPatternData | null, origin: Cell, aim: Cell, extent = 1): Cell {
   if (!p || isDirectional(p) || !needsAim(p)) return aim
+  if (summonerOfCell(aim) >= 0) return aim
   const reach = aimReach(p)
   return {
     x: Math.max(origin.x - reach, Math.min(origin.x + extent - 1 + reach, aim.x)),
@@ -284,6 +303,15 @@ export function eligibleAims(state: MatchState, p: TargetPatternData | null, ctx
   for (const aim of aimCandidates(p, ctx.originCell, ctx.originExtent)) {
     const swept = cellsFor(p, ctx.originCell, aim, ctx.aimDirection, ctx.originExtent)
     if (creaturesIn(state, swept, p, ctx.sourcePlayer, ctx.sourceCreature).length) out.push(aim)
+  }
+  if (p?.shape === TargetShape.SINGLE) {
+    // o invocador que o efeito pode atingir, se está ao alcance de quem mira
+    for (const i of [ctx.sourcePlayer, ctx.opponentIndex()]) {
+      if (!summonerAllowed(p, i, ctx.sourcePlayer)) continue
+      const cell = summonerCell(i, ctx.originCell.x)
+      if (distanceToBody(cell, ctx.originCell, ctx.originExtent) <= aimReach(p)) out.push(cell)
+    }
+    return out
   }
   if (!out.length && p && p.can_target_summoner) return aimCandidates(p, ctx.originCell, ctx.originExtent)
   return out

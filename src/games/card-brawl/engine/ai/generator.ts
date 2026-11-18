@@ -2,12 +2,12 @@
 // O gerador não julga nada: só garante que a boa jogada está na lista. A legalidade é do motor
 // simulado, e a qualidade, do avaliador.
 import { CONFIG, CONFIG_DEFAULTS } from '../config'
-import { CardType, ClassEffect, TriggerType } from '../enums'
+import { CardType, ClassEffect, TargetShape, TriggerType } from '../enums'
 import { UNAIMED, footprint, footprintReach } from '../board'
 import { cardType, equipmentFits, abilityFits, isCreature, sizeExtent, specialEffect, type CardRegistry } from '../cards'
 import { Action, type MatchAction } from '../actions'
 import { MatchManager } from '../manager'
-import { needsAim } from '../targeting'
+import { needsAim, summonerAllowed, summonerCell } from '../targeting'
 import type { Rng } from '../rng'
 import type { CardData, Cell } from '../types'
 import type { CreatureInstance } from '../creature'
@@ -120,6 +120,8 @@ export function effectAim(st: MatchState, seat: number, card: CardData, origin: 
     if (d < shortest) { shortest = d; best = { ...e.anchor } }
   }
   if (best.x !== UNAIMED.x || best.y !== UNAIMED.y) return best
+  // Alvo único que pode atingir o invocador: sem criatura para mirar, mira o invocador inimigo
+  if (def.pattern?.shape === TargetShape.SINGLE && summonerAllowed(def.pattern, 1 - seat, seat)) return summonerCell(1 - seat, origin.x)
   // Ninguém para mirar: a fileira do invocador inimigo dá a Linha e o Cone a única direção útil.
   return { x: origin.x, y: MatchManager.summonerRow(1 - seat) }
 }
@@ -129,6 +131,9 @@ export const battlecryAim = effectAim
 /** Magias, cenários e missões: sem alvo e mirando em cada criatura do campo. */
 function targetedPlays(st: MatchState, seat: number, card: CardData): MatchAction[] {
   const out = [Action.playCard(seat, card.id)]
+  // alvo único que pode atingir o invocador: também mirando o invocador inimigo
+  const p = specialEffect(card)?.pattern ?? null
+  if (p?.shape === TargetShape.SINGLE && summonerAllowed(p, 1 - seat, seat)) out.push(Action.playCard(seat, card.id, summonerCell(1 - seat)))
   for (const c of st.getCreatures()) {
     if (!c.isAlive()) continue
     out.push(Action.playCard(seat, card.id, { ...c.anchor }, { creatureId: c.instanceId }))

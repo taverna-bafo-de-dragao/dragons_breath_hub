@@ -30,6 +30,9 @@ const view = computed(() => {
   }
 })
 const mine = computed(() => props.seat === props.ctl.human)
+/** Alvo Único que pode atingir este invocador: o avatar destaca e aceita o clique. */
+const targetable = computed(() => props.ctl.summonerTargetable(props.seat))
+const picks = computed(() => props.ctl.summonerPicks(props.seat))
 const avatarId = computed(() => props.ctl.setup.avatars?.[props.seat] ?? null)
 const cardName = (id: string) => props.ctl.card(id)?.display_name ?? id
 const required = (id: string) => (props.ctl.card(id) as any)?.required_count ?? 0
@@ -38,7 +41,9 @@ const required = (id: string) => (props.ctl.card(id) as any)?.required_count ?? 
 <template>
   <section class="sp" :class="{ mine, active: view.active }">
     <header class="sp-head">
-      <SummonerAvatar :card-id="avatarId" :fx="ctl.ui.summonerFx[seat]" :data-seat="seat" :size="70" />
+      <SummonerAvatar :card-id="avatarId" :fx="ctl.ui.summonerFx[seat]" :data-seat="seat" :size="70"
+        :class="{ targetable: targetable, picked: picks > 0 }" :data-picks="picks > 1 ? '×' + picks : null" :title="targetable ? 'Escolher este invocador como alvo' : undefined"
+        @click="ctl.clickSummoner(seat)" />
       <span class="sp-id">
         <span class="sp-name">{{ view.name }}</span>
         <span class="sp-classes" title="Criaturas em campo por classe">
