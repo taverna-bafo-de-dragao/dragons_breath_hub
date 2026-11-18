@@ -696,12 +696,24 @@ describe('#23 Contínuo só de aura anuncia no ativador', () => {
     m.refreshAuras()
     expect(ally.getAtk()).toBe(atk + 2)
   })
-  it('quem recebe a aura guarda o elemento dela (o token brilha nessa cor)', () => {
+  it('só quem emite a aura guarda o elemento e as casas que ela atinge (o token brilha, as casas aparecem)', () => {
     const ally = place(m, 'goblin_archer', 0, at(3, 10))
     m.summonCreature(0, auraCard(), at(6, 10))
     m.refreshAuras()
-    expect(ally.auraElements).toContain(Element.DARK)
-    expect(ally.clone().auraElements).toContain(Element.DARK)
+    const source = m.state.getCreatures(0).find(c => c.card.id === 'test_aura_crier')!
+    expect(source.auraSource?.element).toBe(Element.DARK)
+    expect(source.auraSource?.cells).toContain(ally.anchor.y * 1000 + ally.anchor.x)
+    expect(source.clone().auraSource).toEqual(source.auraSource)
+    expect(ally.auraSource).toBeNull()
+  })
+  it('aura em área marca as casas da área', () => {
+    const local = copyCard(auraCard(), { id: 'test_local_aura', special_effect: definition(pattern(TargetShape.PERSONAL, { side: TargetSide.ALLY, max_targets: -1, radius: 1 }), [
+      fx('StatModifierEffect', { atk_delta: 1 }),
+    ], TriggerType.BATTLECRY, { continuous: true }) })
+    m.summonCreature(0, local, at(6, 10))
+    m.refreshAuras()
+    const source = m.state.getCreatures(0).find(c => c.card.id === 'test_local_aura')!
+    expect(source.auraSource?.cells.length).toBe(8)
   })
   it('efeito Contínuo com parte que não é aura segue o #22 (roda no ativador, sem anúncio extra)', () => {
     const mixed = copyCard(auraCard(), { id: 'test_mixed', special_effect: definition(pattern(TargetShape.ALL, { side: TargetSide.ALLY, max_targets: -1 }), [

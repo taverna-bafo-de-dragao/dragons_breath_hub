@@ -283,9 +283,12 @@ export const EFFECTS: Record<string, EffectImpl> = {
           travelled++
         }
         if (!travelled) continue
+        const fromFp = t.getFootprint()
         board.move(t.instanceId, current, extent)
         t.anchor = current
         events.push(event(Ev.CREATURE_MOVED, { creature_id: t.instanceId, from: [from.x, from.y], to: [current.x, current.y], steps: travelled, forced: true }))
+        // Ameaçador (#24): empurrado ou puxado para dentro da área, leva o ataque automático
+        events.push(...ctx.manager.threatEntryAttacks(t, fromFp))
       }
       return events
     },
@@ -377,6 +380,7 @@ export const EFFECTS: Record<string, EffectImpl> = {
       if (!first || !second || first === second) return []
       const here = { ...first.anchor }, there = { ...second.anchor }
       const board = ctx.state.board
+      const firstFp = first.getFootprint(), secondFp = second.getFootprint()
       board.remove(first.instanceId)
       board.remove(second.instanceId)
       if (!board.canPlace(there, first.getExtent()) || !board.canPlace(here, second.getExtent())) {
@@ -392,6 +396,9 @@ export const EFFECTS: Record<string, EffectImpl> = {
         event(Ev.CREATURE_SWAPPED, { first_id: first.instanceId, second_id: second.instanceId, first_cell: [there.x, there.y], second_cell: [here.x, here.y] }),
         event(Ev.CREATURE_MOVED, { creature_id: first.instanceId, to: [there.x, there.y], forced: true }),
         event(Ev.CREATURE_MOVED, { creature_id: second.instanceId, to: [here.x, here.y], forced: true }),
+        // Ameaçador (#24): trocado para dentro da área, leva o ataque automático
+        ...ctx.manager.threatEntryAttacks(first, firstFp),
+        ...ctx.manager.threatEntryAttacks(second, secondFp),
       ]
     },
     describe: fx => (fx.with_source !== false ? 'Troca de lugar com o alvo' : 'Troca dois alvos de lugar'),

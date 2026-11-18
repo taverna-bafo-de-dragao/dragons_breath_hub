@@ -127,6 +127,8 @@ const AURA_COLORS: [number, number][] = [
   [ClassEffect.FAITH, 0xfff266],
   [ClassEffect.DASH, 0x66ff80],
 ]
+/** Transparência das casas que uma aura atinge. */
+const AURA_AREA_ALPHA = 0.16
 /** Tom do sprite de uma criatura que já fez tudo neste turno (COLOR_SPENT). */
 const SPENT_TINT = [0.55, 0.55, 0.6]
 
@@ -201,6 +203,9 @@ export class BoardScene {
   private weatherMask = new Graphics()
   private weather: Live | null = null
   private regionsG = new Graphics()
+  /** As casas que as auras das criaturas atingem, na cor do elemento, transparentes. */
+  private aurasG = new Graphics()
+  private aurasKey = ''
   /** O que já está desenhado do cenário (para só refazer quando muda). */
   private scenarioKey = ''
   private marks = new Graphics()
@@ -244,7 +249,7 @@ export class BoardScene {
   async init(): Promise<void> {
     await this.app.init({ background: COLORS.bg, antialias: false, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, width: 800, height: 600 })
     this.host.appendChild(this.app.canvas)
-    this.board.addChild(this.grid, this.weatherLayer, this.weatherMask, this.regionsG, this.marks, this.areaLayer, this.hover, this.tokens, this.fx)
+    this.board.addChild(this.grid, this.weatherLayer, this.weatherMask, this.regionsG, this.aurasG, this.marks, this.areaLayer, this.hover, this.tokens, this.fx)
     this.weatherLayer.mask = this.weatherMask
     this.app.stage.addChild(this.board)
     this.bindGestures(this.app.canvas)
@@ -648,8 +653,8 @@ export class BoardScene {
     // também no turno do outro, quando nenhuma criatura dela pode agir mesmo)
     t.spent = c.ownerIndex === this.ctl.state.activePlayer && !c.canMove() && !c.canAttack()
     const effects = c.getClassEffects()
-    // a aura de uma carta (efeito Contínuo) brilha na cor do elemento dela; senão, a do efeito de classe
-    const fromCard = c.auraElements.length ? ELEMENT_BOARD_TINT[c.auraElements[0]] ?? ELEMENT_BOARD_TINT[0] : null
+    // quem emite uma aura (efeito Contínuo) brilha na cor do elemento da carta; senão, a do efeito de classe
+    const fromCard = c.auraSource ? ELEMENT_BOARD_TINT[c.auraSource.element] ?? ELEMENT_BOARD_TINT[0] : null
     const aura = frozen ? t.aura : fromCard ?? AURA_COLORS.find(([e]) => effects.includes(e))?.[1] ?? null
     if (aura !== t.aura) {
       t.aura = aura
@@ -829,6 +834,24 @@ export class BoardScene {
     if (cardChanged) void this.setWeather()
   }
 
+  /** Auras: as casas que cada criatura com aura atinge, na cor do elemento dela (só refaz quando mudam). */
+  private drawAuras(): void {
+    const st = this.ctl.state
+    const sources = st.getCreatures().filter(c => c.auraSource && c.auraSource.cells.length && !(c.ownerIndex !== this.ctl.human && (c.isConcealed() || c.hasStatus(StatusId.INVISIBLE))))
+    const key = sources.map(c => `${c.instanceId}:${c.auraSource!.element}:${c.auraSource!.cells.join('.')}`).join('|')
+    if (key === this.aurasKey) return
+    this.aurasKey = key
+    const g = this.aurasG, s = WORLD
+    g.clear()
+    for (const c of sources) {
+      const color = ELEMENT_BOARD_TINT[c.auraSource!.element] ?? 0xffffff
+      for (const k of c.auraSource!.cells) {
+        const x = k % 1000, y = Math.floor(k / 1000)
+        g.rect(x * s + 2, y * s + 2, s - 4, s - 4).fill({ color, alpha: AURA_AREA_ALPHA })
+      }
+    }
+  }
+
   /** Regiões: as casas na cor da região (ou do elemento do cenário), com a borda marcada. */
   private drawRegions(): void {
     const g = this.regionsG, s = WORLD
@@ -870,6 +893,7 @@ export class BoardScene {
   sync(instant = false): void {
     if (!this.ready) return
     this.syncScenario()
+    this.drawAuras()
     // os eventos novos entram na fila antes: eles dizem que tokens ainda não podem aparecer
     // (invocação) e quais não podem sumir (morte) até a animação deles
     this.enqueue(this.ctl.pendingFx.splice(0))

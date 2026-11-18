@@ -111,11 +111,33 @@ export class MatchState {
     return c.hasClassEffect(ClassEffect.DASH) || c.hasClassEffect(ClassEffect.STEALTH) || c.hasStatus(StatusId.INVISIBLE)
   }
 
-  /** A regra é sobre SAIR: quem te ameaça onde você está tem que continuar te ameaçando no destino. */
+  /**
+   * Ameaçador (RULE_CHANGES #24): a regra é sobre ENTRAR. As casas em volta de um Ameaçador inimigo
+   * ficam fechadas para quem ainda não está ao lado dele — o caminho não passa por elas nem termina
+   * nelas. Sair, ou andar dentro da área em que já estava, é livre. Quem ignora a ameaça (Disparada,
+   * Furtividade, Invisível) passa, mas leva o ataque automático ao entrar (MatchManager).
+   */
+  threatBlockFor(mover: CreatureInstance): Set<number> {
+    const out = new Set<number>()
+    if (MatchState.ignoresThreat(mover)) return out
+    const here = mover.getFootprint()
+    for (const c of this.getCreatures()) {
+      if (c.ownerIndex === mover.ownerIndex || c.isObject || !c.hasClassEffect(ClassEffect.THREATENING) || MatchState.threatens(c, here)) continue
+      for (const cell of MatchState.threatArea(c)) out.add(cellKey(cell))
+    }
+    return out
+  }
+
+  /** O destino não entra numa área de ameaça nova (ver threatBlockFor). */
   canStandAt(mover: CreatureInstance, fp: Cell[]): boolean {
-    if (MatchState.ignoresThreat(mover)) return true
-    for (const t of this.getThreatenersOf(mover, mover.getFootprint())) if (!MatchState.threatens(t, fp)) return false
-    return true
+    const blocked = this.threatBlockFor(mover)
+    return !fp.some(c => blocked.has(cellKey(c)))
+  }
+
+  /** Ameaçadores inimigos que ameaçam o corpo em `fp` e não ameaçavam em `from` (quem a criatura "entrou"). */
+  threatsEntered(mover: CreatureInstance, from: Cell[], fp: Cell[]): CreatureInstance[] {
+    const before = new Set(this.getThreatenersOf(mover, from).map(t => t.instanceId))
+    return this.getThreatenersOf(mover, fp).filter(t => !before.has(t.instanceId) && !t.isObject && t.isAlive())
   }
 
   /** Defensores atacáveis de um dono. */

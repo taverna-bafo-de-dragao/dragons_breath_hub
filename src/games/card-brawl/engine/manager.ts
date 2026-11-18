@@ -724,7 +724,7 @@ export class MatchManager {
       previousDef.set(c.instanceId, c.auraDef)
       hadProtection.set(c.instanceId, c.hasClassEffect(ClassEffect.PROTECTION))
       c.auraAtk = 0; c.auraDef = 0; c.auraVel = 0; c.auraRange = 0
-      c.auraGranted = []; c.auraRevoked = []; c.auraElements = []
+      c.auraGranted = []; c.auraRevoked = []; c.auraSource = null
     }
     for (const p of this.state.players) for (const e of p.scenarios) this.applyAura(this.cards.get(e.card_id), p.index, null)
     // regiões do Ambiente: atributos e efeitos de classe valem para quem está dentro
@@ -764,9 +764,14 @@ export class MatchManager {
     resolveTargets(this.state, def.pattern, ctx)
     const auras = def.effects.filter(fx => fx && isAuraEffect(fx))
     for (const fx of auras) this.applyAuraEffect(fx, ctx.targets)
-    // o elemento da carta: o token de quem recebe a aura brilha nessa cor
-    const element = Number((card as { element?: number }).element ?? 0)
-    if (auras.length) for (const t of ctx.targets) if (!t.auraElements.includes(element)) t.auraElements.push(element)
+    // a criatura que emite a aura guarda o elemento da carta e as casas atingidas: no tabuleiro, ela
+    // brilha nessa cor e as casas aparecem (Todo o tabuleiro: as casas de quem a aura alcança)
+    if (source && auras.length) {
+      const cells = new Set(source.auraSource?.cells ?? [])
+      if (def.pattern?.shape === TargetShape.ALL || !ctx.targetCells.length) for (const t of ctx.targets) for (const c of t.getFootprint()) cells.add(cellKey(c))
+      else for (const c of ctx.targetCells) cells.add(cellKey(c))
+      source.auraSource = { element: source.auraSource?.element ?? Number((card as { element?: number }).element ?? 0), cells: [...cells] }
+    }
   }
 
   /** Um efeito de aura (atributo ou efeito de classe) nas criaturas. */
@@ -839,11 +844,13 @@ export class MatchManager {
     if (!c.canMove()) return failure('creature_cannot_move')
     if (!isInside(action.cell)) return failure('out_of_bounds')
     const extent = c.getExtent()
-    const steps = this.state.board.pathCost(c.anchor, action.cell, extent, c.getMoveBudget(), c.instanceId, undefined, this.ignoresBlockers(c))
+    const blocked = this.state.threatBlockFor(c)
+    if (!this.state.canStandAt(c, footprint(action.cell, extent))) return failure('blocked_by_threat')
+    const steps = this.state.board.pathCost(c.anchor, action.cell, extent, c.getMoveBudget(), c.instanceId, blocked, this.ignoresBlockers(c))
     if (steps < 0) return failure('unreachable')
-    if (!this.state.canStandAt(c, footprint(action.cell, extent))) return failure('held_by_threat')
     if (!this.respectsFear(c, action.cell)) return failure('frightened')
     const from = { ...c.anchor }
+    const fromFp = c.getFootprint()
     if (!this.state.board.move(c.instanceId, action.cell, extent)) return failure('cell_occupied')
     c.anchor = { ...action.cell }
     c.movesUsed += 1
@@ -852,6 +859,7 @@ export class MatchManager {
     c.velBonus -= Status.velLossPerMove(c.statuses)
     c.defBonus -= Status.defLossPerMove(c.statuses)
     if (!c.isAlive()) events.push(...this.destroyCreature(c, null))
+    else events.push(...this.threatEntryAttacks(c, fromFp))
     return success(events)
   }
 
@@ -859,10 +867,9 @@ export class MatchManager {
     const c = this.state.getCreature(creatureId)
     if (!c || !c.canMove()) return []
     const extent = c.getExtent()
-    const reachable = this.state.board.reachableAnchors(c.anchor, extent, c.getMoveBudget(), c.instanceId, undefined, this.ignoresBlockers(c))
+    // Ameaçador (#24): as áreas de ameaça novas ficam fechadas (o caminho não passa por elas)
+    return this.state.board.reachableAnchors(c.anchor, extent, c.getMoveBudget(), c.instanceId, this.state.threatBlockFor(c), this.ignoresBlockers(c))
       .filter(a => this.respectsFear(c, a))
-    if (!this.state.getThreatenersOf(c, c.getFootprint()).length) return reachable
-    return reachable.filter(a => this.state.canStandAt(c, footprint(a, extent)))
   }
 
   /**
@@ -1015,10 +1022,50 @@ export class MatchManager {
       current = cand
     }
     if (sameCell(current, from)) return []
+    const fromFp = c.getFootprint()
     this.state.board.remove(c.instanceId)
     this.state.board.place(c.instanceId, current, extent)
     c.anchor = current
-    return [event(Ev.CREATURE_MOVED, { creature_id: c.instanceId, from: cellArr(from), to: cellArr(current), steps: Math.abs(cells), forced: true })]
+    return [event(Ev.CREATURE_MOVED, { creature_id: c.instanceId, from: cellArr(from), to: cellArr(current), steps: Math.abs(cells), forced: true }), ...this.threatEntryAttacks(c, fromFp)]
+  }
+
+  /**
+   * Ameaçador (RULE_CHANGES #24): quem entra na área de um Ameaçador inimigo (porque ignora a
+   * ameaça, ou foi empurrado, puxado ou trocado de lugar) leva um ataque automático dele. O ataque
+   * não gasta a ação do Ameaçador e não depende do alcance (a área é a casa ao lado).
+   */
+  threatEntryAttacks(mover: CreatureInstance, from: Cell[]): MatchEvent[] {
+    const events: MatchEvent[] = []
+    if (mover.isObject || !mover.isAlive()) return events
+    for (const t of this.state.threatsEntered(mover, from, mover.getFootprint())) {
+      if (!mover.isAlive() || !mover.canBeAttacked() || Status.blocksAbilities(t.statuses)) continue
+      events.push(this.classFx(t, ClassEffect.THREATENING), ...this.freeAttack(t, mover))
+    }
+    return events
+  }
+
+  /** Um golpe fora da vez (ataque automático): dano, reações e morte, sem gastar a ação nem pedir alcance. */
+  private freeAttack(attacker: CreatureInstance, defender: CreatureInstance): MatchEvent[] {
+    const events: MatchEvent[] = []
+    const damage = attacker.getAtk()
+    events.push(event(Ev.CREATURE_ATTACKED, {
+      attacker_id: attacker.instanceId, defender_id: defender.instanceId, damage, distance: 1,
+      attacker_card_id: attacker.card.id, cell: cellArr(defender.anchor), free: true,
+    }))
+    const lethal = Status.diesWhenAttacked(defender.statuses)
+    const dealt = defender.takeDamage(damage)
+    events.push(...this.absorbFx(defender))
+    if (dealt > 0) {
+      attacker.hasDealtDamage = true
+      this.state.getPlayer(attacker.ownerIndex).damageDealt += dealt
+      events.push(event(Ev.CREATURE_DAMAGED, { creature_id: defender.instanceId, amount: dealt, current_def: defender.currentDef, source: 'attack', source_card_id: attacker.card.id }))
+      events.push(...this.triggers.fire(TriggerType.DETERMINATION, MatchManager.reactionAim(defender.instanceId, attacker.anchor)))
+      events.push(...this.applyElementalAffinity(attacker, defender))
+    }
+    events.push(...this.applyAttackReactions(attacker, defender))
+    if (lethal || !defender.isAlive()) events.push(...this.destroyCreature(defender, attacker))
+    events.push(...this.collectDeaths())
+    return events
   }
 
   private applyAttackReactions(attacker: CreatureInstance, defender: CreatureInstance): MatchEvent[] {
