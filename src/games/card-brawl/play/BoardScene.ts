@@ -59,6 +59,10 @@ const HIGHLIGHT: Record<Highlight, { color: number; alpha: number; border?: bool
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif'
 /** Resultados de um efeito num alvo: os de alvos diferentes tocam um de cada vez ou juntos (anim_targets_parallel). */
 const PER_TARGET = new Set<string>([Ev.CREATURE_DAMAGED, Ev.CREATURE_HEALED, Ev.STATUS_APPLIED, Ev.STATUS_REMOVED, Ev.CREATURE_MOVED, Ev.CREATURE_DIED])
+/** "Tudo ao mesmo tempo": também os efeitos de classe que agem (um por criatura) entram nos pacotes. */
+const PER_TARGET_ALL = new Set<string>([...PER_TARGET, Ev.CLASS_EFFECT_TRIGGERED])
+/** O que vem junto de um efeito resolvido (os resultados dele), até o próximo efeito. */
+const EFFECT_RESULTS = new Set<string>([...PER_TARGET_ALL, Ev.SUMMONER_DAMAGED, Ev.SUMMONER_HEALED, Ev.CARD_DRAWN, Ev.EXP_CHANGED])
 
 /** Folhas de efeito do Godot: quadros de 64×64, 9 linhas de cor (EffectColor). */
 const FX_BASE = './games/card-brawl-web/fx/'
@@ -958,7 +962,7 @@ export class BoardScene {
         // cada vez, com o intervalo entre eles (Mestre › Configurações › Animações)
         const bundles = this.takeTargetBundles()
         const playBundle = async (b: MatchEvent[]) => { for (const e of b) await this.play(e) }
-        if (bundles.length > 1 && CONFIG.anim_targets_parallel >= 1) await Promise.all(bundles.map(playBundle))
+        if (bundles.length > 1 && (CONFIG.anim_targets_parallel >= 1 || CONFIG.anim_all_parallel >= 1)) await Promise.all(bundles.map(playBundle))
         else for (const [i, b] of bundles.entries()) {
           if (i > 0 && CONFIG.anim_target_gap > 0) await this.wait(CONFIG.anim_target_gap)
           await playBundle(b)
@@ -994,13 +998,32 @@ export class BoardScene {
 
   private takeTargetBundles(): MatchEvent[][] {
     const first = this.queue.shift()!
-    const target = (e: MatchEvent): number | undefined => (PER_TARGET.has(e.type) ? e.data?.creature_id : undefined)
-    // só os resultados de um efeito (logo depois do EFFECT_RESOLVED); golpe e revide de um ataque seguem em ordem
-    const afterEffect = this.lastEvent === Ev.EFFECT_RESOLVED
+    // só os resultados de um efeito (logo depois do EFFECT_RESOLVED); golpe e revide de um ataque seguem em ordem.
+    // "Tudo ao mesmo tempo" (Mestre › Configurações): qualquer sequência de resultados em criaturas
+    const all = CONFIG.anim_all_parallel >= 1
+    const target = (e: MatchEvent): number | undefined => ((all ? PER_TARGET_ALL : PER_TARGET).has(e.type) ? e.data?.creature_id : undefined)
+    // "Tudo ao mesmo tempo": efeitos ativados em seguida (Concentração de várias criaturas no início
+    // do turno, por exemplo) tocam juntos, cada um com os seus resultados em ordem
+    if (all && first.type === Ev.EFFECT_RESOLVED && first.data?.trigger !== undefined && this.queue[0]?.type !== undefined) {
+      const blocks: MatchEvent[][] = [[first]]
+      while (this.queue.length) {
+        const next = this.queue[0]
+        if (next.type === Ev.EFFECT_RESOLVED && next.data?.trigger !== undefined) { blocks.push([this.queue.shift()!]); continue }
+        if (!EFFECT_RESULTS.has(next.type)) break
+        blocks[blocks.length - 1].push(this.queue.shift()!)
+      }
+      this.lastEvent = Ev.EFFECT_RESOLVED
+      if (blocks.length > 1) return blocks
+      // um efeito só: os resultados dele voltam para a fila e seguem o caminho de sempre (por alvo)
+      this.queue.unshift(...blocks[0].slice(1))
+      return [[first]]
+    }
+    const afterEffect = all || this.lastEvent === Ev.EFFECT_RESOLVED
     if (target(first) !== undefined && !afterEffect) return [[first]]
     if (target(first) === undefined) { this.lastEvent = first.type; return [[first]] }
     const bundles: MatchEvent[][] = [[first]]
     const seen = new Set<number>([target(first)!])
+    const byId = new Map<number, MatchEvent[]>([[target(first)!, bundles[0]]])
     let current = target(first)!
     while (this.queue.length) {
       const next = this.queue[0]
@@ -1011,12 +1034,18 @@ export class BoardScene {
         break
       }
       if (id !== current) {
-        if (seen.has(id)) break
+        // a mesma criatura de novo: tudo junto, no pacote dela (em ordem); senão, para aqui
+        if (seen.has(id)) {
+          if (!all) break
+          byId.get(id)!.push(this.queue.shift()!)
+          continue
+        }
         bundles.push([])
+        byId.set(id, bundles[bundles.length - 1])
         seen.add(id)
         current = id
       }
-      bundles[bundles.length - 1].push(this.queue.shift()!)
+      byId.get(current)!.push(this.queue.shift()!)
     }
     return bundles
   }
