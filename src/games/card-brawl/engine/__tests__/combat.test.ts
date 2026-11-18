@@ -193,7 +193,7 @@ describe('combate', () => {
     return [guard, mover] as const
   }
 
-  // Ameaçador (RULE_CHANGES #24): a área bloqueia a ENTRADA; sair é livre
+  // Ameaçador (RULE_CHANGES #24): ninguém entra nem sai da área por conta própria
   it('entrar na área é recusado', () => {
     placeWithEffects(m, 'lizardfolk_spearman', 1, at(8, 8), [ClassEffect.THREATENING])
     const mover = place(m, 'lizardfolk_spearman', 0, at(8, 10))
@@ -213,10 +213,24 @@ describe('combate', () => {
     expect(m.getLegalMoves(mover.instanceId)).not.toContainEqual(at(5, 10))
   })
 
-  it('sair da área é livre', () => {
+  it('sair da área é recusado', () => {
     const [, mover] = heldPair()
-    expect(m.submit(Action.move(0, mover.instanceId, at(8, 11))).ok).toBe(true)
-    expect(mover.anchor).toEqual(at(8, 11))
+    const r = m.submit(Action.move(0, mover.instanceId, at(8, 11)))
+    expect(r.ok).toBe(false)
+    expect(r.reason).toBe('held_by_threat')
+    expect(mover.anchor).toEqual(at(8, 9))
+  })
+
+  it('invocada direto na área, leva o ataque automático', () => {
+    const guard = placeWithEffects(m, 'lizardfolk_spearman', 1, at(8, 8), [ClassEffect.THREATENING])
+    const events = m.summonCreature(0, m.cards.get('lizardfolk_spearman') as any, at(8, 9))
+    expect(events.some(e => e.type === Ev.CREATURE_ATTACKED && e.data.free && e.data.attacker_id === guard.instanceId)).toBe(true)
+  })
+
+  it('invocada fora da área, nada acontece', () => {
+    placeWithEffects(m, 'lizardfolk_spearman', 1, at(8, 6), [ClassEffect.THREATENING])
+    const events = m.summonCreature(0, m.cards.get('lizardfolk_spearman') as any, at(8, 10))
+    expect(events.some(e => e.type === Ev.CREATURE_ATTACKED)).toBe(false)
   })
 
   it('quem ignora a ameaça entra, mas leva o ataque automático do Ameaçador', () => {
@@ -253,11 +267,12 @@ describe('combate', () => {
     expect(mover.anchor).toEqual(at(7, 9))
   })
 
-  it('quem já está na área anda livre (dentro e para fora)', () => {
-    const [, mover] = heldPair()
+  it('quem já está na área só anda dentro dela', () => {
+    const [guard, mover] = heldPair()
     const legal = m.getLegalMoves(mover.instanceId)
     expect(legal).toContainEqual(at(7, 9))
-    expect(legal).toContainEqual(at(8, 11))
+    expect(legal).not.toContainEqual(at(8, 11))
+    for (const a of legal) expect(MatchState.threatens(guard, footprint(a, 1))).toBe(true)
   })
 
   it('Disparada sai livre', () => {

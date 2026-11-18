@@ -10,6 +10,7 @@ import { AnimatedSprite, Application, Assets, BlurFilter, Container, Graphics, G
 import { HEIGHT, WIDTH, cellKey } from '../engine/board'
 import { Ev, type MatchEvent } from '../engine/actions'
 import { MatchManager } from '../engine/manager'
+import { MatchState } from '../engine/state'
 import type { CreatureInstance } from '../engine/creature'
 import { CLASS_EFFECT_LABELS, CardType, ClassEffect, ELEMENT_LABELS, ELEMENT_STATUS_LADDER, StatusId, TargetShape } from '../engine/enums'
 import { statusLabel } from '../engine/statuses'
@@ -129,6 +130,10 @@ const AURA_COLORS: [number, number][] = [
 ]
 /** Transparência das casas que uma aura atinge. */
 const AURA_AREA_ALPHA = 0.16
+/** Área de ameaça: cor das suas criaturas, das do oponente, e a transparência. */
+const THREAT_MINE = 0x8be04e
+const THREAT_FOE = 0xff5a4f
+const THREAT_ALPHA = 0.1
 /** Tom do sprite de uma criatura que já fez tudo neste turno (COLOR_SPENT). */
 const SPENT_TINT = [0.55, 0.55, 0.6]
 
@@ -206,6 +211,9 @@ export class BoardScene {
   /** As casas que as auras das criaturas atingem, na cor do elemento, transparentes. */
   private aurasG = new Graphics()
   private aurasKey = ''
+  /** As áreas de ameaça dos Ameaçadores, dos dois lados (verde as suas, vermelho as do oponente). */
+  private threatG = new Graphics()
+  private threatKey = ''
   /** O que já está desenhado do cenário (para só refazer quando muda). */
   private scenarioKey = ''
   private marks = new Graphics()
@@ -249,7 +257,7 @@ export class BoardScene {
   async init(): Promise<void> {
     await this.app.init({ background: COLORS.bg, antialias: false, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true, width: 800, height: 600 })
     this.host.appendChild(this.app.canvas)
-    this.board.addChild(this.grid, this.weatherLayer, this.weatherMask, this.regionsG, this.aurasG, this.marks, this.areaLayer, this.hover, this.tokens, this.fx)
+    this.board.addChild(this.grid, this.weatherLayer, this.weatherMask, this.regionsG, this.threatG, this.aurasG, this.marks, this.areaLayer, this.hover, this.tokens, this.fx)
     this.weatherLayer.mask = this.weatherMask
     this.app.stage.addChild(this.board)
     this.bindGestures(this.app.canvas)
@@ -834,10 +842,34 @@ export class BoardScene {
     if (cardChanged) void this.setWeather()
   }
 
+  /**
+   * Áreas de ameaça (Ameaçador, RULE_CHANGES #24): as casas em volta de cada Ameaçador, para os dois
+   * jogadores — ninguém entra nem sai delas por conta própria. Verde as do jogador, vermelho as do
+   * oponente; o Ameaçador escondido do oponente não mostra a área.
+   */
+  private drawThreats(): void {
+    const st = this.ctl.state
+    const sources = st.getCreatures().filter(c => !c.isObject && !this.pendingReveal.has(c.instanceId) && c.hasClassEffect(ClassEffect.THREATENING) && !(c.ownerIndex !== this.ctl.human && (c.isConcealed() || c.hasStatus(StatusId.INVISIBLE))))
+    const key = sources.map(c => `${c.instanceId}:${c.ownerIndex}:${c.anchor.x},${c.anchor.y}:${c.getExtent()}`).join('|')
+    if (key === this.threatKey) return
+    this.threatKey = key
+    const g = this.threatG, s = WORLD
+    g.clear()
+    for (const c of sources) {
+      const color = c.ownerIndex === this.ctl.human ? THREAT_MINE : THREAT_FOE
+      const body = new Set(c.getFootprint().map(f => f.y * 1000 + f.x))
+      for (const cell of MatchState.threatArea(c)) {
+        if (body.has(cell.y * 1000 + cell.x)) continue
+        g.rect(cell.x * s + 1, cell.y * s + 1, s - 2, s - 2).fill({ color, alpha: THREAT_ALPHA })
+        g.rect(cell.x * s + 3, cell.y * s + 3, s - 6, s - 6).stroke({ width: 2, color, alpha: THREAT_ALPHA * 2.6 })
+      }
+    }
+  }
+
   /** Auras: as casas que cada criatura com aura atinge, na cor do elemento dela (só refaz quando mudam). */
   private drawAuras(): void {
     const st = this.ctl.state
-    const sources = st.getCreatures().filter(c => c.auraSource && c.auraSource.cells.length && !(c.ownerIndex !== this.ctl.human && (c.isConcealed() || c.hasStatus(StatusId.INVISIBLE))))
+    const sources = st.getCreatures().filter(c => c.auraSource && c.auraSource.cells.length && !this.pendingReveal.has(c.instanceId) && !(c.ownerIndex !== this.ctl.human && (c.isConcealed() || c.hasStatus(StatusId.INVISIBLE))))
     const key = sources.map(c => `${c.instanceId}:${c.auraSource!.element}:${c.auraSource!.cells.join('.')}`).join('|')
     if (key === this.aurasKey) return
     this.aurasKey = key
@@ -893,6 +925,7 @@ export class BoardScene {
   sync(instant = false): void {
     if (!this.ready) return
     this.syncScenario()
+    this.drawThreats()
     this.drawAuras()
     // os eventos novos entram na fila antes: eles dizem que tokens ainda não podem aparecer
     // (invocação) e quais não podem sumir (morte) até a animação deles

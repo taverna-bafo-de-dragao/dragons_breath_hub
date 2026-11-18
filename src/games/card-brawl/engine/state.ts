@@ -112,10 +112,11 @@ export class MatchState {
   }
 
   /**
-   * Ameaçador (RULE_CHANGES #24): a regra é sobre ENTRAR. As casas em volta de um Ameaçador inimigo
-   * ficam fechadas para quem ainda não está ao lado dele — o caminho não passa por elas nem termina
-   * nelas. Sair, ou andar dentro da área em que já estava, é livre. Quem ignora a ameaça (Disparada,
-   * Furtividade, Invisível) passa, mas leva o ataque automático ao entrar (MatchManager).
+   * Ameaçador (RULE_CHANGES #24): ninguém entra nem sai da área por conta própria. As casas em volta de
+   * um Ameaçador inimigo ficam fechadas para quem ainda não está ao lado dele — o caminho não passa por
+   * elas nem termina nelas. Quem já está na área só anda dentro dela (canStandAt). Quem ignora a ameaça
+   * (Disparada, Furtividade, Invisível) entra e sai, mas leva o ataque automático ao entrar; quem é
+   * invocado, empurrado, puxado ou trocado de lugar para dentro também leva (MatchManager).
    */
   threatBlockFor(mover: CreatureInstance): Set<number> {
     const out = new Set<number>()
@@ -128,11 +129,15 @@ export class MatchState {
     return out
   }
 
-  /** O destino não entra numa área de ameaça nova (ver threatBlockFor). */
-  canStandAt(mover: CreatureInstance, fp: Cell[]): boolean {
+  /** Por que o destino é recusado: 'enter' (área nova), 'leave' (sai da área em que está) ou '' (pode). */
+  threatRefusal(mover: CreatureInstance, fp: Cell[]): '' | 'enter' | 'leave' {
+    if (MatchState.ignoresThreat(mover)) return ''
+    for (const t of this.getThreatenersOf(mover, mover.getFootprint())) if (!MatchState.threatens(t, fp)) return 'leave'
     const blocked = this.threatBlockFor(mover)
-    return !fp.some(c => blocked.has(cellKey(c)))
+    return fp.some(c => blocked.has(cellKey(c))) ? 'enter' : ''
   }
+  /** O destino não entra numa área nova nem sai da área em que a criatura está. */
+  canStandAt(mover: CreatureInstance, fp: Cell[]): boolean { return this.threatRefusal(mover, fp) === '' }
 
   /** Ameaçadores inimigos que ameaçam o corpo em `fp` e não ameaçavam em `from` (quem a criatura "entrou"). */
   threatsEntered(mover: CreatureInstance, from: Cell[], fp: Cell[]): CreatureInstance[] {
