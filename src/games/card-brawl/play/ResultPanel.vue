@@ -9,6 +9,7 @@ import { skillById } from '../engine/economy/levels'
 import GameCard from './GameCard.vue'
 import CountUp from './CountUp.vue'
 import type { MatchController } from './controller'
+import { LORE, hostLine } from './lore'
 
 const props = defineProps<{ ctl: MatchController }>()
 const emit = defineEmits<{ (e: 'again'): void; (e: 'choose'): void; (e: 'exit'): void }>()
@@ -16,6 +17,8 @@ const s = computed(() => props.ctl.score()!)
 const r = computed(() => props.ctl.rewards)
 const foe = computed(() => props.ctl.setup.names[1 - props.ctl.human])
 const title = computed(() => (s.value.flawless ? 'Vitória limpa' : s.value.won ? 'Vitória' : 'Derrota'))
+/** O Contador de Histórias comenta o resultado (uma frase sorteada por partida). */
+const host = hostLine(props.ctl.score()?.won ?? false)
 const rows = computed(() => [
   { label: 'Base', detail: 'por jogar a partida', pts: CONFIG.score_base },
   { label: 'Rapidez', detail: `${s.value.turns} turnos (40 − turnos)`, pts: s.value.speed },
@@ -38,6 +41,7 @@ const mastery = computed(() => {
     <div class="cbm-end-box res" :class="s.won ? 'won' : 'lost'">
       <span class="cbm-end-kicker">Contra {{ foe }}</span>
       <h2>{{ title }}</h2>
+      <p class="res-host" :title="LORE.host.name">“{{ host }}”</p>
       <table class="res-table"><tbody>
         <tr v-for="(row, i) in rows" :key="row.label"><th>{{ row.label }}</th><td>{{ row.detail }}</td><td class="res-pts"><CountUp :value="row.pts" :delay="i * STAGGER" /></td></tr>
         <tr v-if="!s.won" class="res-cut"><th>Derrota</th><td>fica com {{ CONFIG.score_defeat_share * 100 }}% do total</td><td class="res-pts">×{{ CONFIG.score_defeat_share }}</td></tr>

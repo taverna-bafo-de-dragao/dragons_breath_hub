@@ -1,0 +1,91 @@
+{
+  "title": "Taverna Bafo de Dragão",
+  "host": { "name": "O Contador de Histórias", "sprite": "halfling_bard" },
+  "chapters": [
+    {
+      "id": "taverna",
+      "title": "A Taverna Bafo de Dragão",
+      "sprite": "halfling_bard",
+      "epigraph": "Puxe uma cadeira, meu caro cansado viajante.",
+      "paragraphs": [
+        "Numa encruzilhada que nenhum mapa marca, existe uma taverna abarrotada onde o alaúde não para e o hidromel não acaba. Os viajantes chegam por portas que não estavam ali na véspera, e cada um jura que veio de um mundo diferente.",
+        "Dizem que a lareira foi acesa pelo sopro de uma dragoa anciã, e que o fogo nunca apagou. Daí o nome. A dragoa ainda aparece de vez em quando, senta à mesa do fundo e pede uma rodada.",
+        "Na mesa principal, um contador de histórias recebe quem chega com uma caneca e um baralho. Ninguém lembra de ter visto ele chegar. Ninguém lembra de ter visto ele perder."
+      ]
+    },
+    {
+      "id": "jogo",
+      "title": "O Jogo de Cartas",
+      "sprite": "goblin_occultist",
+      "epigraph": "Cada carta é um truque, cada mão, uma lição.",
+      "paragraphs": [
+        "Cada carta guarda uma história: um cavaleiro sem espada, um ladrão que virou rei, um mago que perdeu o próprio nome. Lendas que o tempo esqueceu e que ficaram presas no papel.",
+        "Jogar uma carta é chamar a lenda de volta. Por isso quem joga é chamado de invocador, e as criaturas lutam de verdade sobre a mesa.",
+        "A aposta da casa é antiga: quem perde entrega uma carta, quem ganha leva uma do baralho do outro. O Contador diz que perder é só uma lição. E que, às vezes, o fracasso é divino."
+      ]
+    },
+    {
+      "id": "torneio",
+      "title": "O Torneio do Desejo",
+      "sprite": "lizardfolk_gladiator",
+      "epigraph": "O que está disposto a sacrificar?",
+      "paragraphs": [
+        "Uma noite, os sinos de Sigil tocaram sem mãos. Portais se abriram em todos os planos, do Monte Celéstia às profundezas do Abismo, e uma voz feita de areia e trovão chamou vivos e mortos para a mesma mesa.",
+        "Era o Djinn, senhor do Caos e da sorte, convocando o Torneio do Desejo. Paladinos que nunca caíram, tiranos sem coroa, magos que viram o fim das estrelas: todos iguais diante do prêmio. O campeão ganha um Desejo, qualquer um.",
+        "Os oponentes que sentam à sua frente na taverna são concorrentes do Torneio. E no porão há uma porta de ferro que leva às Arenas que o Djinn teceu: campos que flutuam no Limbo, florestas mortas, torres no Vazio, onde o som não existe."
+      ]
+    },
+    {
+      "id": "ultima-carta",
+      "title": "A Última Carta na Mesa",
+      "locked": true,
+      "lockedText": "Ainda restam histórias para contar…",
+      "paragraphs": []
+    }
+  ],
+  "opponents": {
+    "aldric_the_commander": { "origin": "Plano Material", "line": "Já comandei exércitos. Hoje comando vinte cartas, e elas obedecem melhor." },
+    "anon_the_nameless": { "origin": "Plano Material", "line": "Eu tinha um nome. Apostei nesta mesa. Quer apostar o seu?" },
+    "auriel_the_exalted": { "origin": "Monte Celéstia", "line": "Desci da montanha para equilibrar a balança. Você está do lado errado dela." },
+    "bruknar_the_unmoved": { "origin": "Plano Material", "line": "Perdi pro Contador a vida inteira. Pra você eu não perco." },
+    "ferra_the_pack": { "origin": "Florestas Mortas", "line": "Minha matilha morreu na floresta. As cartas lembram o caminho de volta." },
+    "gorkan_the_bedrock": { "origin": "Núcleo da Terra", "line": "Pedra não tem pressa. Jogue quando quiser." },
+    "grohm_the_amalgam": { "origin": "Limbo", "line": "Somos muitos. Votamos. Você perde." },
+    "ignar_the_forge": { "origin": "Avérnus", "line": "Marchei com fogo nos pés até esta mesa. Não vou sair de mãos vazias." },
+    "kaltris_the_winter": { "origin": "Plano Sombrio", "line": "Um feitiço gelado e seu cavaleiro vira estátua. Truque barato? Veremos." },
+    "krix_the_blight": { "origin": "Abismo", "line": "Uma carta, mil bocas. Embaralhe." },
+    "lythien_the_watcher": { "origin": "Éter Astral", "line": "Vi os portais se abrirem. Vi quem passou por eles. Vi você." },
+    "malzhek_the_ravenous": { "origin": "Abismo", "line": "Seu baralho parece saboroso." },
+    "mnemos_the_mirror": { "origin": "Plano Sombrio", "line": "Jogue a sua melhor carta. Eu jogo ela de volta." },
+    "nerissa_the_current": { "origin": "Plano Material", "line": "O mar levou meu navio. O Desejo vai devolvê-lo." },
+    "noctis_the_umbral": { "origin": "Plano Sombrio", "line": "Não lembro quem eu era. Vou lembrar quando vencer." },
+    "pippa_the_swift": { "origin": "Plano Material", "line": "Um ladrão que virou rei. Gostei dessa história. Vou ser a próxima." },
+    "runa_the_decipherer": { "origin": "Sigil", "line": "Li todas as portas de Sigil. A sua mão é mais fácil." },
+    "sepsis_the_miasma": { "origin": "Reino Infernal", "line": "Respire fundo, viajante. Vai precisar." },
+    "seraphel_the_dawn": { "origin": "Monte Celéstia", "line": "Não confio no Djinn. Mas confio menos em quem quer o Desejo dele." },
+    "ssarkh_the_scaled": { "origin": "Plano Material", "line": "Sangue frio, mão firme. Sua vez." },
+    "sylph_the_breath": { "origin": "Éter Astral", "line": "Sou só um sopro. Mas um sopro apaga velas." },
+    "thalassa_the_tide": { "origin": "Plano Material", "line": "Toda maré volta. Esta partida também." },
+    "titania_the_trickster": { "origin": "Limbo", "line": "Blefo melhor que o Contador. Pergunte a ele." },
+    "vermithrax_the_elder": { "origin": "Plano Material", "line": "Acendi esta lareira antes de você nascer. Sente-se perto do fogo." },
+    "vharok_the_unburied": { "origin": "Reino Infernal", "line": "Morri uma vez. Ainda lembro como é vencer." },
+    "vitriol_the_solvent": { "origin": "Reino Infernal", "line": "Todo contrato tem uma cláusula que dissolve. Inclusive o seu." },
+    "ythgol_the_unfathomed": { "origin": "Vazio", "line": "…" },
+    "zaruk_the_thunder": { "origin": "Limbo", "line": "O Djinn é feito de trovão. Eu também. Coincidência?" },
+    "zekk_the_splinter": { "origin": "Limbo", "line": "Sou um pedaço do Caos. Os pedaços cortam." }
+  },
+  "result": {
+    "win": [
+      "Muito bem, viajante. Tome as cartas. Mas o vencedor maior fui eu.",
+      "Olha a virada! Taverneiro, mais hidromel para a mesa!",
+      "Essa carta eu ainda não tinha… e agora você tem.",
+      "Ainda restam histórias para contar, se você quiser conhecer."
+    ],
+    "lose": [
+      "Não se assuste. Às vezes o fracasso é divino.",
+      "Outra rodada? Ou já vai fugir como um príncipe sem reino?",
+      "Cada mão é uma lição. Essa foi cara.",
+      "Puxe a cadeira de novo. A noite é longa."
+    ]
+  }
+}
