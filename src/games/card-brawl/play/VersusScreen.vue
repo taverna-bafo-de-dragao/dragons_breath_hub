@@ -13,7 +13,6 @@ import GameIcon from '../GameIcon.vue'
 import SummonerAvatar from './SummonerAvatar.vue'
 import { profileById } from './setup'
 import { useProgress } from './store'
-import { opponentLore } from './lore'
 import type { MatchController } from './controller'
 
 const props = defineProps<{ ctl: MatchController }>()
@@ -34,12 +33,10 @@ const sides = computed(() => [0, 1].map(seat => {
   const level = human ? useProgress().accountLevel() : Math.max(1, Math.round(deck.reduce((n, c) => n + (c!.lvl ?? 1), 0) / Math.max(1, deck.length)))
   const profile = human ? null : profileById(setup.profileId)
   const deckName = human ? setup.deckName : (profile?.collections.map(c => COLLECTION_LABELS[c]).filter(Boolean).join(' · ') || 'Baralho variado')
-  const lore = human ? null : opponentLore(setup.profileId)
   const skill = setup.skills[seat] ? skillById(setup.skills[seat]!.id) : null
   return {
     seat, human, name: setup.names[seat], avatar: setup.avatars?.[seat] ?? null, level, deckName, cards: deck.length,
     counts: [...classes, ...types].filter(x => x.n > 0), skill: skill?.skill_name ?? null, elements,
-    origin: lore?.origin ?? null, line: lore?.line ?? null,
     roll: props.ctl.state.getPlayer(seat).initiativeRoll,
   }
 }))
@@ -48,7 +45,7 @@ const first = props.ctl.state.activePlayer
 const avatarSize = Math.round(Math.max(56, Math.min(136, window.innerHeight * 0.2)))
 
 // --- linha do tempo: perfil (linha a linha), pausa, d20, pausa, partida ---
-const ROWS = 8
+const ROWS = 7
 const phase = ref<'profile' | 'roll' | 'result'>('profile')
 const shown = ref<[number, number]>([0, 0])
 const timers: ReturnType<typeof setTimeout>[] = []
@@ -78,7 +75,7 @@ function skip(): void { for (const t of timers) clearTimeout(t); if (spin) clear
     <section v-for="s in sides" :key="s.seat" :style="{ gridColumn: s.seat === ctl.human ? 1 : 3 }" class="vs-side" :class="{ mine: s.human, first: phase === 'result' && first === s.seat }">
       <h2 class="vs-row vs-name" style="--i: 0">{{ s.name }}</h2>
       <div class="vs-row vs-avatar" style="--i: 1"><SummonerAvatar :card-id="s.avatar" :fx="null" :size="avatarSize" /></div>
-      <div class="vs-row vs-level" style="--i: 2">Nível <b>{{ s.level }}</b><span v-if="s.origin" class="vs-origin"> · {{ s.origin }}</span></div>
+      <div class="vs-row vs-level" style="--i: 2">Nível <b>{{ s.level }}</b></div>
       <div class="vs-row vs-deck" style="--i: 3">{{ s.deckName }} · {{ s.cards }} cartas</div>
       <div class="vs-row vs-icons" style="--i: 4">
         <span v-for="x in s.counts" :key="x.icon" :title="x.icon"><GameIcon :name="x.icon" :size="18" />{{ x.n }}</span>
@@ -89,7 +86,6 @@ function skip(): void { for (const t of timers) clearTimeout(t); if (spin) clear
       <div class="vs-row vs-icons" style="--i: 6">
         <span v-for="x in s.elements" :key="x.icon" :title="x.icon"><GameIcon :name="x.icon" :size="18" />{{ x.n }}</span>
       </div>
-      <p class="vs-row vs-line" style="--i: 7" :class="{ empty: !s.line }">{{ s.line ? '“' + s.line + '”' : '·' }}</p>
       <div class="vs-die" :class="{ on: phase !== 'profile', rolling: phase === 'roll' }">
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <polygon points="50,4 92,28 92,72 50,96 8,72 8,28" />
@@ -118,9 +114,6 @@ function skip(): void { for (const t of timers) clearTimeout(t); if (spin) clear
 .vs-deck { font-size: clamp(10px, 1.8vh, 13px); color: var(--ink-3, #868a9a); }
 .vs-icons { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font: 700 clamp(12px, 2.2vh, 16px) var(--font-ui); }
 .vs-icons span, .vs-skill { display: inline-flex; align-items: center; gap: 5px; }
-.vs-origin { font: 500 clamp(11px, 2vh, 15px) var(--font-ui); color: var(--ink-3, #868a9a); }
-.vs-line { margin: 0; max-width: min(340px, 100%); font: italic 500 clamp(11px, 2vh, 15px)/1.35 var(--font-ui); color: var(--ink, #e8e8ee); }
-.vs-line.empty { visibility: hidden; }
 .vs-skill { font: 600 clamp(11px, 2vh, 15px) var(--font-ui); color: var(--ink-2, #b9bccb); }
 .vs-die { position: relative; width: clamp(48px, 13vh, 96px); height: clamp(48px, 13vh, 96px); margin-top: clamp(2px, 1.4vh, 10px); opacity: 0; transform: scale(.6); transition: opacity .25s, transform .25s; }
 .vs-die.on { opacity: 1; transform: none; }

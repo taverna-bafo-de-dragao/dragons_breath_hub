@@ -11,7 +11,7 @@ export interface ScenarioEntry { card_id: string; turns_left: number }
 export interface QuestEntry { card_id: string; progress: number }
 
 export class PlayerState {
-  displayName = 'Invocador'
+  displayName = 'Viajante'
   hp = CONFIG.starting_hp
   /** Vida máxima: 20, ou mais com a Vitalidade (a cura respeita este teto). */
   maxHp = CONFIG.starting_hp

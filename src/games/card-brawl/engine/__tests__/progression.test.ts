@@ -7,7 +7,7 @@ import { Rng } from '../rng'
 import { STARTING_HP } from '../player'
 import { CATALOG, ODDS, PITY_PACKS, REFUSAL_TEXT, advancePity, buyPack, isStocked, openPack, packPool, poolByRarity, refusal, rollRarity, type BoosterPack } from '../economy/shop'
 import { MASTERY_PER_WIN, MAX_ACCOUNT_LEVEL, SKILLS, FIRST_STEP, levelFor, levelProgress, skillById, stepCost, totalFor, unlockedFor } from '../economy/levels'
-import { DECK_SIZE, MINIMUM_COLLECTION, MemoryStore, PROGRESS_KEY, PlayerProgress, SALE_VALUE, STARTER_DECK_NAME, STARTING_COINS } from '../economy/progress'
+import { DECK_SIZE, MINIMUM_COLLECTION, MemoryStore, PROGRESS_KEY, PlayerProgress, SALE_VALUE, STARTER_DECK_NAME, STARTING_AVATAR, STARTING_COINS } from '../economy/progress'
 import { settleMatch } from '../economy/rewards'
 import { FILTER_AXES, queryCards } from '../economy/query'
 import { CARDS, started, starterDeck } from './fixture'
@@ -32,14 +32,19 @@ describe('começo de jogo', () => {
   it('o baralho inicial é exatamente um baralho legal', () => {
     expect(progress.validateDeck(starterDeck())).toEqual([])
   })
-  it('um jogador novo tem o baralho inicial e mais nada, e 3000 moedas', () => {
-    expect(progress.totalCards()).toBe(DECK_SIZE)
+  it('um jogador novo tem o baralho inicial, a carta do avatar e 3000 moedas', () => {
+    expect(progress.totalCards()).toBe(DECK_SIZE + 1)
+    expect(progress.owns(STARTING_AVATAR)).toBe(true)
     for (const id of starterDeck()) expect(progress.owns(id)).toBe(true)
     expect(progress.coins).toBe(STARTING_COINS)
   })
   it('um jogador novo pode jogar com o baralho que tem, já salvo', () => {
     expect(progress.deckNames()).toContain(STARTER_DECK_NAME)
     expect(progress.validateOwned(progress.getDeck(STARTER_DECK_NAME))).toEqual([])
+  })
+  it('um jogador novo é o Viajante, com o Adventurous Adolescent de avatar', () => {
+    expect(progress.displayName).toBe('Viajante')
+    expect(progress.avatar).toBe(STARTING_AVATAR)
   })
 })
 
@@ -263,6 +268,7 @@ describe('venda', () => {
     expect(progress.countOf('goblin_archer')).toBe(1)
   })
   it('a coleção nunca fica abaixo de um baralho legal', () => {
+    progress.sellCard(STARTING_AVATAR)
     expect(progress.totalCards()).toBe(MINIMUM_COLLECTION)
     expect(progress.canSell(starterDeck()[0])).toBe(false)
     progress.addCard('goblin_archer')
@@ -344,7 +350,7 @@ describe('gravação', () => {
   })
   it('nome em branco volta ao padrão; nome longo é cortado', () => {
     progress.rename('   ')
-    expect(progress.displayName).toBe('Invocador')
+    expect(progress.displayName).toBe('Viajante')
     progress.rename('x'.repeat(50))
     expect(progress.displayName.length).toBe(20)
   })
@@ -352,7 +358,7 @@ describe('gravação', () => {
     const store = new MemoryStore()
     store.setItem(PROGRESS_KEY, '{isto não é json')
     const p = fresh(store)
-    expect(p.totalCards()).toBe(DECK_SIZE)
+    expect(p.totalCards()).toBe(DECK_SIZE + 1)
     expect(p.coins).toBe(STARTING_COINS)
   })
   it('gravação antiga, sem progressão, carrega', () => {

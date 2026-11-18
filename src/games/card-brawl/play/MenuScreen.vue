@@ -20,7 +20,7 @@ const status = computed(() => {
 })
 const ITEMS = [
   { screen: 'jogar', label: 'Jogar', hint: 'Sente-se à mesa: escolha o baralho, o oponente é sorteado', icon: Swords, primary: true },
-  { screen: 'historia', label: 'História', hint: 'A Taverna e o Torneio do Desejo', icon: ScrollText },
+  { screen: 'historia', label: 'História', hint: 'As histórias da Taverna Bafo de Dragão', icon: ScrollText },
   { screen: 'baralhos', label: 'Baralhos', hint: 'Monte e salve baralhos de 20 cartas', icon: Layers },
   { screen: 'colecao', label: 'Coleção', hint: 'Suas cartas, e venda das repetidas', icon: LibraryBig },
   { screen: 'loja', label: 'Loja', hint: 'Pacotes de 5 cartas', icon: Store },

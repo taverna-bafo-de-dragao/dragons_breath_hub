@@ -1,8 +1,8 @@
 # Modo Masmorra: documento de design
 
-O modo Masmorra é a base da campanha e o que tira o jogo do beta. Na história, cada Masmorra é uma
-**Arena do Torneio do Desejo**: um pedaço de plano que o Djinn teceu e prendeu atrás de um portal no
-porão da Taverna Bafo de Dragão (ver [LORE.md](LORE.md)).
+O modo Masmorra é a base da campanha e o que tira o jogo do beta. Este documento não trata da
+história: como as Masmorras entram nela ainda não está decidido (ver a decisão D7 e
+[LORE.md](LORE.md)).
 
 Este documento diz o que o modo faz, o que o Mestre configura e em que ordem construir. As decisões
 ainda em aberto estão no fim, em [Decisões em aberto](#decisões-em-aberto).
@@ -81,8 +81,8 @@ repetir um mapa.
 |---|---|
 | **Vazia** | Nada. |
 | **Item** | Um pickup do pixelfx. Ao pisar, toca `pickups/collect-burst` e aplica o efeito (seção 5). |
-| **Grupo de Inimigos** | Começa uma batalha. Criaturas soltas, sem invocador: baralho de 10 cartas, 10 PV, não dão carta. Na lore, são lendas que escaparam das cartas na Arena. |
-| **Invocador** | Começa uma batalha contra um oponente padrão sorteado, igual a uma partida normal. Na lore, é outro concorrente do Torneio. |
+| **Grupo de Inimigos** | Começa uma batalha. Criaturas soltas, sem invocador: baralho de 10 cartas, 10 PV, não dão carta. |
+| **Invocador** | Começa uma batalha contra um oponente padrão sorteado, igual a uma partida normal. |
 | **Chefe** | A sala final. Um Invocador fixo configurado na Masmorra, com fala própria na tela de versus. Vencer o chefe conclui a incursão. |
 
 A sala só revela o que tem quando o jogador entra nela (névoa de guerra). Os itens Mapa e Tocha
@@ -142,7 +142,7 @@ São cinco registros novos, cada um com página própria no Mestre, no botão **
 | Campo | Exemplo |
 |---|---|
 | `id`, nome | `limbo`, "Campos do Limbo" |
-| Texto de entrada | um parágrafo da lore |
+| Texto de entrada | um parágrafo mostrado ao entrar |
 | Cenário | carta de cenário ativa em toda batalha, ou nenhum |
 | Elemento-tema | usado para colorir o mapa e sortear Grupos do elemento |
 | Salas (mín./máx.) | 6 a 10 |
@@ -198,25 +198,11 @@ chance de curva.
 
 ## 7. A campanha
 
-- **A campanha é uma lista ordenada de Masmorras**, mostrada num mapa simples a partir da Taverna.
+- **A campanha é uma lista ordenada de Masmorras**, mostrada num mapa simples.
 - **O mapa é aleatório, a ordem é fixa.** Cada Masmorra gera um mapa novo a cada incursão, mas a
-  sequência é sempre a mesma, e dá o arco da história.
-- **Uma Masmorra por plano do Torneio**, cada uma com elemento e cenário próprios. Os chefes são os
-  concorrentes mais fortes daquele plano.
-
-| Ordem | Masmorra (sugestão) | Plano | Chefe sugerido |
-|---|---|---|---|
-| 0 | O Porão da Taverna (tutorial, 3 salas) | Plano Material | Bruknar, o Inabalável |
-| 1 | Florestas Mortas | núcleo da terra | Ferra, a Matilha |
-| 2 | Campos do Limbo | Limbo | Zekk, o Estilhaço |
-| 3 | As Fornalhas de Avérnus | Avérnus | Ignar, a Fornalha |
-| 4 | A Escadaria de Celéstia | Monte Celéstia | Seraphel, a Aurora |
-| 5 | O Fosso do Abismo | Abismo | Malzhek, o Voraz |
-| 6 | As Torres do Vazio | Vazio | Yth'gol, o Insondável |
-| 7 | A Última Carta na Mesa | Sigil | o Djinn (ver LORE.md, Ato III) |
-
-A Masmorra 7 é o fim da campanha e a revelação da lore. Depois dela, a campanha recomeça com
-Masmorras mais difíceis ("o Torneio termina, mas a história recomeça").
+  sequência é sempre a mesma.
+- **Cada Masmorra termina num chefe** e libera a próxima.
+- **Os nomes, temas, chefes e textos** de cada Masmorra dependem da decisão D7.
 
 ## 8. Telas
 
@@ -247,7 +233,7 @@ Masmorras mais difíceis ("o Torneio termina, mas a história recomeça").
    sobreposição, totais respeitados, mesma seed gera o mesmo mapa.
 3. **Exploração:** cena, movimento, névoa, portas, itens e o salvamento da incursão.
 4. **Ligação com a batalha:** PV e bônus na entrada, PV na saída, cenário, Grupo de Inimigos e chefe.
-5. **Campanha:** mapa da campanha, requisitos, recompensas, os textos da lore em cada Masmorra.
+5. **Campanha:** mapa da campanha, requisitos, recompensas e os textos de cada Masmorra.
 
 As etapas 1 e 2 dão para testar sem tela nenhuma. A etapa 3 é a maior.
 
@@ -261,3 +247,4 @@ As etapas 1 e 2 dão para testar sem tela nenhuma. A etapa 3 é a maior.
 | D4 | Os Grupos de Inimigos usam uma personalidade de IA própria? | Usar os arquétipos existentes. Um baralho de 10 já os deixa mais fracos. |
 | D5 | O jogador escolhe o baralho na entrada e fica com ele a incursão toda? | Sim. Trocar de baralho no meio tira o peso do PV que não volta. |
 | D6 | Inimigos reaparecem numa sala já limpa? | Não. |
+| D7 | Como as Masmorras entram na história da Taverna Bafo de Dragão? | A decidir pelo autor. As letras ainda não falam de Masmorras. |

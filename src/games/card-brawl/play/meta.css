@@ -105,7 +105,6 @@
 .res-news span { display: inline-flex; align-items: center; gap: 6px; }
 .res-spoils { margin-top: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .res-spoils-label { display: inline-flex; align-items: center; gap: 6px; font: 600 14px var(--font-ui); color: var(--ink-2); }
-.res-host { margin: -2px 0 10px; font: italic 500 14px/1.4 var(--font-ui); color: var(--ink-2); }
 
 /* perfil */
 .pf-card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--cb); border-radius: 4px; padding: 14px; display: flex; flex-direction: column; gap: 12px; max-width: 760px; }

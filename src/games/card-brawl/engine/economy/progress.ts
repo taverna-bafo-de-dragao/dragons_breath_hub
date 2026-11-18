@@ -16,7 +16,9 @@ export const PROGRESS_KEY = 'card-brawl/progress'
 export const DECKS_KEY = 'card-brawl/decks'
 export const SAVE_VERSION = 2
 export const STARTING_COINS = CONFIG_DEFAULTS.starting_coins
-export const DEFAULT_NAME = 'Invocador'
+export const DEFAULT_NAME = 'Viajante'
+/** A carta que toda conta nova ganha e usa como avatar: o viajante da Taverna (docs/LORE.md). */
+export const STARTING_AVATAR = 'adventurous_adolescent'
 export const MAX_NAME_LENGTH = 20
 export const DECK_SIZE = CONFIG_DEFAULTS.deck_size
 export const STARTER_DECK_NAME = 'Baralho Inicial'
@@ -225,6 +227,10 @@ export class PlayerProgress {
     this.focusElement = Element.FIRE
     this.decks = {}
     this.addCards(this.starterDeck)
+    if (this.cards.get(STARTING_AVATAR)) {
+      this.addCard(STARTING_AVATAR)
+      this.avatar = STARTING_AVATAR
+    }
     this.seedStarterDeck()
   }
 
