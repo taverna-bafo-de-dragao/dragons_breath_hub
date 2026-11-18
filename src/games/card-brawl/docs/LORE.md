@@ -11,7 +11,14 @@ do Torneio do Desejo". Este documento só registra o que essas fontes dizem e o 
 | A Última Carta na Mesa | 4 |
 
 Os textos que o jogo mostra estão em `data/lore.json`: um capítulo por letra, todos abertos, cada
-um com um resumo da letra e um verso como epígrafe.
+um com um resumo da letra e um verso como epígrafe. Dois capítulos também usam os documentos:
+
+- **Capítulo 1:** a letra e a origem da Taverna. Entram a Cerveja, o símbolo, Valecrown, a Cicatriz,
+  a Taverna entre os planos e o Djinn como patrono do jogo.
+- **Capítulo 3:** a letra e a campanha inteira, com os segredos. Entram o formato do Torneio, o Djinn,
+  os amigos invocados, o pedido do Rei, Balto, o segredo de Altheryon, os Remanescentes e Varyx.
+
+O jogo nunca diz que o jogador da mesa é o Djinn.
 
 ## Decisões do autor
 
@@ -215,7 +222,6 @@ Pela origem da Taverna, o Desejo dessa campanha reverteu a Cicatriz e acabou com
 - Se Balto, o guia do Torneio, é o mesmo Balto da letra "A Taverna Bafo de Dragão".
 - Quem são Kethend e o velho anão.
 - Se os fregueses, Balto, os Remanescentes, Varyx ou Altheryon entram no jogo.
-- Quanto da origem da Taverna e do Torneio a tela de História deve contar.
 - A origem e a fala dos oponentes.
 - Se as cartas citadas nas letras viram cartas do jogo: O Campeão do Desejo, o Receptáculo do
   Dragão, o general de sangue etc.
