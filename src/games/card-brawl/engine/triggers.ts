@@ -274,6 +274,8 @@ export class TriggerBus {
         hit: ctx.targets.length > 0,
         // a área escolhida inteira (as animações do tipo Área tocam uma vez sobre ela)
         area: ctx.targetCells.map(c => [c.x, c.y]),
+        // invocadores atingidos (efeito que pode atingir o invocador): a animação toca no avatar deles
+        ...(ctx.targetPlayers.length ? { players: [...ctx.targetPlayers] } : {}),
         // a casa mirada (Cruz, Explosão, Quadrado): a animação do tipo Área toca centrada nela
         ...(needsAim(def.pattern) && !isDirectional(def.pattern) && def.pattern?.shape !== TargetShape.SINGLE ? { aim: [ctx.aimCell.x, ctx.aimCell.y] } : {}),
         // Cumulativo: um golpe por casa escolhida, com repetição (a animação toca uma vez por golpe)

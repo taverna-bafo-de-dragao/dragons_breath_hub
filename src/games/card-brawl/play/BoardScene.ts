@@ -1188,13 +1188,48 @@ export class BoardScene {
           // Cumulativo: um golpe por escolha; a rodada k toca nos alvos que levaram mais de k golpes
           const rounds = Array.isArray(d.hits) && d.hits.length ? this.hitRounds(d.hits as number[][]) : [cells]
           let played = 0
-          for (const spots of rounds) {
+          // invocadores atingidos: a mesma sequência no avatar, junto com a das criaturas
+          const players: number[] = Array.isArray(d.players) && card?.effect_animation_enabled !== false ? d.players : []
+          const onAvatars = Promise.all(players.map(p => this.playChainOnAvatar(card, p, origin, d.hit !== false)))
+          // só o invocador foi atingido por um alvo único: nada a tocar no tabuleiro (área continua na área)
+          const onlySummoner = d.hit === false && players.length > 0 && card?.special_effect?.pattern?.shape === TargetShape.SINGLE
+          for (const spots of onlySummoner ? [] : rounds) {
             played += card?.effect_animation_enabled !== false ? await this.playChain(card, 'effect', spots, defaultChain('effect', card?.element), 0, undefined, origin, d.hit !== false, this.areaSpot(d.area, d.aim)) : 0
           }
-          if (!played) await this.wait(CONFIG.anim_effect_wait)
+          await onAvatars
+          if (!played && !players.length) await this.wait(CONFIG.anim_effect_wait)
         }
         if (areaMark) this.fadeOut(areaMark)
         return
+    }
+  }
+
+  /** Os passos da sequência da carta: os dela, com o padrão do elemento no lugar do 1º sem folha. */
+  private chainSteps(card: any, kind: AnimKind, defaults: AnimStep[]): AnimStep[] {
+    const own = animChain(card, kind)
+    const steps: AnimStep[] = []
+    if (own[0]?.animation) steps.push(own[0])
+    else if (defaults.length) {
+      const first = own[0]
+      steps.push({ ...defaults[0], color: first?.color ?? defaults[0].color, tint: first?.tint ?? defaults[0].tint, mode: first?.mode ?? defaults[0].mode, sound: first?.sound ?? defaults[0].sound, aim: first?.aim ?? defaults[0].aim }, ...defaults.slice(1))
+    }
+    steps.push(...own.slice(1))
+    return steps
+  }
+
+  /**
+   * A sequência de efeito num invocador atingido: o avatar dele (o sprite no painel) é o alvo.
+   * Ataque e Projétil voam de quem ativou até ele; os outros tipos tocam sobre o sprite.
+   */
+  private async playChainOnAvatar(card: any, player: number, origin: Origin | null, silent: boolean): Promise<void> {
+    for (const step of this.chainSteps(card, 'effect', defaultChain('effect', card?.element))) {
+      if (!step.animation) continue
+      const mode = step.mode ?? await autoMode(step.animation)
+      if ((mode === 'attack' || mode === 'projectile') && origin) {
+        if (!silent) playSound(step.sound)
+        const from = origin.avatar !== undefined ? this.avatarScreen(origin.avatar) : this.screenPoint(origin.point)
+        await this.screen.fly(step, from, this.avatarScreen(player, step.aim ?? null), this.cellOnScreen())
+      } else await this.playOnAvatar(player, [step], undefined, silent)
     }
   }
 
@@ -1207,14 +1242,7 @@ export class BoardScene {
   private async playChain(card: any, kind: AnimKind, spots: Spot[], defaults: AnimStep[], defaultRow: number, reveal?: () => void, origin: Origin | null = null, perTarget = true, area: Spot | null = null): Promise<number> {
     // a sequência da carta; o 1º passo sem folha própria vira a sequência padrão do elemento (a cor,
     // a cor livre e o tipo que a carta escolheu nele valem para o 1º passo padrão)
-    const own = animChain(card, kind)
-    const steps: AnimStep[] = []
-    if (own[0]?.animation) steps.push(own[0])
-    else if (defaults.length) {
-      const first = own[0]
-      steps.push({ ...defaults[0], color: first?.color ?? defaults[0].color, tint: first?.tint ?? defaults[0].tint, mode: first?.mode ?? defaults[0].mode, sound: first?.sound ?? defaults[0].sound, aim: first?.aim ?? defaults[0].aim }, ...defaults.slice(1))
-    }
-    steps.push(...own.slice(1))
+    const steps = this.chainSteps(card, kind, defaults)
     let played = 0
     for (const [i, step] of steps.entries()) {
       const path = step.animation
@@ -1263,10 +1291,10 @@ export class BoardScene {
   }
 
   /** Toca passos no avatar de um invocador (no painel), um depois do outro, e espera cada um. */
-  private async playOnAvatar(player: number, steps: AnimStep[], badge?: SummonerFx['badge']): Promise<void> {
+  private async playOnAvatar(player: number, steps: AnimStep[], badge?: SummonerFx['badge'], silent = false): Promise<void> {
     for (const [i, step] of steps.entries()) {
       if (!step.animation) continue
-      playSound(step.sound)
+      if (!silent) playSound(step.sound)
       const last = i === steps.length - 1
       if (isPixelFx(step.animation)) {
         const mod = await loadPixelFx(pixelFxId(step.animation))
@@ -1326,7 +1354,8 @@ export class BoardScene {
   }
   /** O meio do avatar de um invocador na tela (ou além da borda do tabuleiro, se o painel não estiver lá). */
   private avatarScreen(player: number, side: AnimAim | null = null): Point {
-    const el = document.querySelector(`.sa[data-seat="${player}"]`)
+    // o sprite do avatar (.cbw-sprite) é o alvo; sem ele, o quadro do avatar
+    const el = document.querySelector(`.sa[data-seat="${player}"] .cbw-sprite`) ?? document.querySelector(`.sa[data-seat="${player}"]`)
     const r = el?.getBoundingClientRect()
     const o = aimOffset(side)
     if (r && r.width) return { x: r.left + r.width / 2 + o.x * r.width, y: r.top + r.height / 2 + o.y * r.height }

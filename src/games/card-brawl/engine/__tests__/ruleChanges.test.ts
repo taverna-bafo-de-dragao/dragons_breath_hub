@@ -610,3 +610,15 @@ describe('Animação de Área centrada na mira', () => {
     expect(Math.min(...(resolved.data.area as number[][]).map(c => c[0]))).toBe(0)
   })
 })
+
+describe('Efeito que atinge o invocador', () => {
+  it('o EFFECT_RESOLVED diz quais invocadores foram atingidos (a animação toca no avatar deles)', () => {
+    const spell = card<SpellCardData>('spell_arcane_magic_missile')
+    for (let i = 0; i < spell.elemental_energy_cost; i++) placeWithElement(m, spell.element, 0, at(2 + i, 10))
+    place(m, 'lizardfolk_gladiator', 1, at(4, 6))
+    giveCard(m, 0, spell.id)
+    const r = m.submit(Action.playCard(0, spell.id, at(4, 6)))
+    const resolved = r.events.find(e => e.type === Ev.EFFECT_RESOLVED)!
+    expect(resolved.data.players).toEqual([1])
+  })
+})

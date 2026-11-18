@@ -53,7 +53,7 @@ const required = (id: string) => (props.ctl.card(id) as any)?.required_count ?? 
       <div class="sp-bar"><i :style="{ width: Math.max(0, Math.min(100, view.hp / view.maxHp * 100)) + '%' }"></i></div>
     </div>
     <div class="sp-row">
-      <span class="sp-exp" title="EXP disponível (bônus de EXP por efeitos e criaturas) / máxima"><Sparkles :size="15" /> <b>{{ view.exp }}</b> <em class="sp-bonus">(+{{ view.expBonus }})</em> / {{ view.expMax }}</span>
+      <span class="sp-exp" title="EXP disponível (bônus de EXP por efeitos e criaturas) / máxima"><Sparkles :size="15" /> <b>{{ view.exp }}</b> <em v-if="view.expBonus > 0" class="sp-bonus">(+{{ view.expBonus }})</em> / {{ view.expMax }}</span>
       <span title="Cartas na mão"><Hand :size="15" /> {{ view.hand }}</span>
       <span title="Baralho"><Layers :size="15" /> {{ view.deck }}</span>
       <span title="Cemitério"><Skull :size="15" /> {{ view.grave }}</span>
