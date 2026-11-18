@@ -7,6 +7,8 @@ export interface LoreChapter {
   title: string
   sprite?: string
   epigraph?: string
+  /** Um trecho de uma das canções, mostrado no fim do capítulo. */
+  note?: { text: string; song: string }
   paragraphs: string[]
   locked?: boolean
   lockedText?: string

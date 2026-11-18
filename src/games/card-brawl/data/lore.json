@@ -4,38 +4,38 @@
     {
       "id": "taverna",
       "title": "A Taverna Bafo de Dragão",
-      "epigraph": "Se a história for grande, a caneca é maior!",
       "paragraphs": [
-        "A Taverna Bafo de Dragão era uma taverna comum do reino de Valecrown, famosa pela sua cerveja e por um Jogo de Cartas que reunia as histórias dos bardos e aventureiros que passavam por ali. Quando o Torneio do Desejo pôs fim ao reino, a Taverna, por uma falha do próprio Torneio, continuou de pé. Desde então, ela fica entre os planos, e qualquer viajante pode encontrar a sua porta.",
-        "O Djinn passou a frequentá-la, fascinado pelo Jogo de Cartas, e se tornou o seu patrono. Foi ele quem fez de cada carta uma manifestação real de uma história, e de cada partida um evento aclamado. Por isso, quem entra pela primeira vez precisa contar a sua história: é dela que nascem novas cartas."
-      ]
+        "Contam os bardos que, no reino de Valecrown, havia uma taverna no topo de uma velha colina, onde o barril nunca secava e a música nunca terminava. Ali se servia a Cerveja Bafo de Dragão, forte o bastante para derrubar um gigante, e um dragão bebê marcado na porta de carvalho guardava a casa de todo mau presságio.",
+        "Quando Valecrown chegou ao fim, tudo o que era do reino se apagou. Menos a taverna. Desde aquela noite, ela existe entre os planos, e a sua porta se abre para qualquer viajante, de qualquer mundo, que precise de uma caneca e de uma boa história."
+      ],
+      "note": { "text": "Pois quem bebe aqui uma vez,\nRetorna sem hesitar,\nà Taverna Bafo de Dragão!", "song": "A Taverna Bafo de Dragão" }
     },
     {
       "id": "jogo",
       "title": "O Jogo de Cartas",
-      "epigraph": "Cada carta é um truque, cada mão, uma lição.",
       "paragraphs": [
-        "Numa das mesas, um jogador que coleciona cartas recebe o viajante com uma caneca e um desafio. Para ele, as histórias valem mais que o ouro, e cada carta sobre a mesa é um mapa para um destino.",
-        "Na última aposta, se o viajante perder, pode levar qualquer carta de qualquer história; se ganhar, leva duas. O viajante vence a primeira partida e leva as cartas. Mas o jogador avisa que ainda restam histórias para contar."
-      ]
+        "Desde os tempos de Valecrown, nas mesas da taverna se jogava um jogo de cartas que reunia as histórias de todos os que passavam por ali. Dizem que o próprio Djinn, senhor do Caos e da sorte, passou a frequentar a casa só por causa dele, e se encantou tanto que se tornou o seu patrono.",
+        "Desde então, cada carta é uma história que ganhou vida, e cada partida é uma história recontada. Todo viajante que cruza a porta pela primeira vez precisa contar a sua, e dela nascem cartas novas. E nas mesas há sempre um jogador à espera de quem chega, com uma caneca e uma aposta: quem perder leva qualquer carta de qualquer história; quem ganhar leva duas."
+      ],
+      "note": { "text": "Cada carta sobre a mesa\nÉ um mapa para um destino,\nE se perder não se assuste —\nÀs vezes o fracasso é divino.", "song": "O Jogo de Cartas" }
     },
     {
       "id": "torneio",
       "title": "O Torneio do Desejo",
-      "epigraph": "O que está disposto a sacrificar?",
       "paragraphs": [
-        "O Torneio do Desejo reúne representantes de vinte e seis planos, conduzido pelo Djinn, Árbitro dos Planos. O último de pé se torna o Campeão e realiza um único Desejo. Mas o Djinn concede exatamente o que se pede, e todo Desejo cobra o seu preço.",
-        "Séculos atrás, o campeão Altheryon desejou que o seu reino, Valecrown, jamais conhecesse a extinção. Para cumprir o pedido, a realidade passou a sacrificar o resto do mundo, e assim nasceu a Cicatriz. Já rei, Altheryon invocou aventureiros de outro mundo para vencer um novo Torneio e desfazer o mal, sem contar que o culpado era ele. Eles venceram e reverteram a Cicatriz, e Valecrown chegou ao fim. Só a Taverna ficou."
-      ]
+        "De tempos em tempos, os sinos de Sigil tocam sem mãos, e os planos mandam os seus campeões ao Torneio do Desejo. O Djinn conduz as lutas, e o último de pé ganha um único Desejo, concedido exatamente como foi pedido.",
+        "Um campeão chamado Altheryon desejou que o seu reino, Valecrown, jamais conhecesse a extinção. O Desejo se cumpriu, e para cumpri-lo o mundo começou a ser apagado aos pedaços: nasceu a Cicatriz. Séculos depois, já rei, Altheryon chamou heróis de outro mundo para vencer o Torneio de novo e desfazer o seu erro. Eles venceram. A Cicatriz se fechou, e Valecrown deixou de existir. Só a taverna ficou."
+      ],
+      "note": { "text": "No Torneio do Desejo,\nO Djinn observa e sorri.\nPois sabe que o maior sacrifício\nNão é morrer… é decidir.", "song": "O Torneio do Desejo" }
     },
     {
       "id": "ultima-carta",
       "title": "A Última Carta na Mesa",
-      "epigraph": "É na última carta… que se aprende a vencer!",
       "paragraphs": [
-        "O viajante volta à mesa para a revanche. Desta vez não se joga por ouro, mas por histórias que ninguém deveria lembrar.",
-        "No fim, o viajante vence com uma carta que só aparece para quem joga até o fim: O Campeão do Desejo. O jogador entrega a mesa, as cartas e a história, e se despede: \"Até a próxima rodada.\""
-      ]
+        "Quem vence o jogador da mesa um dia volta para a revanche. Nessa partida não se aposta ouro, mas histórias que ninguém deveria lembrar.",
+        "E a lenda fala de uma carta que nenhum baralho traz desde o começo: O Campeão do Desejo. Não é a mais forte nem a mais rara. Só aparece na mão de quem joga até o fim. Quem a vira sobre a mesa leva as cartas, o ouro e a história, que passa a lhe pertencer."
+      ],
+      "note": { "text": "A Última Carta na Mesa — o destino chama,\nEntre a fortuna e a ruína, ninguém vence sem drama.\nSegure ou arrisque, deixe o acaso escolher,\nPois na última carta… só um vai permanecer.", "song": "A Última Carta na Mesa" }
     }
   ]
 }

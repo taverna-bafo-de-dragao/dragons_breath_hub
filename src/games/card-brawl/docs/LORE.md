@@ -11,13 +11,16 @@ do Torneio do Desejo". Este documento só registra o que essas fontes dizem e o 
 | A Última Carta na Mesa | 4 |
 
 Os textos que o jogo mostra estão em `data/lore.json`: um capítulo por letra, todos abertos, cada
-um com um verso como epígrafe e um resumo curto, só com o que importa para quem joga:
+um com dois parágrafos contados como uma lenda ("Contam os bardos…") e, no fim, um trecho da canção
+como nota (`note`):
 
-- **Capítulo 1:** a Taverna saiu de Valecrown e ficou entre os planos. O Djinn é o patrono do jogo,
-  e as cartas nascem das histórias de quem entra.
-- **Capítulo 2:** o jogador da mesa, a aposta e a primeira vitória do viajante.
-- **Capítulo 3:** o Torneio, o Desejo de Altheryon, a Cicatriz e o fim de Valecrown.
-- **Capítulo 4:** a revanche e a carta O Campeão do Desejo.
+- **Capítulo 1, A Taverna:** a taverna da colina em Valecrown, que sobreviveu ao fim do reino e ficou
+  entre os planos.
+- **Capítulo 2, O Jogo de Cartas:** o Djinn como patrono, as cartas que nascem das histórias de quem
+  entra e a aposta do jogador da mesa.
+- **Capítulo 3, O Torneio do Desejo:** o Torneio, o Desejo de Altheryon, a Cicatriz e o fim de
+  Valecrown.
+- **Capítulo 4, A Última Carta na Mesa:** a revanche e a carta O Campeão do Desejo.
 
 O resto da lore (fregueses, Remanescentes, Varyx, Balto) fica só neste documento.
 
