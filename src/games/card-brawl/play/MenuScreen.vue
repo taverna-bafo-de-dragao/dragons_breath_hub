@@ -1,13 +1,12 @@
 <script setup lang="ts">
 // Menu principal do jogo (main_menu.gd): os três mascotes, o resumo do jogador e as telas.
 import { computed } from 'vue'
-import { Swords, Layers, LibraryBig, Store, UserRound, Settings2, BookOpen, Info, LayoutGrid, ScrollText } from 'lucide-vue-next'
+import { Swords, Layers, LibraryBig, Store, UserRound, Settings2, BookOpen, Info, LayoutGrid } from 'lucide-vue-next'
 import { wiki } from '../data.js'
 import SpriteAnim from '../SpriteAnim.vue'
 import { CARDS } from './setup'
 import { useProgress } from './store'
 import { VERSION_LABEL } from '../version'
-import { LORE } from './lore'
 
 const emit = defineEmits<{ (e: 'go', screen: string): void; (e: 'wiki'): void; (e: 'hub'): void }>()
 const progress = useProgress()
@@ -19,8 +18,7 @@ const status = computed(() => {
   return { name: progress.displayName, level: progress.accountLevel(), distinct: progress.distinctCards(), total: CARDS.all().length, coins: progress.coins }
 })
 const ITEMS = [
-  { screen: 'jogar', label: 'Jogar', hint: 'Sente-se à mesa: escolha o baralho, o oponente é sorteado', icon: Swords, primary: true },
-  { screen: 'historia', label: 'História', hint: 'As histórias da Taverna Bafo de Dragão', icon: ScrollText },
+  { screen: 'jogar', label: 'Jogar', hint: 'Escolha o baralho; o oponente é sorteado', icon: Swords, primary: true },
   { screen: 'baralhos', label: 'Baralhos', hint: 'Monte e salve baralhos de 20 cartas', icon: Layers },
   { screen: 'colecao', label: 'Coleção', hint: 'Suas cartas, e venda das repetidas', icon: LibraryBig },
   { screen: 'loja', label: 'Loja', hint: 'Pacotes de 5 cartas', icon: Store },
@@ -37,7 +35,7 @@ const ITEMS = [
       <div class="mm-mascots">
         <SpriteAnim v-for="(s, i) in mascots" :key="i" :sprite="s" :scale="6" :fps="5" />
       </div>
-      <span class="op-kicker">{{ LORE.title }} · jogo de cartas tático</span>
+      <span class="op-kicker">Jogo de cartas tático</span>
       <h1 class="mm-title">Card Brawl Tactics</h1>
       <p class="mm-status">
         <b>{{ status.name }}</b> · nível {{ status.level }} · {{ status.distinct }} de {{ status.total }} cartas · {{ status.coins }} moedas

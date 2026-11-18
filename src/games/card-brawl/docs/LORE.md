@@ -1,40 +1,24 @@
 # Lore: a Taverna Bafo de Dragão
 
+**Documento interno.** A lore não aparece no jogo por enquanto. A única parte em uso é o nome padrão
+"Viajante" e o avatar Adventurous Adolescent de uma conta nova.
+
 A lore vem de quatro letras de música e de dois documentos do autor, "O que é a Taverna" e "Campanha
-do Torneio do Desejo". Este documento só registra o que essas fontes dizem e o que o autor decidiu. O que ainda não foi decidido está em [Em aberto](#em-aberto) e não entra no jogo.
+do Torneio do Desejo". Este documento só registra o que essas fontes dizem e o que o autor decidiu. O
+que ainda não foi decidido está em [Em aberto](#em-aberto).
 
-| Letra | Capítulo no jogo |
-|---|---|
-| A Taverna Bafo de Dragão | 1 |
-| O Jogo de Cartas | 2 |
-| O Torneio do Desejo | 3 |
-| A Última Carta na Mesa | 4 |
-
-Os textos que o jogo mostra estão em `data/lore.json`: um capítulo por letra, todos abertos, cada
-um com dois parágrafos contados como uma lenda ("Contam os bardos…"):
-
-- **Capítulo 1, A Taverna:** a taverna da colina em Valecrown, que sobreviveu ao fim do reino e ficou
-  entre os planos.
-- **Capítulo 2, O Jogo de Cartas:** o Djinn como patrono, as cartas que nascem das histórias de quem
-  entra e a aposta do jogador da mesa.
-- **Capítulo 3, O Torneio do Desejo:** o Torneio, o Desejo de Altheryon, a Cicatriz e o fim de
-  Valecrown.
-- **Capítulo 4, A Última Carta na Mesa:** a revanche e a carta O Campeão do Desejo.
-
-O resto da lore (fregueses, Remanescentes, Varyx, Balto) fica só neste documento.
-
-O jogo nunca diz que o jogador da mesa é o Djinn.
+O jogador da mesa é o Djinn disfarçado, e isso é segredo: nenhum texto para o jogador deve dizer.
 
 ## Decisões do autor
 
 - **O jogador é o Viajante.** É o nome padrão de uma conta nova. Toda conta nova ganha a carta
   Adventurous Adolescent e a usa como avatar.
 - **O jogador da mesa é o Djinn disfarçado.** É quem recebe o Viajante em "O Jogo de Cartas" e em "A
-  Última Carta na Mesa". Isso fica só neste documento: no jogo, ele é apenas o jogador da mesa, sem
-  nome nem retrato.
+  Última Carta na Mesa". É segredo: para o jogador, ele é apenas o jogador da mesa, sem nome nem
+  retrato.
 - **O Torneio do Desejo já aconteceu.** É a história de Valecrown, que levou a Taverna para entre os
-  planos (ver [A origem da Taverna](#a-origem-da-taverna)). No jogo, é uma das histórias que as cartas
-  contam.
+  planos (ver [A origem da Taverna](#a-origem-da-taverna)). Para o jogador, é uma das histórias que as
+  cartas contam.
 - **Os fregueses citados nas letras ainda não entram no jogo:** Balto, Kethend, o velho anão,
   o ladino, o bárbaro, o mago e o clérigo.
 - **Os oponentes não têm origem nem fala** até o autor escrever.
@@ -214,13 +198,34 @@ Pela origem da Taverna, o Desejo dessa campanha reverteu a Cicatriz e acabou com
 - **O fim:** o jogador da mesa perde e entrega a mesa, as cartas, o ouro e a história, que agora
   pertence ao Viajante. Despede-se com "Até a próxima rodada".
 
-## Onde a lore aparece no jogo
+## Textos de lenda (fora do jogo)
 
-| Lugar | O que mostra |
-|---|---|
-| Menu | o subtítulo "Taverna Bafo de Dragão" e o botão **História** |
-| Tela de História | os quatro capítulos de `lore.json` |
-| Perfil | o nome padrão "Viajante" e o avatar Adventurous Adolescent |
+Rascunho da antiga tela de História, um texto por letra, contado como lenda. Ficam aqui para uso
+futuro.
+
+### A Taverna Bafo de Dragão
+
+Contam os bardos que, no reino de Valecrown, havia uma taverna no topo de uma velha colina, onde o barril nunca secava e a música nunca terminava. Ali se servia a Cerveja Bafo de Dragão, forte o bastante para derrubar um gigante, e um dragão bebê marcado na porta de carvalho guardava a casa de todo mau presságio.
+
+Quando Valecrown chegou ao fim, tudo o que era do reino se apagou. Menos a taverna. Desde aquela noite, ela existe entre os planos, e a sua porta se abre para qualquer viajante, de qualquer mundo, que precise de uma caneca e de uma boa história.
+
+### O Jogo de Cartas
+
+Desde os tempos de Valecrown, nas mesas da taverna se jogava um jogo de cartas que reunia as histórias de todos os que passavam por ali. Dizem que o próprio Djinn, senhor do Caos e da sorte, passou a frequentar a casa só por causa dele, e se encantou tanto que se tornou o seu patrono.
+
+Desde então, cada carta é uma história que ganhou vida, e cada partida é uma história recontada. Todo viajante que cruza a porta pela primeira vez precisa contar a sua, e dela nascem cartas novas. E nas mesas há sempre um jogador à espera de quem chega, com uma caneca e uma aposta: quem perder leva qualquer carta de qualquer história; quem ganhar leva duas.
+
+### O Torneio do Desejo
+
+De tempos em tempos, os sinos de Sigil tocam sem mãos, e os planos mandam os seus campeões ao Torneio do Desejo. O Djinn conduz as lutas, e o último de pé ganha um único Desejo, concedido exatamente como foi pedido.
+
+Um campeão chamado Altheryon desejou que o seu reino, Valecrown, jamais conhecesse a extinção. O Desejo se cumpriu, e para cumpri-lo o mundo começou a ser apagado aos pedaços: nasceu a Cicatriz. Séculos depois, já rei, Altheryon chamou heróis de outro mundo para vencer o Torneio de novo e desfazer o seu erro. Eles venceram. A Cicatriz se fechou, e Valecrown deixou de existir. Só a taverna ficou.
+
+### A Última Carta na Mesa
+
+Quem vence o jogador da mesa um dia volta para a revanche. Nessa partida não se aposta ouro, mas histórias que ninguém deveria lembrar.
+
+E a lenda fala de uma carta que nenhum baralho traz desde o começo: O Campeão do Desejo. Não é a mais forte nem a mais rara. Só aparece na mão de quem joga até o fim. Quem a vira sobre a mesa leva as cartas, o ouro e a história, que passa a lhe pertencer.
 
 ## Em aberto
 
