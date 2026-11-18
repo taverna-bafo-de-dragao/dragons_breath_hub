@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Menu principal do jogo (main_menu.gd): os três mascotes, o resumo do jogador e as telas.
 import { computed } from 'vue'
-import { Swords, Layers, LibraryBig, Store, UserRound, Settings2, BookOpen, Info, LayoutGrid } from 'lucide-vue-next'
+import { Swords, Layers, LibraryBig, Store, UserRound, Settings2, BookOpen, Info, LayoutGrid, Castle } from 'lucide-vue-next'
 import { wiki } from '../data.js'
 import SpriteAnim from '../SpriteAnim.vue'
 import { CARDS } from './setup'
@@ -19,6 +19,7 @@ const status = computed(() => {
 })
 const ITEMS = [
   { screen: 'jogar', label: 'Jogar', hint: 'Escolha o baralho; o oponente é sorteado', icon: Swords, primary: true },
+  { screen: 'masmorra', label: 'Masmorra', hint: 'Explore salas, pegue chaves e itens; o PV não volta', icon: Castle },
   { screen: 'baralhos', label: 'Baralhos', hint: 'Monte e salve baralhos de 20 cartas', icon: Layers },
   { screen: 'colecao', label: 'Coleção', hint: 'Suas cartas, e venda das repetidas', icon: LibraryBig },
   { screen: 'loja', label: 'Loja', hint: 'Pacotes de 5 cartas', icon: Store },

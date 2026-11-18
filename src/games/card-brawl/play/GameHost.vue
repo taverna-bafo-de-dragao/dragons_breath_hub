@@ -22,6 +22,7 @@ import ShopScreen from './ShopScreen.vue'
 import ProfileScreen from './ProfileScreen.vue'
 import OptionsScreen from './OptionsScreen.vue'
 import CreditsScreen from './CreditsScreen.vue'
+import DungeonScreen from './dungeon/DungeonScreen.vue'
 import './play.css'
 import './meta.css'
 import './hud.css'
@@ -50,11 +51,11 @@ const versus = shallowRef(false)
 const key = shallowRef(0)
 
 const SCREENS: Record<string, any> = {
-  baralhos: DeckBuilder, colecao: CollectionScreen, loja: ShopScreen, perfil: ProfileScreen, opcoes: OptionsScreen, creditos: CreditsScreen,
+  baralhos: DeckBuilder, colecao: CollectionScreen, loja: ShopScreen, perfil: ProfileScreen, opcoes: OptionsScreen, creditos: CreditsScreen, masmorra: DungeonScreen,
 }
 const screen = computed(() => String(route.params.screen ?? ''))
 const TITLES: Record<string, string> = {
-  '': 'Menu', jogar: 'Partida', baralhos: 'Baralhos', colecao: 'Coleção', loja: 'Loja', perfil: 'Perfil', opcoes: 'Opções', creditos: 'Créditos',
+  '': 'Menu', jogar: 'Partida', baralhos: 'Baralhos', colecao: 'Coleção', loja: 'Loja', perfil: 'Perfil', opcoes: 'Opções', creditos: 'Créditos', masmorra: 'Masmorra',
 }
 watch(screen, s => {
   document.title = `Card Brawl Tactics · ${TITLES[s] ?? 'Menu'}`

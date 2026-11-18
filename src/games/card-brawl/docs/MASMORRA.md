@@ -234,7 +234,11 @@ chance de curva.
    `engine/__tests__/dungeonGenerator.test.ts`: toda chave antes da sua porta, nenhuma
    sobreposição, totais respeitados, mesma seed gera o mesmo mapa. O Mestre mostra a prévia do mapa
    com a seed.
-3. **Exploração:** cena, movimento, névoa, portas, itens e o salvamento da incursão.
+3. **Exploração** (feito): `dungeon/run.ts` (regras da incursão, com testes em
+   `engine/__tests__/dungeonRun.test.ts`) e a tela `play/dungeon/` (escolha da Masmorra e do
+   baralho, mapa com névoa, sprite, portas, itens, HUD, Fugir, salvamento em `card-brawl/masmorra`).
+   A tela é feita em Vue/SVG, não PixiJS: o mapa é pequeno e não precisa do motor do tabuleiro.
+   Grupo, Invocador e Chefe barram a sala até a etapa 4.
 4. **Ligação com a batalha:** PV e bônus na entrada, PV na saída, cenário, Grupo de Inimigos e chefe.
 5. **Campanha:** mapa da campanha, requisitos, recompensas e os textos de cada Masmorra.
 
