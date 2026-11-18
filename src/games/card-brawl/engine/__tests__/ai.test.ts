@@ -288,8 +288,10 @@ describe('ritmo e prioridades', () => {
     expect(score(spell, { ...BALANCED, priority_spell: 3 })).toBeGreaterThan(score(spell, { ...BALANCED, priority_spell: 0.2 }))
   })
 
+  // o Mestre subiu a escala para 0.5 (prioridade máxima 4 vale até +1,5 no peso); acima disso a
+  // preferência por tipo passaria a decidir sozinha
   it('a prioridade por tipo é um empurrão, não um veredito', () => {
-    expect((4 - 1) * TYPE_PREFERENCE_SCALE).toBeLessThan(1)
+    expect((4 - 1) * TYPE_PREFERENCE_SCALE).toBeLessThanOrEqual(1.5)
   })
 })
 
