@@ -5,7 +5,7 @@ import constants from '../data/constants.json'
 import { ClassEffect, TriggerType } from './enums'
 import { Ev, event, type MatchEvent } from './actions'
 import * as Status from './statuses'
-import { applyEffect, describeDefinition } from './effects'
+import { applyEffect, describeDefinition, isAuraEffect } from './effects'
 import { EffectContext, aimCandidates, clampAim, creaturesIn, eligibleAims, isDirectional, needsAim, resolveTargets } from './targeting'
 import type { CreatureInstance } from './creature'
 import type { MatchState } from './state'
@@ -168,8 +168,22 @@ export class TriggerBus {
   }
 
   private resolveCard(card: CardData, creature: CreatureInstance | null, owner: number, opts: TriggerOpts, trigger: number): MatchEvent[] {
-    if (!TriggerBus.cardAnswers(card, trigger)) return []
-    return this.resolveDefinition(card.special_effect!, creature, owner, card, opts)
+    const def = TriggerBus.triggeredDefinition(card, trigger)
+    return def ? this.resolveDefinition(def, creature, owner, card, opts) : []
+  }
+
+  /**
+   * O que a carta faz quando o ativador dispara. Correção (RULE_CHANGES #22): um efeito Contínuo com
+   * ativador mantém o que é aura (atributos, efeitos de classe) o tempo todo, e o resto (comprar,
+   * curar, causar dano, aplicar condição…) roda quando o ativador dispara — antes, Contínuo não
+   * respondia a ativador nenhum, e esse resto nunca acontecia (Concentração no início do turno, por exemplo).
+   */
+  static triggeredDefinition(card: CardData | null, trigger: number): EffectDefinitionData | null {
+    const def = card?.special_effect
+    if (!def || def.trigger !== trigger) return null
+    if (!def.continuous) return def
+    const effects = def.effects.filter(e => e && !isAuraEffect(e))
+    return effects.length ? { ...def, continuous: false, effects } : null
   }
 
   static cardAnswers(card: CardData | null, trigger: number): boolean {
@@ -185,8 +199,8 @@ export class TriggerBus {
       if (!this.turnScopeAllowsOwner(trigger, player.index)) continue
       for (const entry of player.scenarios) {
         const card = this.manager.cards.get(entry.card_id)
-        if (!TriggerBus.cardAnswers(card, trigger)) continue
-        events.push(...this.resolveDefinition(card!.special_effect!, null, player.index, card, opts))
+        const def = TriggerBus.triggeredDefinition(card, trigger)
+        if (def) events.push(...this.resolveDefinition(def, null, player.index, card, opts))
       }
     }
     return events

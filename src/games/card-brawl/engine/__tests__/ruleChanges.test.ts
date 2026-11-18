@@ -622,3 +622,24 @@ describe('Efeito que atinge o invocador', () => {
     expect(resolved.data.players).toEqual([1])
   })
 })
+
+describe('#22 Contínuo com ativador', () => {
+  it('Concentração: a habilidade contínua compra no início do turno do dono', () => {
+    const c = place(m, 'goblin_fighter', 0, at(4, 10))
+    c.abilities.push(card('skill_conjurer_arcane_recovery'))
+    const p0 = m.state.getPlayer(0), p1 = m.state.getPlayer(1)
+    p0.deck = ['goblin_archer', 'goblin_archer', 'goblin_archer']
+    p1.deck = ['goblin_archer', 'goblin_archer']
+    p0.hasDrawnThisTurn = true
+    m.submit(Action.endTurn(0))
+    m.submit(Action.draw(1))
+    const before = p0.hand.length
+    expect(m.submit(Action.endTurn(1)).ok).toBe(true)
+    expect(p0.hand.length).toBe(before + 1)
+  })
+  it('a parte de aura continua contínua (não roda de novo no ativador)', () => {
+    const def = card('skill_conjurer_font_of_magic').special_effect!
+    expect(def.continuous).toBe(true)
+    expect(def.effects.every(e => e?.$class === 'ClassEffectGrant')).toBe(true)
+  })
+})
