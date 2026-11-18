@@ -79,10 +79,11 @@ describe('montar a batalha da sala', () => {
     const s = battleSetup(run, mapWith({ kind: 'group', group: 'bando_goblin' }), DATA, DUNGEON, 1, player)!
     expect(s.decks[1]).toHaveLength(10)
     expect(s.names[1]).toBe('Bando Goblin')
-    expect(s.extras?.seats?.[1]).toEqual({ hp: 10, maxHp: 10 })
+    const g = DATA.groups.bando_goblin
+    expect(s.extras?.seats?.[1]).toEqual({ hp: g.hp, maxHp: g.hp })
     expect(s.extras?.seats?.[0]).toMatchObject({ hp: 12, maxHp: 20, bonusHp: 2 })
-    expect(s.rewardRules).toEqual({ spoils: false, expMultiplier: 0.5, expBonus: 30 })
-    expect(s.avatars?.[1]).toBe('goblin_fighter')
+    expect(s.rewardRules).toEqual({ spoils: g.gives_card, expMultiplier: g.exp_multiplier, expBonus: 30 })
+    expect(s.avatars?.[1]).toBe(g.avatar)
   })
   it('Chefe: o oponente da Masmorra', () => {
     const map = mapWith({ kind: 'boss', opponent: PROFILES[0].id })
