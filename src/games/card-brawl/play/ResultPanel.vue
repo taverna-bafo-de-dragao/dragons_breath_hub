@@ -55,7 +55,10 @@ const mastery = computed(() => {
         <span class="res-spoils-label"><Gift :size="16" /> Espólio: uma carta do baralho de {{ foe }}</span>
         <div class="res-spoils-card"><GameCard :id="r.spoils" :playable="true" /></div>
       </div>
-      <div class="cbm-end-actions">
+      <div v-if="ctl.setup.rewardRules" class="cbm-end-actions">
+        <button class="cb-btn primary" @click="emit('exit')">Continuar</button>
+      </div>
+      <div v-else class="cbm-end-actions">
         <button class="cb-btn primary" @click="emit('again')">Revanche</button>
         <button class="cb-btn" @click="emit('choose')">Nova partida</button>
         <button class="cb-btn ghost" @click="emit('exit')">Menu</button>

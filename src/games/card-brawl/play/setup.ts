@@ -1,6 +1,8 @@
 // Configuração de uma partida: tudo o que é preciso para reproduzi-la do zero
 // (a semente, os baralhos, os nomes e o oponente). O Worker da IA monta o espelho com isto.
 import cardsJson from '../data/cards.json'
+import type { MatchExtras } from '../engine/manager'
+import type { RewardRules } from '../engine/economy/rewards'
 import metaJson from '../data/meta.json'
 import { CardRegistry } from '../engine/cards'
 import { Rng } from '../engine/rng'
@@ -35,6 +37,12 @@ export interface MatchSetup {
   avatars?: [string | null, string | null]
   /** Nome do baralho do jogador, para a revanche. */
   deckName: string
+  /** Modo Masmorra: PV, bônus e cenário do começo (o Worker aplica os mesmos). */
+  extras?: MatchExtras | null
+  /** Modo Masmorra: regras da recompensa (Grupo não dá carta, EXP). */
+  rewardRules?: RewardRules
+  /** Fala do oponente na tela de versus (o chefe da Masmorra). */
+  line?: string
 }
 
 export interface PlayerLoadout { deck: string[]; deckName: string; name: string; skill: SummonerSkill | null; avatar?: string | null }

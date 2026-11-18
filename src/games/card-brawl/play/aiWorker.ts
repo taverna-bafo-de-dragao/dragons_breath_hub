@@ -28,7 +28,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     CARDS ??= new CardRegistry(msg.cards)
     mirror = new MatchManager(CARDS, s.seed)
     mirror.triggers.interactiveSeats = [s.human]
-    mirror.startMatch(s.decks[0], s.decks[1], s.names, s.skills)
+    mirror.startMatch(s.decks[0], s.decks[1], s.names, s.skills, s.extras ?? null)
     brain = new OpponentAI(CARDS, 1 - s.human, s.personality ?? PROFILES.find(p => p.id === s.profileId)?.personality ?? BALANCED, s.tieSeed)
   } else if (msg.kind === 'observe') {
     mirror?.submit(msg.action)

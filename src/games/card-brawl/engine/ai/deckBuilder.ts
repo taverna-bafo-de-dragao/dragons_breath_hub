@@ -12,25 +12,25 @@ export const MAX_COPIES = CONFIG_DEFAULTS.ai_max_copies
 export const MIN_CREATURE_SHARE = CONFIG_DEFAULTS.ai_min_creature_share
 export const SELECTION_SHARPNESS = CONFIG_DEFAULTS.ai_selection_sharpness
 
-export function buildDeck(profile: OpponentProfile | null, cards: CardRegistry, rng: Rng = new Rng(), fallback: string[] = []): string[] {
+export function buildDeck(profile: OpponentProfile | null, cards: CardRegistry, rng: Rng = new Rng(), fallback: string[] = [], size = CONFIG.deck_size): string[] {
   const p = profile?.personality ?? BALANCED
   const pool = cardPool(profile, cards)
   if (!pool.length) return [...fallback]
 
   const creatures = pool.filter(c => cardType(c) === CardType.CREATURE)
   const others = pool.filter(c => cardType(c) !== CardType.CREATURE)
-  let wantedCreatures = Math.ceil(CONFIG.deck_size * CONFIG.ai_min_creature_share)
+  let wantedCreatures = Math.ceil(size * CONFIG.ai_min_creature_share)
   if (!creatures.length) wantedCreatures = 0
-  else if (!others.length) wantedCreatures = CONFIG.deck_size
+  else if (!others.length) wantedCreatures = size
 
   const deck: string[] = []
   const used = new Map<string, number>()
   let cap = CONFIG.ai_max_copies
   // Coleções pequenas demais para 20 cartas a 3 cópias sobem o limite, em vez de misturar outras.
-  while (deck.length < CONFIG.deck_size && cap <= CONFIG.deck_size) {
+  while (deck.length < size && cap <= size) {
     const before = deck.length
     drawInto(deck, used, creatures, wantedCreatures, p, rng, cap)
-    drawInto(deck, used, others, CONFIG.deck_size, p, rng, cap)
+    drawInto(deck, used, others, size, p, rng, cap)
     if (deck.length === before) cap++
   }
   return deck

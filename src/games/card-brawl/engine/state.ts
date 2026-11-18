@@ -64,6 +64,7 @@ export class MatchState {
     for (const c of this.getCreatures(owner)) count += c.getEnergyGrants().get(element) ?? 0
     const p = this.getPlayer(owner)
     if (p && p.focusElement === element) count += p.focusEnergy
+    if (p) count += p.bonusEnergy[element] ?? 0
     // o cenário em jogo concede energia aos dois invocadores (RULE_CHANGES #19)
     if (this.scenario) count += scenarioEnergy(this.scenario.card).get(element) ?? 0
     return count

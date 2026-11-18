@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Modo Masmorra (#/jogos/card-brawl/jogar/masmorra): sem incursão, escolhe a Masmorra e o baralho
 // (fica o mesmo até o fim, decisão D5) e entra; com uma incursão salva, volta direto a ela.
-// O mapa não é salvo: sai da seed com os dados em uso (DUNGEON).
+// O mapa não é salvo: sai da seed com os dados em uso (DUNGEON). Uma sala com inimigos abre a
+// batalha (tela de versus e tabuleiro); no fim, a incursão segue com o PV que sobrou.
 import { computed, ref, shallowRef } from 'vue'
 import { Castle, Lock, ArrowRight, Layers } from 'lucide-vue-next'
 import { CONFIG } from '../../engine/config'
@@ -10,6 +11,14 @@ import { STARTER_DECK_NAME } from '../../engine/economy/progress'
 import { DUNGEON, type DungeonDef } from '../../dungeon/data'
 import { generateDungeon } from '../../dungeon/generator'
 import { flee, loadRun, newRun, saveRun, type RunEvent, type RunState } from '../../dungeon/run'
+import { collectionsOf } from '../../engine/cards'
+import { Rng } from '../../engine/rng'
+import { CARDS } from '../setup'
+import { MatchController } from '../controller'
+import { screenWipe } from '../screens'
+import VersusScreen from '../VersusScreen.vue'
+import MatchView from '../MatchView.vue'
+import { afterBattle, battleSetup } from './battle'
 import { settings, useProgress } from '../store'
 import { playerAvatar } from '../avatar'
 import ScreenHead from '../ScreenHead.vue'
@@ -24,6 +33,8 @@ const store = (() => { try { return window.localStorage } catch { return null } 
 const saved = store ? loadRun(store) : null
 const run = shallowRef<RunState | null>(saved && saved.status === 'active' && DUNGEON.dungeons[saved.dungeon] ? saved : null)
 const ended = ref<RunState | null>(null)
+/** O prêmio do chefe, mostrado no fim da incursão. */
+const prize = ref<{ coins: number; card: string | null } | null>(null)
 const map = computed(() => {
   const r = run.value
   const d = r ? DUNGEON.dungeons[r.dungeon] : null
@@ -63,18 +74,97 @@ function update(next: RunState, events: RunEvent[]): void {
 }
 function doFlee(): void {
   if (!run.value) return
-  ended.value = flee(run.value)
+  finish(flee(run.value))
+}
+/** A incursão acabou (fuga, derrota ou vitória): sai do salvamento e mostra o resultado. */
+function finish(r: RunState): void {
+  ended.value = r
   run.value = null
   if (store) saveRun(null, store)
+}
+
+// --- batalha ---
+const ctl = shallowRef<MatchController | null>(null)
+const versus = ref(false)
+const battleRoom = ref(-1)
+const key = ref(0)
+function battle(room: number): void {
+  const r = run.value, m = map.value
+  const d = r ? DUNGEON.dungeons[r.dungeon] : null
+  if (!r || !m || !d) return
+  const deckIds = progress.getDeck(r.deck)
+  const setup = battleSetup(r, m, DUNGEON, d, room, { deck: deckIds.length ? deckIds : progress.getDeck(STARTER_DECK_NAME), deckName: r.deck, name: progress.displayName, skill: progress.loadout(), avatar: playerAvatar(progress) })
+  if (!setup) return
+  const next = new MatchController(setup, true)
+  battleRoom.value = room
+  void screenWipe(() => {
+    ctl.value?.dispose()
+    ctl.value = next
+    if (import.meta.env.DEV) (window as any).__cb = next
+    versus.value = true
+    key.value++
+  })
+}
+let leaving = false
+function versusDone(): void {
+  if (leaving) return
+  leaving = true
+  void screenWipe(() => { versus.value = false; leaving = false }).then(() => ctl.value?.release())
+}
+/** Sai do tabuleiro: com a partida acabada, aplica o resultado; no meio, a batalha recomeça depois. */
+function leaveBattle(): void {
+  const c = ctl.value, r = run.value, m = map.value
+  if (!c) return
+  const over = c.state.isOver() && c.rewards
+  if (!over && !confirm('Sair da batalha? Ela recomeça do zero quando você voltar à sala.')) return
+  void screenWipe(() => {
+    if (over && r && m) {
+      const out = afterBattle(r, m, battleRoom.value, c.state.getPlayer(c.human).hp, c.rewards!)
+      if (out.run.status === 'won') { prize.value = grantPrize(out.run); finish(out.run) }
+      else if (out.run.status === 'lost') finish(out.run)
+      else { run.value = out.run; if (store) saveRun(out.run, store) }
+    }
+    c.dispose()
+    ctl.value = null
+    versus.value = false
+  })
+}
+/** O prêmio do chefe: moedas e uma carta (fixa ou sorteada da coleção); a Masmorra fica concluída. */
+function grantPrize(r: RunState): { coins: number; card: string | null } {
+  const d = DUNGEON.dungeons[r.dungeon]
+  if (!d) return { coins: 0, card: null }
+  let card = d.reward.card && CARDS.get(d.reward.card) ? d.reward.card : null
+  if (!card && d.reward.collection !== null) {
+    const pool = CARDS.all().filter(c => collectionsOf(c).has(d.reward.collection!))
+    if (pool.length) card = pool[new Rng(r.seed ^ 0x51ed27).randiRange(0, pool.length - 1)].id
+  }
+  progress.earn(d.reward.coins)
+  if (card) progress.addCard(card)
+  progress.save()
+  try {
+    const list: string[] = JSON.parse(store?.getItem('card-brawl/masmorra-feitas') ?? '[]')
+    if (!list.includes(d.id)) store?.setItem('card-brawl/masmorra-feitas', JSON.stringify([...list, d.id]))
+  } catch { /* sem armazenamento */ }
+  return { coins: d.reward.coins, card }
 }
 </script>
 
 <template>
-  <ExplorationView v-if="run && map" :run="run" :map="map" :data="DUNGEON" :dungeon="DUNGEON.dungeons[run.dungeon]" :avatar="playerAvatar(progress)"
-    @update="update" @flee="doFlee" @leave="emit('back')" />
+  <template v-if="ctl">
+    <VersusScreen v-if="versus" :key="'vs' + key" :ctl="ctl" @done="versusDone" />
+    <MatchView v-else :key="key" :ctl="ctl" @restart="leaveBattle" @choose="leaveBattle" @exit="leaveBattle" />
+  </template>
+  <ExplorationView v-else-if="run && map" :run="run" :map="map" :data="DUNGEON" :dungeon="DUNGEON.dungeons[run.dungeon]" :avatar="playerAvatar(progress)"
+    @update="update" @flee="doFlee" @leave="emit('back')" @battle="battle" />
   <div v-else class="ms dgs">
     <ScreenHead title="Masmorra" kicker="Incursão" @back="emit('back')" />
-    <p v-if="ended" class="ms-notice">Você fugiu de {{ DUNGEON.dungeons[ended.dungeon]?.name ?? 'uma Masmorra' }} com {{ ended.coins }} moeda(s). As chaves e os bônus ficaram para trás.</p>
+    <section v-if="ended" class="dgs-end" :class="ended.status">
+      <b>{{ ended.status === 'won' ? 'Masmorra concluída!' : ended.status === 'lost' ? 'Derrota' : 'Você fugiu' }}</b>
+      <span v-if="ended.status === 'won'">Você venceu o chefe de {{ DUNGEON.dungeons[ended.dungeon]?.name ?? 'a Masmorra' }}<template v-if="prize">: +{{ prize.coins }} moedas<template v-if="prize.card"> e a carta {{ CARDS.get(prize.card)?.display_name ?? prize.card }}</template></template>.</span>
+      <span v-else-if="ended.status === 'lost'">Seu PV chegou a 0 em {{ DUNGEON.dungeons[ended.dungeon]?.name ?? 'uma Masmorra' }}. As chaves e os bônus ficaram para trás.</span>
+      <span v-else>Você saiu de {{ DUNGEON.dungeons[ended.dungeon]?.name ?? 'uma Masmorra' }}. As chaves e os bônus ficaram para trás.</span>
+      <small>Moedas pegas na incursão: {{ ended.coins }}</small>
+    </section>
     <p class="ms-note">Escolha uma Masmorra e o baralho. O baralho fica o mesmo até o fim da incursão, e o PV não volta entre as batalhas.</p>
     <ul class="dgs-list">
       <li v-for="x in list" :key="x.d.id">
@@ -100,6 +190,12 @@ function doFlee(): void {
 </template>
 
 <style scoped>
+.dgs-end { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line-2); border-radius: 4px; font: 500 14px var(--font-ui); color: var(--ink-2); }
+.dgs-end b { font: 26px/1 var(--font-display); color: var(--ink); font-weight: 400; letter-spacing: .8px; }
+.dgs-end.won { border-left-color: var(--cb); }
+.dgs-end.won b { color: var(--cb); }
+.dgs-end.lost { border-left-color: #ff5a4f; }
+.dgs-end small { color: var(--ink-3); }
 .dgs-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
 .dgs-card { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 14px; background: var(--panel); color: var(--ink-2); border: 1px solid var(--line); border-left: 4px solid var(--line-2); border-radius: 4px; cursor: pointer; font: inherit; }
 .dgs-card:hover:not(:disabled), .dgs-card.on { border-color: var(--cb); }

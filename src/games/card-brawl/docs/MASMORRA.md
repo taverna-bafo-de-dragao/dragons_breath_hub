@@ -239,7 +239,12 @@ chance de curva.
    baralho, mapa com névoa, sprite, portas, itens, HUD, Fugir, salvamento em `card-brawl/masmorra`).
    A tela é feita em Vue/SVG, não PixiJS: o mapa é pequeno e não precisa do motor do tabuleiro.
    Grupo, Invocador e Chefe barram a sala até a etapa 4.
-4. **Ligação com a batalha:** PV e bônus na entrada, PV na saída, cenário, Grupo de Inimigos e chefe.
+4. **Ligação com a batalha** (feito): `play/dungeon/battle.ts` monta a partida da sala e aplica o
+   resultado; o motor ganhou `MatchExtras` (PV inicial, PV e energia a mais, cenário em jogo), que o
+   Worker da IA recebe pelo `MatchSetup`. Testes em `engine/__tests__/dungeonBattle.test.ts`.
+   - O Bônus de EXP vale como EXP de conta a mais na recompensa da batalha.
+   - O cenário da Masmorra entra como do oponente (o "dono" da Masmorra).
+   - Sair do tabuleiro no meio da partida não muda a incursão: a batalha recomeça do zero.
 5. **Campanha:** mapa da campanha, requisitos, recompensas e os textos de cada Masmorra.
 
 As etapas 1 e 2 dão para testar sem tela nenhuma. A etapa 3 é a maior.

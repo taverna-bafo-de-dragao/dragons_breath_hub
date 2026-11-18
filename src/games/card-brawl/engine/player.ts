@@ -38,6 +38,8 @@ export class PlayerState {
   initiativeBonus = 0
   focusEnergy = 0
   focusElement: number = Element.NONE
+  /** Energia elemental a mais nesta partida (Cristais da Masmorra): elemento → quantidade. */
+  bonusEnergy: Record<number, number> = {}
 
   constructor(public index = 0, name = '') {
     if (name) this.displayName = name
@@ -91,6 +93,7 @@ export class PlayerState {
     c.creatures = [...this.creatures]
     c.scenarios = this.scenarios.map(s => ({ ...s }))
     c.quests = this.quests.map(q => ({ ...q }))
+    c.bonusEnergy = { ...this.bonusEnergy }
     return c
   }
 }

@@ -140,7 +140,7 @@ export class MatchController {
     this.manager = new MatchManager(CARDS, setup.seed)
     this.manager.triggers.interactiveSeats = [setup.human]
     this.opponentAI = new OpponentClient(setup)
-    const r = this.manager.startMatch(setup.decks[0], setup.decks[1], setup.names, setup.skills)
+    const r = this.manager.startMatch(setup.decks[0], setup.decks[1], setup.names, setup.skills, setup.extras ?? null)
     this.absorb(r.events)
     this.held = hold
     if (!hold) this.afterAction()
@@ -169,7 +169,7 @@ export class MatchController {
 
   private settle(): void {
     if (this.rewards || !this.state.isOver()) return
-    this.rewards = settleMatch(useProgress(), this.state, this.human, this.setup.decks[this.opponent], new Rng(this.setup.seed ^ 0x2545f491))
+    this.rewards = settleMatch(useProgress(), this.state, this.human, this.setup.decks[this.opponent], new Rng(this.setup.seed ^ 0x2545f491), this.setup.rewardRules)
   }
 
   dispose(): void {

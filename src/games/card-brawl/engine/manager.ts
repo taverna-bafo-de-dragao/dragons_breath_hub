@@ -27,6 +27,22 @@ export const DISCARD_EXP_REWARD = CONFIG_DEFAULTS.discard_exp_reward
 
 export interface SummonerSkill { id: string; modifier: number; element?: number }
 
+/** Ajustes de um lugar no começo da partida (modo Masmorra). */
+export interface SeatExtras {
+  /** PV com que entra (o que sobrou da batalha anterior). */
+  hp?: number
+  maxHp?: number
+  /** PV a mais nesta partida (Coração). */
+  bonusHp?: number
+  /** Energia elemental a mais nesta partida (Cristal). */
+  energy?: { element: number; amount: number }[]
+}
+/** Ajustes da partida inteira (modo Masmorra): por lugar, e um cenário que já começa em jogo. */
+export interface MatchExtras {
+  seats?: (SeatExtras | null)[]
+  scenario?: { card: string; owner: number } | null
+}
+
 const cellArr = (c: Cell) => [c.x, c.y]
 
 export class MatchManager {
@@ -63,11 +79,12 @@ export class MatchManager {
 
   // --- início da partida ---------------------------------------------------------------
 
-  startMatch(deckA: string[], deckB: string[], names: string[] = [], skills: (SummonerSkill | null)[] = []): ActionResult {
+  startMatch(deckA: string[], deckB: string[], names: string[] = [], skills: (SummonerSkill | null)[] = [], extras: MatchExtras | null = null): ActionResult {
     const events: MatchEvent[] = []
     this.setupPlayer(0, deckA, names[0] ?? 'Invocador 1')
     this.setupPlayer(1, deckB, names[1] ?? 'Invocador 2')
     skills.forEach((s, seat) => { if (s) this.applySummonerSkill(seat, s) })
+    if (extras) events.push(...this.applyExtras(extras))
     const first = this.rollInitiative()
     this.state.phase = MatchPhase.PLAYING
     this.state.activePlayer = first
@@ -103,6 +120,28 @@ export class MatchManager {
       case 'intelligence': p.expMax += skill.modifier; break
       case 'elemental_focus': p.focusElement = skill.element ?? Element.FIRE; p.focusEnergy = skill.modifier; break
     }
+  }
+
+  /**
+   * Ajustes de começo de partida do modo Masmorra (docs/MASMORRA.md, seção 9): PV inicial (o que
+   * sobrou da batalha anterior), PV e energia a mais (itens guardados) e um cenário já em jogo.
+   */
+  private applyExtras(extras: MatchExtras): MatchEvent[] {
+    extras.seats?.forEach((x, seat) => {
+      const p = this.state.getPlayer(seat)
+      if (!x || !p) return
+      if (x.maxHp !== undefined && x.maxHp > 0) p.maxHp = x.maxHp
+      if (x.hp !== undefined && x.hp > 0) p.hp = Math.min(x.hp, p.maxHp)
+      if (x.bonusHp) { p.hp += x.bonusHp; p.maxHp = Math.max(p.maxHp, p.hp) }
+      for (const e of x.energy ?? []) p.bonusEnergy[e.element] = (p.bonusEnergy[e.element] ?? 0) + e.amount
+    })
+    const sc = extras.scenario
+    const card = sc ? this.cards.get(sc.card) : null
+    if (!sc || !card || cardType(card) !== CardType.SCENARIO) return []
+    const owner = this.state.getPlayer(sc.owner) ? sc.owner : 1
+    this.state.getPlayer(owner).scenarios.push({ card_id: card.id, turns_left: -1 })
+    this.state.scenario = { card: card as ScenarioCardData, owner }
+    return [event(Ev.EFFECT_RESOLVED, { effect: 'scenario_changed', card_id: card.id, owner }), ...this.placeEnvironment(card as ScenarioCardData, owner)]
   }
 
   private rollInitiative(): number {

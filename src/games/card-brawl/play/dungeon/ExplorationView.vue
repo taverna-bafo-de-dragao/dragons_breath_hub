@@ -17,7 +17,7 @@ import PickupFx from './PickupFx.vue'
 import { avatarSprite, fitAvatar, opponentAvatar } from '../avatar'
 
 const props = defineProps<{ run: RunState; map: DungeonMap; data: DungeonData; dungeon: DungeonDef; avatar: string | null }>()
-const emit = defineEmits<{ (e: 'update', run: RunState, events: RunEvent[]): void; (e: 'flee'): void; (e: 'leave'): void }>()
+const emit = defineEmits<{ (e: 'update', run: RunState, events: RunEvent[]): void; (e: 'flee'): void; (e: 'leave'): void; (e: 'battle', room: number): void }>()
 
 const S = window.innerWidth < 700 ? 30 : 38
 const index = computed(() => indexMap(props.map))
@@ -117,6 +117,11 @@ const encounterText = computed(() => {
   if (c.kind === 'boss') return { title: PROFILES.find(p => p.id === c.opponent)?.display_name ?? 'O chefe', text: props.dungeon.boss.line || 'O chefe desta Masmorra espera aqui.' }
   return { title: 'Um invocador', text: 'Outro invocador explora esta Masmorra.' }
 })
+function fight(): void {
+  const room = encounter.value?.room
+  encounter.value = null
+  if (room !== undefined) emit('battle', room)
+}
 function confirmFlee(): void { if (confirm('Fugir da Masmorra? Você perde as chaves e os bônus guardados; as moedas ficam.')) emit('flee') }
 </script>
 
@@ -186,8 +191,11 @@ function confirmFlee(): void { if (confirm('Fugir da Masmorra? Você perde as ch
         </div>
         <h2>{{ encounterText.title }}</h2>
         <p>{{ encounterText.text }}</p>
-        <p class="dx-soon">As batalhas da Masmorra ainda não estão prontas.</p>
-        <button class="cb-btn primary" @click="encounter = null">Voltar</button>
+        <p class="dx-hint">Você entra com {{ run.hp }} de {{ run.maxHp }} PV<template v-if="run.bonus.hp || run.bonus.exp || run.bonus.energy.length"> e os itens guardados</template>.</p>
+        <div class="dx-actions">
+          <button class="cb-btn" @click="encounter = null">Recuar</button>
+          <button class="cb-btn primary" @click="fight"><Swords :size="15" /> Lutar</button>
+        </div>
       </div>
     </div>
   </div>
@@ -226,7 +234,8 @@ function confirmFlee(): void { if (confirm('Fugir da Masmorra? Você perde as ch
 .dx-card { position: relative; width: min(380px, calc(100% - 32px)); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px; text-align: center; background: var(--panel, #13161d); border: 2px solid #000; box-shadow: 8px 8px 0 #000; }
 .dx-card h2 { margin: 0; font: 34px/1 var(--font-display); color: var(--ink, #fff); letter-spacing: 1px; }
 .dx-card p { margin: 0; font: 500 14px/1.5 var(--font-ui); color: var(--ink-2, #ccc); }
-.dx-soon { color: #f2c230 !important; }
+.dx-hint { color: var(--ink-3, #868a9a) !important; font-size: 13px !important; }
+.dx-actions { display: flex; gap: 10px; }
 .dx-face { min-height: 96px; display: grid; place-items: center; color: #c46bff; }
 .dx-x { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; background: none; border: 1px solid var(--line-2, #343b4a); color: var(--ink-2, #ccc); cursor: pointer; }
 </style>
