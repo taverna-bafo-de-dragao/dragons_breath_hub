@@ -11,12 +11,14 @@ do Torneio do Desejo". Este documento só registra o que essas fontes dizem e o 
 | A Última Carta na Mesa | 4 |
 
 Os textos que o jogo mostra estão em `data/lore.json`: um capítulo por letra, todos abertos, cada
-um com um resumo da letra e um verso como epígrafe. Dois capítulos também usam os documentos:
+um com um verso como epígrafe. Cada capítulo conta a letra em forma de história, com as falas da
+letra como diálogo. Dois capítulos também usam os documentos:
 
 - **Capítulo 1:** a letra e a origem da Taverna. Entram a Cerveja, o símbolo, Valecrown, a Cicatriz,
   a Taverna entre os planos e o Djinn como patrono do jogo.
-- **Capítulo 3:** a letra e a campanha inteira, com os segredos. Entram o formato do Torneio, o Djinn,
-  os amigos invocados, o pedido do Rei, Balto, o segredo de Altheryon, os Remanescentes e Varyx.
+- **Capítulo 3:** a letra e a campanha inteira, com os segredos, em ordem: o Torneio e o Djinn, a
+  vitória de Altheryon e a Cicatriz, os Remanescentes e Varyx, os amigos invocados, o pedido do Rei e
+  Balto, e o Desejo que acabou com Valecrown e deixou a Taverna de pé.
 
 O jogo nunca diz que o jogador da mesa é o Djinn.
 
@@ -30,8 +32,8 @@ O jogo nunca diz que o jogador da mesa é o Djinn.
 - **O Torneio do Desejo já aconteceu.** É a história de Valecrown, que levou a Taverna para entre os
   planos (ver [A origem da Taverna](#a-origem-da-taverna)). No jogo, é uma das histórias que as cartas
   contam.
-- **Os fregueses citados nas letras ainda não entram no jogo:** Balto, Kethend, o velho anão, o
-  ladino, o bárbaro, o mago e o clérigo.
+- **Os fregueses citados nas letras só aparecem no texto da História:** Balto, Kethend, o velho anão,
+  o ladino, o bárbaro, o mago e o clérigo. Não viram oponentes nem cartas.
 - **Os oponentes não têm origem nem fala** até o autor escrever.
 
 ## A origem da Taverna
