@@ -724,7 +724,7 @@ export class MatchManager {
       previousDef.set(c.instanceId, c.auraDef)
       hadProtection.set(c.instanceId, c.hasClassEffect(ClassEffect.PROTECTION))
       c.auraAtk = 0; c.auraDef = 0; c.auraVel = 0; c.auraRange = 0
-      c.auraGranted = []; c.auraRevoked = []
+      c.auraGranted = []; c.auraRevoked = []; c.auraElements = []
     }
     for (const p of this.state.players) for (const e of p.scenarios) this.applyAura(this.cards.get(e.card_id), p.index, null)
     // regiões do Ambiente: atributos e efeitos de classe valem para quem está dentro
@@ -762,7 +762,11 @@ export class MatchManager {
     ctx.originCell = source ? { ...source.anchor } : { x: Math.floor(WIDTH / 2), y: Math.floor(HEIGHT / 2) }
     ctx.aimCell = { ...ctx.originCell }
     resolveTargets(this.state, def.pattern, ctx)
-    for (const fx of def.effects) if (fx && isAuraEffect(fx)) this.applyAuraEffect(fx, ctx.targets)
+    const auras = def.effects.filter(fx => fx && isAuraEffect(fx))
+    for (const fx of auras) this.applyAuraEffect(fx, ctx.targets)
+    // o elemento da carta: o token de quem recebe a aura brilha nessa cor
+    const element = Number((card as { element?: number }).element ?? 0)
+    if (auras.length) for (const t of ctx.targets) if (!t.auraElements.includes(element)) t.auraElements.push(element)
   }
 
   /** Um efeito de aura (atributo ou efeito de classe) nas criaturas. */

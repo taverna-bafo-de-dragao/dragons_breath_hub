@@ -675,3 +675,39 @@ describe('#22 Contínuo com ativador', () => {
     expect(def.effects.every(e => e?.$class === 'ClassEffectGrant')).toBe(true)
   })
 })
+
+describe('#23 Contínuo só de aura anuncia no ativador', () => {
+  /** Uma criatura de Trevas cuja aura (Contínuo, Grito de Guerra) dá +2 ATK e Proteção aos aliados. */
+  const auraCard = () => copyCard(legacyCard('goblin_fighter'), {
+    id: 'test_aura_crier', element: Element.DARK,
+    special_effect: definition(pattern(TargetShape.ALL, { side: TargetSide.ALLY, max_targets: -1 }), [
+      fx('StatModifierEffect', { atk_delta: 2 }), fx('ClassEffectGrant', { class_effect: ClassEffect.PROTECTION }),
+    ], TriggerType.BATTLECRY, { continuous: true }),
+  })
+  it('ao entrar, o efeito é anunciado nos alvos da aura, sem aplicar de novo', () => {
+    const ally = place(m, 'goblin_archer', 0, at(3, 10))
+    const atk = ally.getAtk()
+    const events = m.summonCreature(0, auraCard(), at(6, 10))
+    const announce = events.find(e => e.type === Ev.EFFECT_RESOLVED && e.data.card_id === 'test_aura_crier')
+    expect(announce?.data.aura).toBe(true)
+    expect(announce?.data.cells).toContainEqual([ally.anchor.x, ally.anchor.y])
+    m.refreshAuras()
+    expect(ally.getAtk()).toBe(atk + 2)
+    m.refreshAuras()
+    expect(ally.getAtk()).toBe(atk + 2)
+  })
+  it('quem recebe a aura guarda o elemento dela (o token brilha nessa cor)', () => {
+    const ally = place(m, 'goblin_archer', 0, at(3, 10))
+    m.summonCreature(0, auraCard(), at(6, 10))
+    m.refreshAuras()
+    expect(ally.auraElements).toContain(Element.DARK)
+    expect(ally.clone().auraElements).toContain(Element.DARK)
+  })
+  it('efeito Contínuo com parte que não é aura segue o #22 (roda no ativador, sem anúncio extra)', () => {
+    const mixed = copyCard(auraCard(), { id: 'test_mixed', special_effect: definition(pattern(TargetShape.ALL, { side: TargetSide.ALLY, max_targets: -1 }), [
+      fx('StatModifierEffect', { atk_delta: 1 }), fx('HealEffect', { amount: 1 }),
+    ], TriggerType.BATTLECRY, { continuous: true }) })
+    const events = m.summonCreature(0, mixed, at(6, 10))
+    expect(events.filter(e => e.type === Ev.EFFECT_RESOLVED && e.data.card_id === 'test_mixed').every(e => !e.data.aura)).toBe(true)
+  })
+})

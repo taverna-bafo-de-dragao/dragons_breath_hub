@@ -12,6 +12,7 @@ import type { MatchState } from './state'
 import type { MatchManager } from './manager'
 import type { CardData, Cell, EffectDefinitionData, TargetPatternData } from './types'
 import { TargetShape } from './enums'
+import { HEIGHT, WIDTH } from './board'
 
 interface TriggerRow {
   phase: number; order: number; persists: boolean; owner_turn_only: boolean
@@ -169,7 +170,38 @@ export class TriggerBus {
 
   private resolveCard(card: CardData, creature: CreatureInstance | null, owner: number, opts: TriggerOpts, trigger: number): MatchEvent[] {
     const def = TriggerBus.triggeredDefinition(card, trigger)
-    return def ? this.resolveDefinition(def, creature, owner, card, opts) : []
+    if (def) return this.resolveDefinition(def, creature, owner, card, opts)
+    return TriggerBus.auraOnly(card, trigger) ? this.announceAura(card.special_effect!, creature, owner, card) : []
+  }
+
+  /**
+   * Efeito Contínuo só de aura (atributos, efeitos de classe) com ativador (RULE_CHANGES #23): a aura
+   * vale o tempo todo, mas o ativador ainda anuncia o efeito — a animação toca e os alvos que a aura
+   * alcança aparecem —, em vez de a criatura entrar (ou o ativador disparar) sem sinal nenhum.
+   */
+  static auraOnly(card: CardData | null, trigger: number): boolean {
+    const def = card?.special_effect
+    return !!def && def.continuous && def.trigger === trigger && def.effects.some(e => e && isAuraEffect(e)) && def.effects.every(e => !e || isAuraEffect(e))
+  }
+
+  /** O anúncio da aura: os mesmos alvos que ela atinge (como em refreshAuras), sem aplicar nada. */
+  private announceAura(def: EffectDefinitionData, source: CreatureInstance | null, owner: number, card: CardData): MatchEvent[] {
+    if (source && Status.blocksAbilities(source.statuses)) return []
+    const ctx = new EffectContext(this.manager, this.state)
+    ctx.trigger = def.trigger
+    ctx.sourcePlayer = owner
+    ctx.sourceCreature = source
+    ctx.sourceCard = card
+    ctx.originCell = source ? { ...source.anchor } : { x: Math.floor(WIDTH / 2), y: Math.floor(HEIGHT / 2) }
+    ctx.aimCell = { ...ctx.originCell }
+    ctx.aimCells = [ctx.aimCell]
+    ctx.originExtent = source ? source.getExtent() : 1
+    resolveTargets(this.state, def.pattern, ctx)
+    return [event(Ev.EFFECT_RESOLVED, {
+      card_id: card.id, trigger: def.trigger, name: describeDefinition(def, id => this.manager.cards.get(id)),
+      owner, cells: TriggerBus.cellsOf(ctx), source_id: source?.instanceId ?? 0, hit: ctx.targets.length > 0,
+      area: ctx.targetCells.map(c => [c.x, c.y]), aura: true, source_card_id: card.id,
+    })]
   }
 
   /**

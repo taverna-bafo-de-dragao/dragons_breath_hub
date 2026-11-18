@@ -20,6 +20,8 @@ export class CreatureInstance {
   revokedEffects: number[] = []
   auraGranted: number[] = []
   auraRevoked: number[] = []
+  /** Elementos das cartas cuja aura (efeito Contínuo) atinge esta criatura agora (o token brilha nessa cor). */
+  auraElements: number[] = []
   statuses: StatusEffect[] = []
   equipment: EquipmentCardData[] = []
   abilities: AbilityCardData[] = []
@@ -269,6 +271,7 @@ export class CreatureInstance {
     c.revokedEffects = [...this.revokedEffects]
     c.auraGranted = [...this.auraGranted]
     c.auraRevoked = [...this.auraRevoked]
+    c.auraElements = [...this.auraElements]
     c.statuses = this.statuses.map(s => s.clone())
     c.equipment = [...this.equipment]
     c.abilities = [...this.abilities]

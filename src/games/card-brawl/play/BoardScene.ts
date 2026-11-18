@@ -648,7 +648,9 @@ export class BoardScene {
     // também no turno do outro, quando nenhuma criatura dela pode agir mesmo)
     t.spent = c.ownerIndex === this.ctl.state.activePlayer && !c.canMove() && !c.canAttack()
     const effects = c.getClassEffects()
-    const aura = frozen ? t.aura : AURA_COLORS.find(([e]) => effects.includes(e))?.[1] ?? null
+    // a aura de uma carta (efeito Contínuo) brilha na cor do elemento dela; senão, a do efeito de classe
+    const fromCard = c.auraElements.length ? ELEMENT_BOARD_TINT[c.auraElements[0]] ?? ELEMENT_BOARD_TINT[0] : null
+    const aura = frozen ? t.aura : fromCard ?? AURA_COLORS.find(([e]) => effects.includes(e))?.[1] ?? null
     if (aura !== t.aura) {
       t.aura = aura
       t.glow.clear()
