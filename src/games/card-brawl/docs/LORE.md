@@ -11,8 +11,7 @@ do Torneio do Desejo". Este documento só registra o que essas fontes dizem e o 
 | A Última Carta na Mesa | 4 |
 
 Os textos que o jogo mostra estão em `data/lore.json`: um capítulo por letra, todos abertos, cada
-um com dois parágrafos contados como uma lenda ("Contam os bardos…") e, no fim, um trecho da canção
-como nota (`note`):
+um com dois parágrafos contados como uma lenda ("Contam os bardos…"):
 
 - **Capítulo 1, A Taverna:** a taverna da colina em Valecrown, que sobreviveu ao fim do reino e ficou
   entre os planos.

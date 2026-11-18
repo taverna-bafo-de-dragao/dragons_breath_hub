@@ -7,8 +7,7 @@
       "paragraphs": [
         "Contam os bardos que, no reino de Valecrown, havia uma taverna no topo de uma velha colina, onde o barril nunca secava e a música nunca terminava. Ali se servia a Cerveja Bafo de Dragão, forte o bastante para derrubar um gigante, e um dragão bebê marcado na porta de carvalho guardava a casa de todo mau presságio.",
         "Quando Valecrown chegou ao fim, tudo o que era do reino se apagou. Menos a taverna. Desde aquela noite, ela existe entre os planos, e a sua porta se abre para qualquer viajante, de qualquer mundo, que precise de uma caneca e de uma boa história."
-      ],
-      "note": { "text": "Pois quem bebe aqui uma vez,\nRetorna sem hesitar,\nà Taverna Bafo de Dragão!", "song": "A Taverna Bafo de Dragão" }
+      ]
     },
     {
       "id": "jogo",
@@ -16,8 +15,7 @@
       "paragraphs": [
         "Desde os tempos de Valecrown, nas mesas da taverna se jogava um jogo de cartas que reunia as histórias de todos os que passavam por ali. Dizem que o próprio Djinn, senhor do Caos e da sorte, passou a frequentar a casa só por causa dele, e se encantou tanto que se tornou o seu patrono.",
         "Desde então, cada carta é uma história que ganhou vida, e cada partida é uma história recontada. Todo viajante que cruza a porta pela primeira vez precisa contar a sua, e dela nascem cartas novas. E nas mesas há sempre um jogador à espera de quem chega, com uma caneca e uma aposta: quem perder leva qualquer carta de qualquer história; quem ganhar leva duas."
-      ],
-      "note": { "text": "Cada carta sobre a mesa\nÉ um mapa para um destino,\nE se perder não se assuste —\nÀs vezes o fracasso é divino.", "song": "O Jogo de Cartas" }
+      ]
     },
     {
       "id": "torneio",
@@ -25,8 +23,7 @@
       "paragraphs": [
         "De tempos em tempos, os sinos de Sigil tocam sem mãos, e os planos mandam os seus campeões ao Torneio do Desejo. O Djinn conduz as lutas, e o último de pé ganha um único Desejo, concedido exatamente como foi pedido.",
         "Um campeão chamado Altheryon desejou que o seu reino, Valecrown, jamais conhecesse a extinção. O Desejo se cumpriu, e para cumpri-lo o mundo começou a ser apagado aos pedaços: nasceu a Cicatriz. Séculos depois, já rei, Altheryon chamou heróis de outro mundo para vencer o Torneio de novo e desfazer o seu erro. Eles venceram. A Cicatriz se fechou, e Valecrown deixou de existir. Só a taverna ficou."
-      ],
-      "note": { "text": "No Torneio do Desejo,\nO Djinn observa e sorri.\nPois sabe que o maior sacrifício\nNão é morrer… é decidir.", "song": "O Torneio do Desejo" }
+      ]
     },
     {
       "id": "ultima-carta",
@@ -34,8 +31,7 @@
       "paragraphs": [
         "Quem vence o jogador da mesa um dia volta para a revanche. Nessa partida não se aposta ouro, mas histórias que ninguém deveria lembrar.",
         "E a lenda fala de uma carta que nenhum baralho traz desde o começo: O Campeão do Desejo. Não é a mais forte nem a mais rara. Só aparece na mão de quem joga até o fim. Quem a vira sobre a mesa leva as cartas, o ouro e a história, que passa a lhe pertencer."
-      ],
-      "note": { "text": "A Última Carta na Mesa — o destino chama,\nEntre a fortuna e a ruína, ninguém vence sem drama.\nSegure ou arrisque, deixe o acaso escolher,\nPois na última carta… só um vai permanecer.", "song": "A Última Carta na Mesa" }
+      ]
     }
   ]
 }

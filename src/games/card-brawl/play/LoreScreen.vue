@@ -32,10 +32,6 @@ const sprite = computed(() => (chapter.value.sprite ? (wiki.byId as Record<strin
       <template v-else>
         <blockquote v-if="chapter.epigraph">“{{ chapter.epigraph }}”</blockquote>
         <p v-for="(p, i) in chapter.paragraphs" :key="i">{{ p }}</p>
-        <figure v-if="chapter.note" class="lore-note">
-          <blockquote>{{ chapter.note.text }}</blockquote>
-          <figcaption>— {{ chapter.note.song }}</figcaption>
-        </figure>
       </template>
       <div class="lore-nav">
         <button class="cb-btn ghost" :disabled="index === 0" @click="index--">Anterior</button>
@@ -55,11 +51,7 @@ const sprite = computed(() => (chapter.value.sprite ? (wiki.byId as Record<strin
 .lore-tab.locked span { color: var(--ink-3); }
 .lore-page { width: min(720px, 100%); margin: 6px auto 0; display: flex; flex-direction: column; gap: 12px; padding: 20px clamp(16px, 4vw, 36px) 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; animation: lore-in .35s ease-out; }
 @keyframes lore-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.lore-art { display: flex; justify-content: center; }
-.lore-page .lore-note { margin: 6px 0 0; padding: 12px 16px; border-left: 3px solid var(--cb); background: color-mix(in srgb, var(--cb) 6%, transparent); }
-.lore-page .lore-note blockquote { margin: 0; white-space: pre-line; text-align: left; font: italic 500 15px/1.5 var(--font-ui); color: var(--ink); }
-.lore-page .lore-note figcaption { margin-top: 6px; font: 600 12px var(--font-ui); letter-spacing: 1px; color: var(--cb); }
-.lore-page h2 { margin: 0; text-align: center; font: clamp(30px, 6vw, 44px)/1 var(--font-display); letter-spacing: 1px; color: var(--ink); }
+.lore-art { display: flex; justify-content: center; }.lore-page h2 { margin: 0; text-align: center; font: clamp(30px, 6vw, 44px)/1 var(--font-display); letter-spacing: 1px; color: var(--ink); }
 .lore-page blockquote { margin: 0 auto 4px; text-align: center; font: italic 500 15px var(--font-ui); color: var(--cb); }
 .lore-page p { margin: 0; font: 500 16px/1.6 var(--font-ui); color: var(--ink-2); }
 .lore-locked { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 30px 0; font-style: italic; color: var(--ink-3) !important; }
