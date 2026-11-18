@@ -177,3 +177,12 @@ describe('registros novos no patch', () => {
     expect(typeof f.ai.profiles.test_new_opp.portrait).toBe('string')
   })
 })
+
+describe('telas no patch', () => {
+  it('a transição vai para data/screens.json', () => {
+    const f = { ...files(), screens: { transition: 'transitions/diamond-wipe' } as Record<string, string | null> }
+    const r = applyPatch(f, { ...emptyPatch(), screens: { transition: 'transitions/iris' } })
+    expect(f.screens.transition).toBe('transitions/iris')
+    expect(r.changed.screens).toBe(true)
+  })
+})

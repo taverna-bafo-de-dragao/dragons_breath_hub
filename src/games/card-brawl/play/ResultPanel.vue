@@ -7,6 +7,7 @@ import { Coins, Sparkles, Gift, TrendingUp, Star } from 'lucide-vue-next'
 
 import { skillById } from '../engine/economy/levels'
 import GameCard from './GameCard.vue'
+import CountUp from './CountUp.vue'
 import type { MatchController } from './controller'
 
 const props = defineProps<{ ctl: MatchController }>()
@@ -21,6 +22,8 @@ const rows = computed(() => [
   { label: 'Economia', detail: `${s.value.cards} cartas jogadas (20 − cartas)`, pts: s.value.economy },
   { label: 'Sobrevivência', detail: `${s.value.hp} de vida × 100`, pts: s.value.survival },
 ])
+/** Os números param um depois do outro. */
+const STAGGER = 220
 const level = computed(() => (r.value?.levels.length ? r.value.levels[r.value.levels.length - 1] : 0))
 const mastery = computed(() => {
   const m = r.value?.mastery
@@ -36,13 +39,13 @@ const mastery = computed(() => {
       <span class="cbm-end-kicker">Contra {{ foe }}</span>
       <h2>{{ title }}</h2>
       <table class="res-table"><tbody>
-        <tr v-for="row in rows" :key="row.label"><th>{{ row.label }}</th><td>{{ row.detail }}</td><td class="res-pts">{{ row.pts }}</td></tr>
+        <tr v-for="(row, i) in rows" :key="row.label"><th>{{ row.label }}</th><td>{{ row.detail }}</td><td class="res-pts"><CountUp :value="row.pts" :delay="i * STAGGER" /></td></tr>
         <tr v-if="!s.won" class="res-cut"><th>Derrota</th><td>fica com {{ CONFIG.score_defeat_share * 100 }}% do total</td><td class="res-pts">×{{ CONFIG.score_defeat_share }}</td></tr>
-        <tr class="res-total"><th>Total</th><td></td><td class="res-pts">{{ s.total }}</td></tr>
+        <tr class="res-total"><th>Total</th><td></td><td class="res-pts"><CountUp :value="s.total" :delay="(rows.length + 1) * STAGGER" /></td></tr>
       </tbody></table>
       <div class="res-gain">
-        <span><Coins :size="18" /> <b>+{{ s.coins }}</b> moedas</span>
-        <span><Sparkles :size="18" /> <b>+{{ s.accountExp }}</b> EXP de conta</span>
+        <span><Coins :size="18" /> <b><CountUp :value="s.coins" prefix="+" :delay="(rows.length + 2) * STAGGER" /></b> moedas</span>
+        <span><Sparkles :size="18" /> <b><CountUp :value="s.accountExp" prefix="+" :delay="(rows.length + 3) * STAGGER" /></b> EXP de conta</span>
       </div>
       <div v-if="level || mastery" class="res-news">
         <span v-if="level"><TrendingUp :size="16" /> Nível de conta {{ level }}!</span>

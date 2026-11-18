@@ -14,6 +14,7 @@ import { CONFIG, CONFIG_DEFAULTS, CONFIG_SPECS, applyConfig, type ConfigKey, typ
 import { gameIcon, setIconOverride, setTermIcon, type IconChoice } from '../icons'
 import termIconsJson from '../data/term_icons.json'
 import { BASE_SOUNDS, EVENT_SOUNDS, type SoundEvent } from '../play/audio'
+import { BASE_SCREENS, SCREENS, type ScreenSettings } from '../play/screens'
 import { patchBlock } from '../patch/applyPatch'
 import { GAME_VERSION } from '../version'
 import { BASE_DEFAULTS, BASE_EFFECT_ANIMS, setEffectAnim, setElementDefaults, type EffectGroup, type ElementDefaults } from '../play/animDefaults'
@@ -62,6 +63,8 @@ export const master = reactive({
   icons: {} as Record<string, IconChoice | null>,
   /** Sons dos eventos da interface trocados (evento → arquivo da pasta sfx; null = nenhum). */
   sounds: {} as Partial<Record<SoundEvent, string | null>>,
+  /** Ajustes de tela trocados (a transição de tela). */
+  screens: {} as Partial<ScreenSettings>,
 })
 
 /** Cria uma coleção nova; o id vem depois das que já existem. */
@@ -149,6 +152,7 @@ export const changedCount = (): number =>
   + Object.values(master.texts).reduce((n, g) => n + Object.keys(g ?? {}).length, 0)
   + Object.keys(master.icons).length
   + Object.keys(master.sounds).length
+  + Object.keys(master.screens).length
 
 // --- coleções ----------------------------------------------------------------------------------
 
@@ -324,6 +328,15 @@ export function saveSound(kind: SoundEvent, path: string | null): void {
 export function revertSound(kind: SoundEvent): void {
   delete master.sounds[kind]
   EVENT_SOUNDS[kind] = BASE_SOUNDS[kind] ?? null
+}
+
+// --- ajustes de tela (Mestre › Configurações › Transição) -----------------------------------------
+
+/** Troca um ajuste de tela (igual ao do arquivo = volta ao original) e vale na hora. */
+export function saveScreen<K extends keyof ScreenSettings>(key: K, value: ScreenSettings[K]): void {
+  if (value === BASE_SCREENS[key]) delete master.screens[key]
+  else master.screens[key] = value
+  SCREENS[key] = value
 }
 
 // --- ícones dos termos (Mestre › Ícones) ----------------------------------------------------------
@@ -729,6 +742,12 @@ export function patchMarkdown(): string {
     for (const k of soundKinds) lines.push(`| ${k} | ${master.sounds[k] ?? '(nenhum)'} |`)
     lines.push('')
   }
+  if (Object.keys(master.screens).length) {
+    lines.push('# Telas', '', 'Em `src/games/card-brawl/data/screens.json` (a transição de tela: um efeito da pasta transitions do pixelfx; `null` = sem transição).', '')
+    lines.push('| Ajuste | Valor |', '|---|---|')
+    for (const [k, v] of Object.entries(master.screens)) lines.push(`| ${k} | ${v ?? '(nenhuma)'} |`)
+    lines.push('')
+  }
   if (cfg.length) {
     lines.push('# Configurações do motor', '', 'Novos valores padrão para `CONFIG_DEFAULTS` em `src/games/card-brawl/engine/config.ts`.', '')
     lines.push('| Chave | Nome | Antes | Depois |', '|---|---|---|---|')
@@ -747,6 +766,7 @@ export function patchMarkdown(): string {
     texts: JSON.parse(JSON.stringify(master.texts)),
     icons: JSON.parse(JSON.stringify(master.icons)),
     sounds: JSON.parse(JSON.stringify(master.sounds)),
+    screens: JSON.parse(JSON.stringify(master.screens)),
   }), '')
   return lines.join('\n')
 }

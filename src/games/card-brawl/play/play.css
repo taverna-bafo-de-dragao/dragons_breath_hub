@@ -38,7 +38,11 @@
 .sp-row span { display: inline-flex; align-items: center; gap: 4px; }
 .sp-exp b { color: var(--cb); font-size: 16px; }
 .sp-energy { display: flex; flex-wrap: wrap; gap: 4px; }
-.sp-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; background: #0b0d11; border: 1px solid var(--line-2); border-radius: 3px; font: 600 12px var(--font-ui); color: var(--ink-2); }
+.sp-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; background: #0b0d11; border: 0; border-radius: 3px; font: 600 12px var(--font-ui); color: var(--ink-2); }
+.sp-id { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.sp-classes { display: flex; flex-wrap: wrap; gap: 4px 10px; font: 600 13px var(--font-ui); color: var(--ink-2); min-height: 15px; }
+.sp-classes span { display: inline-flex; align-items: center; gap: 3px; }
+.sp-bonus { font-style: normal; color: #5aa9ff; }
 .sp-chip img { width: 14px; height: 14px; }
 .sp-scen { border-color: #4ea3ff; }
 .sp-quest { border-color: #f2c230; }
@@ -242,7 +246,7 @@
 .sa-badge.down { color: #ff6b5e; }
 @keyframes sa-badge { 0% { opacity: 0; transform: scale(.7); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
 .sp-head { gap: 10px; }
-.sp-head .sp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-head .sp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* criatura: cada elemento com a energia que concede em campo */
 .gc-energy { display: inline-flex; align-items: center; gap: 4px; }

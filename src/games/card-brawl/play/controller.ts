@@ -131,13 +131,27 @@ export class MatchController {
   opponentAI: OpponentClient
   private disposed = false
 
-  constructor(public setup: MatchSetup) {
+  /**
+   * `hold`: a partida já começou no motor (iniciativa rolada, mão a comprar), mas nada anda — nem a
+   * compra automática nem a IA — até `release()` (a tela de versus acaba).
+   */
+  constructor(public setup: MatchSetup, hold = false) {
     this.human = setup.human
     this.manager = new MatchManager(CARDS, setup.seed)
     this.manager.triggers.interactiveSeats = [setup.human]
     this.opponentAI = new OpponentClient(setup)
     const r = this.manager.startMatch(setup.decks[0], setup.decks[1], setup.names, setup.skills)
     this.absorb(r.events)
+    this.held = hold
+    if (!hold) this.afterAction()
+  }
+
+  /** A partida espera a tela de versus. */
+  held = false
+  /** A tela de versus acabou: a partida anda. */
+  release(): void {
+    if (!this.held) return
+    this.held = false
     this.afterAction()
   }
 
@@ -255,6 +269,7 @@ export class MatchController {
 
   /** Depois de cada ação: modo de mira, compras automáticas, vez do oponente. */
   private afterAction(): void {
+    if (this.held) return
     const choice = this.manager.pendingTargetChoice()
     if (choice && choice.owner === this.human) {
       if (this.ui.mode !== 'choose') this.ui.picks = []

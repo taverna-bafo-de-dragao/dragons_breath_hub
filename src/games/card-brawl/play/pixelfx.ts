@@ -15,6 +15,8 @@ const MODULES = import.meta.glob([
   '/node_modules/pixelfx/src/fx/{arcane,explosions,fire,holy,ice,impacts,lightning,melee,nature,projectiles,shadow,spawn,status,water,weather}/*.js',
   '!/node_modules/pixelfx/src/fx/**/_*.js',
 ])
+/** As transições de tela (Mestre › Configurações › Transição de tela); fora dos seletores de animação. */
+const TRANSITION_MODULES = import.meta.glob(['/node_modules/pixelfx/src/fx/transitions/*.js', '!/node_modules/pixelfx/src/fx/**/_*.js'])
 
 /** Os efeitos disponíveis, "categoria/nome", em ordem. */
 export const PIXELFX_IDS: string[] = Object.keys(MODULES)
@@ -114,7 +116,8 @@ const modCache = new Map<string, Promise<FxModule | null>>()
 export function loadPixelFx(id: string): Promise<FxModule | null> {
   let p = modCache.get(id)
   if (!p) {
-    const load = MODULES[`/node_modules/pixelfx/src/fx/${id}.js`]
+    const key = `/node_modules/pixelfx/src/fx/${id}.js`
+    const load = MODULES[key] ?? TRANSITION_MODULES[key]
     p = load ? (load() as Promise<FxModule>).catch(() => null) : Promise.resolve(null)
     modCache.set(id, p)
   }

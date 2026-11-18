@@ -21,6 +21,7 @@ export function patchFiles(root) {
     effectAnimations: join(GAME, 'data/effect_animations.json'),
     termIcons: join(GAME, 'data/term_icons.json'),
     sounds: join(GAME, 'data/sounds.json'),
+    screens: join(GAME, 'data/screens.json'),
   }
 }
 
@@ -40,7 +41,7 @@ export async function applyPatches({ root, load, patches, dry = false }) {
   const files = {
     cards: readJson(FILES.cards), wiki: readJson(FILES.wiki), ai: readJson(FILES.ai), shop: readJson(FILES.shop),
     constants: readJson(FILES.constants), collectionIcons: readJson(FILES.collectionIcons), configText: readFileSync(FILES.config, 'utf8'),
-    animations: readJson(FILES.animations), effectAnimations: readJson(FILES.effectAnimations), termIcons: readJson(FILES.termIcons), sounds: readJson(FILES.sounds),
+    animations: readJson(FILES.animations), effectAnimations: readJson(FILES.effectAnimations), termIcons: readJson(FILES.termIcons), sounds: readJson(FILES.sounds), screens: readJson(FILES.screens),
   }
   const changed = {}
   const results = []
@@ -60,6 +61,7 @@ export async function applyPatches({ root, load, patches, dry = false }) {
     if (changed.effectAnimations) writeJson(FILES.effectAnimations, files.effectAnimations, indentOf(FILES.effectAnimations))
     if (changed.termIcons) writeJson(FILES.termIcons, files.termIcons, 2)
     if (changed.sounds) writeJson(FILES.sounds, files.sounds, 2)
+    if (changed.screens) writeJson(FILES.screens, files.screens, 2)
     if (changed.constants) {
       writeJson(FILES.constants, files.constants, indentOf(FILES.constants))
       // os rótulos e textos vão para o enums.ts gerado

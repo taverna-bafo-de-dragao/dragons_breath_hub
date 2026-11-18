@@ -115,6 +115,22 @@ const mustDraw = computed(() => { void ctl.version.value; return myTurn.value &&
 const mustDiscard = computed(() => { void ctl.version.value; return myTurn.value && ctl.me().excessCards() > 0 })
 const selected = computed(() => { void ctl.version.value; return ctl.selectedHandCard() })
 const over = computed(() => { void ctl.version.value; return ctl.state.isOver() })
+/**
+ * O resultado só aparece depois que todas as animações e efeitos acabam, e uma pausa depois disso
+ * (Mestre › Configurações › Versus e resultado).
+ */
+const showResult = ref(false)
+watch(over, async done => {
+  if (!done) { showResult.value = false; return }
+  // a fila do tabuleiro pode receber eventos novos enquanto esvazia: espera até ficar parada
+  for (let i = 0; i < 50; i++) {
+    await (scene?.whenIdle() ?? Promise.resolve())
+    await new Promise(r => setTimeout(r, 120))
+    if (!ctl.ui.animating && !ctl.ui.presenting && !ctl.ui.entrance) break
+  }
+  await new Promise(r => setTimeout(r, CONFIG.ui_result_delay))
+  if (ctl.state.isOver()) showResult.value = true
+}, { immediate: true })
 /** Alvos já escolhidos num Alvo Único com mais de um alvo (o botão Confirmar aparece com 1 ou mais). */
 const pickCount = computed(() => { void ctl.version.value; return ctl.pickLimit() !== null ? ctl.ui.picks.length : 0 })
 const hint = computed(() => {
@@ -297,6 +313,6 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
         <b>{{ ctl.card(ctl.ui.entrance.cardId)?.display_name }}</b>
       </div>
     </transition>
-    <ResultPanel v-if="over" :ctl="ctl" @again="emit('restart')" @choose="emit('choose')" @exit="emit('exit')" />
+    <ResultPanel v-if="showResult" :ctl="ctl" @again="emit('restart')" @choose="emit('choose')" @exit="emit('exit')" />
   </div>
 </template>

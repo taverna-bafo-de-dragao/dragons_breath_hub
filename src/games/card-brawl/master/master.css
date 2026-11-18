@@ -273,3 +273,6 @@ figcaption { font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--i
 .mst-head .mnew .mnew-label { display: none; }
 .mst-head .mnew > .cb-btn { padding: 0 8px; }
 .mst-head .mnew .mnew-pop { right: auto; left: 0; }
+
+.mcfg-transition { display: flex; gap: 8px; align-items: center; }
+.mcfg-transition select { min-width: 220px; }

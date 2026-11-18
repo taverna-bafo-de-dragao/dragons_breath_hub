@@ -11,6 +11,8 @@ import { enterFullscreen, leaveFullscreen, settings, useProgress } from './store
 import { STARTER_DECK_NAME } from '../engine/economy/progress'
 import { playEventSound, playMusic } from './audio'
 import MatchView from './MatchView.vue'
+import VersusScreen from './VersusScreen.vue'
+import { screenWipe } from './screens'
 import CardTipLayer from './CardTipLayer.vue'
 import MenuScreen from './MenuScreen.vue'
 import DeckPicker from './DeckPicker.vue'
@@ -43,6 +45,8 @@ function onOptionClick(e: MouseEvent): void {
 const router = useRouter()
 const ctl = shallowRef<MatchController | null>(null)
 const ready = shallowRef(false)
+/** Antes do tabuleiro, a tela de versus (a partida espera, `held`). */
+const versus = shallowRef(false)
 const key = shallowRef(0)
 
 const SCREENS: Record<string, any> = {
@@ -63,15 +67,27 @@ const go = (s: string) => router.push(s ? `/jogos/card-brawl/jogar/${s}` : '/jog
 /** O oponente é sorteado (profileId null); a revanche repete o mesmo. */
 function start(profileId: string | null): void {
   enterFullscreen()
-  ctl.value?.dispose()
   const progress = useProgress()
   const name = progress.deckNames().includes(settings.lastDeck) ? settings.lastDeck : STARTER_DECK_NAME
-  ctl.value = new MatchController(newSetup(profileId, { deck: progress.getDeck(name), deckName: name, name: progress.displayName, skill: progress.loadout(), avatar: playerAvatar(progress) }))
-  if (import.meta.env.DEV) (window as any).__cb = ctl.value
-  key.value++
+  // a partida começa no motor (iniciativa rolada) e espera a tela de versus
+  const next = new MatchController(newSetup(profileId, { deck: progress.getDeck(name), deckName: name, name: progress.displayName, skill: progress.loadout(), avatar: playerAvatar(progress) }), true)
+  void screenWipe(() => {
+    ctl.value?.dispose()
+    ctl.value = next
+    if (import.meta.env.DEV) (window as any).__cb = next
+    versus.value = true
+    key.value++
+  })
+}
+/** Fim da tela de versus: a transição de novo e o tabuleiro; a partida anda. */
+let leaving = false
+function versusDone(): void {
+  if (leaving) return
+  leaving = true
+  void screenWipe(() => { versus.value = false; leaving = false }).then(() => ctl.value?.release())
 }
 function rematch(): void { start(ctl.value?.setup.profileId ?? null) }
-function endMatch(): void { ctl.value?.dispose(); ctl.value = null }
+function endMatch(): void { ctl.value?.dispose(); ctl.value = null; versus.value = false }
 
 // abre em tela cheia (Opções); se o navegador recusar agora, tenta de novo a cada clique até
 // conseguir uma vez (depois disso, sair da tela cheia é escolha do jogador)
@@ -117,6 +133,7 @@ onBeforeUnmount(() => {
     <p v-else-if="!ready" class="cb-loading">Carregando…</p>
     <template v-else-if="screen === 'jogar'">
       <DeckPicker v-if="!ctl" @start="start(null)" @exit="go('')" @decks="go('baralhos')" />
+      <VersusScreen v-else-if="versus" :key="'vs' + key" :ctl="ctl" @done="versusDone" />
       <MatchView v-else :key="key" :ctl="ctl" @restart="rematch" @choose="endMatch" @exit="go('')" />
     </template>
     <component :is="SCREENS[screen]" v-else-if="SCREENS[screen]" @back="go('')" />

@@ -39,6 +39,8 @@ export interface PatchData {
   texts?: Record<string, Record<string, string>>
   /** Sons dos eventos da interface (evento → arquivo da pasta sfx; null = nenhum). */
   sounds?: Record<string, string | null>
+  /** Ajustes de tela (data/screens.json): a transição. */
+  screens?: Record<string, string | null>
   /** Ícones de termos (nome → escolha; null = volta ao original). */
   icons?: Record<string, { icon: string; path?: string } | null>
 }
@@ -95,11 +97,12 @@ export interface GameFiles {
   effectAnimations?: { classEffects: Record<string, unknown>; statuses: Record<string, unknown> }
   termIcons?: Record<string, { icon: string; path?: string }>
   sounds?: Record<string, string | null>
+  screens?: Record<string, string | null>
 }
 
 export interface ApplyResult {
   /** Quais arquivos mudaram. */
-  changed: { cards: boolean; wiki: boolean; ai: boolean; shop: boolean; constants: boolean; collectionIcons: boolean; config: boolean; animations?: boolean; effectAnimations?: boolean; termIcons?: boolean; sounds?: boolean }
+  changed: { cards: boolean; wiki: boolean; ai: boolean; shop: boolean; constants: boolean; collectionIcons: boolean; config: boolean; animations?: boolean; effectAnimations?: boolean; termIcons?: boolean; sounds?: boolean; screens?: boolean }
   report: string[]
   warnings: string[]
 }
@@ -173,6 +176,11 @@ export function applyPatch(files: GameFiles, patch: PatchData): ApplyResult {
     for (const [kind, path] of Object.entries(patch.sounds)) files.sounds[kind] = path
     r.changed.sounds = true
     r.report.push(`Sons: ${Object.keys(patch.sounds).length} evento(s)`)
+  }
+  if (patch.screens && Object.keys(patch.screens).length && files.screens) {
+    for (const [k, v] of Object.entries(patch.screens)) files.screens[k] = v
+    r.changed.screens = true
+    r.report.push(`Telas: ${Object.keys(patch.screens).join(', ')}`)
   }
   if (Object.keys(patch.config).length) {
     const next = setConfigDefaults(files.configText, patch.config)
