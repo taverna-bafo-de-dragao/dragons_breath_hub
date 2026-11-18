@@ -94,7 +94,7 @@ const setLock = (k: string, v: string) => { m.locks[k] = v === '' ? 0 : Number(v
   </section>
 
   <section class="mst-box">
-    <h3><Gift :size="18" /> Recompensa e requisito</h3>
+    <h3><Gift :size="18" /> Recompensa e campanha <small>as moedas vêm a cada conclusão; a carta, só na primeira</small></h3>
     <div class="mgrid">
       <label class="mf"><span class="mf-label">Moedas</span><input v-model.number="m.reward.coins" type="number" min="0" max="99999" /></label>
       <label class="mf"><span class="mf-label">Carta fixa</span><CardPick v-model="m.reward.card" placeholder="Nenhuma" /></label>
@@ -104,6 +104,7 @@ const setLock = (k: string, v: string) => { m.locks[k] = v === '' ? 0 : Number(v
       <label class="mf"><span class="mf-label">Exige concluir</span>
         <select v-model="m.requires.dungeon"><option :value="null">Nenhuma</option><option v-for="d in dungeons" :key="d.id" :value="d.id">{{ d.name }}</option></select>
       </label>
+      <label class="mf"><span class="mf-label">Ordem na campanha <small>· a menor vem primeiro</small></span><input type="number" min="0" max="99" :value="m.order ?? 0" @input="m.order = Number(($event.target as HTMLInputElement).value) || 0" /></label>
       <label class="mf"><span class="mf-label">Nível de conta mínimo</span><input v-model.number="m.requires.level" type="number" min="1" :max="LIMITS.level.max" /></label>
     </div>
   </section>

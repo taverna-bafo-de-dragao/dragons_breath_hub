@@ -78,6 +78,8 @@ export interface ItemDef {
 export interface DungeonDef {
   id: string
   name: string
+  /** Posição na campanha (a menor vem primeiro; sem o campo = 0). */
+  order?: number
   /** Parágrafo mostrado ao entrar. */
   intro: string
   /** Carta de cenário ativa em toda batalha (ou nenhuma). */
@@ -266,6 +268,7 @@ export function validateDungeonRecord(kind: DungeonKind, rec: DungeonRecord, ctx
       if (m.reward.card && !ctx.card(m.reward.card)) out.push({ level: 'erro', text: 'Carta da recompensa desconhecida.' })
       if (m.reward.collection !== null && !ctx.collection(m.reward.collection)) out.push({ level: 'erro', text: 'Coleção da recompensa desconhecida.' })
       if (m.requires.dungeon && (!d.dungeons[m.requires.dungeon] || m.requires.dungeon === m.id)) out.push({ level: 'erro', text: 'A Masmorra exigida não existe.' })
+      if (m.order !== undefined && !intIn(m.order, 0, 99)) out.push({ level: 'erro', text: 'Ordem na campanha: de 0 a 99.' })
       if (!intIn(m.requires.level, 1, LIMITS.level.max)) out.push({ level: 'erro', text: `Nível exigido: de 1 a ${LIMITS.level.max}.` })
       break
     }

@@ -91,6 +91,7 @@ export function normalizeRecord(kind: DungeonKind, rec: DungeonRecord): DungeonR
     case 'dungeons': {
       const m = out as DungeonDef
       m.intro = m.intro.trim()
+      if (m.order !== undefined) m.order = int(m.order)
       for (const k of ['rooms_min', 'rooms_max', 'groups_max', 'summoners_max', 'items_max', 'potion_every', 'corridor_min', 'corridor_max'] as const) m[k] = int(m[k])
       m.corridor_bend = r2(m.corridor_bend); m.extra_links = r2(m.extra_links)
       for (const list of [m.rooms, m.groups, m.items]) for (const r of list) r.weight = r2(r.weight)
@@ -155,7 +156,7 @@ export function createRecord(kind: DungeonKind, name: string): DungeonRecord | n
     case 'groups': rec = { id, name: clean, cards: [], collections: [], personality: PERSONALITIES.midrange ? 'midrange' : Object.keys(PERSONALITIES)[0], hp: 10, level: 1, exp_multiplier: 0.5, gives_card: false, avatar: null } satisfies EnemyGroupDef; break
     case 'items': rec = { id, name: clean, pickup: ITEM_EFFECTS.coins.pickup, tint: null, effect: 'coins', value: 10, key: null, weight: 1 } satisfies ItemDef; break
     case 'dungeons': rec = {
-      id, name: clean, intro: '', scenario: null, element: 0, rooms_min: 6, rooms_max: 9, rooms: [], groups: [], groups_max: 3, summoners_max: 1, items: [], items_max: 4,
+      id, name: clean, order: Math.max(0, ...recordIds('dungeons').map(i => currentRecord<DungeonDef>('dungeons', i)?.order ?? 0)) + 1, intro: '', scenario: null, element: 0, rooms_min: 6, rooms_max: 9, rooms: [], groups: [], groups_max: 3, summoners_max: 1, items: [], items_max: 4,
       locks: Object.fromEntries(keys.map(k => [k, 0])), potion_every: 4, corridor_min: 2, corridor_max: 5, corridor_bend: 0.3, extra_links: 0.15,
       boss: { opponent: null, line: '' }, reward: { coins: 100, card: null, collection: null }, requires: { dungeon: null, level: 1 },
     } satisfies DungeonDef; break

@@ -245,7 +245,13 @@ chance de curva.
    - O Bônus de EXP vale como EXP de conta a mais na recompensa da batalha.
    - O cenário da Masmorra entra como do oponente (o "dono" da Masmorra).
    - Sair do tabuleiro no meio da partida não muda a incursão: a batalha recomeça do zero.
-5. **Campanha:** mapa da campanha, requisitos, recompensas e os textos de cada Masmorra.
+5. **Campanha** (feito): `dungeon/campaign.ts` (ordem, liberação, prêmio, conclusões em
+   `card-brawl/masmorra-feitas`) e o mapa da campanha em `play/dungeon/DungeonScreen.vue`, com a
+   incursão em andamento, o texto de entrada e o prêmio. Testes em
+   `engine/__tests__/dungeonCampaign.test.ts`.
+   - A ordem vem do campo `order` da Masmorra (Mestre › Masmorras › Ordem na campanha).
+   - Concluir de novo dá as moedas outra vez; a carta só vem na primeira conclusão.
+   - Os nomes, temas e textos das Masmorras da campanha continuam em aberto (decisão D7).
 
 As etapas 1 e 2 dão para testar sem tela nenhuma. A etapa 3 é a maior.
 
