@@ -1,19 +1,53 @@
 <script setup>
-// Página inicial do HUB: seletor dos universos disponíveis.
-import { ArrowRight, Plus, Gamepad2, BookOpen } from 'lucide-vue-next'
+// Página inicial do HUB, em três categorias: Histórias (wikis em breve, num carrossel), Sistemas
+// (os livros de regras de cada universo) e Jogos.
+import { ref } from 'vue'
+import { ArrowRight, Plus, Gamepad2, BookOpen, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import games from '../games/index.js'
+import stories from './stories.js'
 import { universeList, asset } from '../core/universe.js'
 import { store } from '../core/store.js'
 
 const list = universeList()
 const last = u => store.lastRead?.[u.id]
+
+/** O carrossel de Histórias anda uma "página" (a largura visível) por clique. */
+const track = ref(null)
+const slide = dir => track.value?.scrollBy({ left: dir * track.value.clientWidth * 0.9, behavior: 'smooth' })
 </script>
 
 <template>
   <div class="hub">
-    <header class="hub-head">
-      <span class="hub-kicker">Taverna Bafo de Dragão - HUB</span>
-      <h1>Escolha o seu universo</h1>
+    <span class="hub-kicker hub-brand">Taverna Bafo de Dragão - HUB</span>
+
+    <section class="hub-stories">
+      <header class="hub-sub s-head">
+        <div>
+          <span class="hub-kicker">Wikis de universos</span>
+          <h2>Histórias</h2>
+          <p>Tudo de cada universo: personagens, eventos e histórias.</p>
+        </div>
+        <div class="s-nav">
+          <button class="s-arrow" aria-label="Histórias anteriores" @click="slide(-1)"><ChevronLeft :size="22" /></button>
+          <button class="s-arrow" aria-label="Próximas histórias" @click="slide(1)"><ChevronRight :size="22" /></button>
+        </div>
+      </header>
+      <div ref="track" class="s-track">
+        <article v-for="s in stories" :key="s.id" class="s-card" :aria-label="s.name + ', em breve'">
+          <div class="s-cover" aria-hidden="true">
+            <img v-for="(img, i) in s.images" :key="img" :src="img" alt="" loading="lazy" :style="{ '--i': i, '--n': s.images.length }" />
+          </div>
+          <div class="s-body">
+            <span class="s-soon">Em breve</span>
+            <h3 class="s-name">{{ s.name }}</h3>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <header class="hub-sub hub-systems">
+      <span class="hub-kicker">Livros de regras</span>
+      <h2>Sistemas</h2>
       <p>Cada universo é um livro completo, com regras, visual e ferramentas próprios.</p>
     </header>
 
