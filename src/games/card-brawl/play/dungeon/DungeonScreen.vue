@@ -78,9 +78,11 @@ function enter(): void {
   run.value = newRun(m, deck.value, CONFIG.starting_hp)
   if (store) saveRun(run.value, store)
   intro.value = d.intro ? { name: d.name, text: d.intro } : null
-  exploring.value = true
+  void screenWipe(() => { exploring.value = true })
 }
-function resume(): void { if (run.value) exploring.value = true }
+function resume(): void { if (run.value) void screenWipe(() => { exploring.value = true }) }
+/** Volta da exploração para o mapa da campanha (a incursão fica salva). */
+function toMap(): void { void screenWipe(() => { exploring.value = false }) }
 
 // --- exploração ---
 function update(next: RunState, events: RunEvent[]): void {
@@ -88,7 +90,11 @@ function update(next: RunState, events: RunEvent[]): void {
   run.value = next
   if (store) saveRun(next, store)
 }
-function doFlee(): void { if (run.value) finish(flee(run.value)) }
+function doFlee(): void {
+  if (!run.value) return
+  const r = flee(run.value)
+  if (exploring.value) void screenWipe(() => finish(r)); else finish(r)
+}
 /** A incursão acabou (fuga, derrota ou vitória): sai do salvamento e mostra o resultado. */
 function finish(r: RunState, show = true): void {
   if (show) ended.value = r
@@ -171,15 +177,17 @@ function grantPrize(r: RunState): { coins: number; card: string | null } {
   </template>
   <div v-else-if="exploring && run && map" class="dgs-run">
     <ExplorationView :run="run" :map="map" :data="DUNGEON" :dungeon="DUNGEON.dungeons[run.dungeon]" :avatar="playerAvatar(progress)"
-      @update="update" @flee="doFlee" @leave="exploring = false" @battle="battle" />
-    <div v-if="intro" class="dgs-intro-pop" @click.self="intro = null">
-      <article>
-        <Castle :size="40" />
-        <h2>{{ intro.name }}</h2>
-        <p>{{ intro.text }}</p>
-        <button class="cb-btn primary" @click="intro = null">Entrar</button>
-      </article>
-    </div>
+      @update="update" @flee="doFlee" @leave="toMap" @battle="battle" />
+    <Transition name="dgs-pop" appear>
+      <div v-if="intro" class="dgs-intro-pop" @click.self="intro = null">
+        <article>
+          <Castle :size="40" />
+          <h2>{{ intro.name }}</h2>
+          <p>{{ intro.text }}</p>
+          <button class="cb-btn primary" @click="intro = null">Entrar</button>
+        </article>
+      </div>
+    </Transition>
   </div>
   <div v-else class="ms dgs">
     <ScreenHead title="Masmorra" kicker="Campanha" @back="emit('back')" />
@@ -202,7 +210,7 @@ function grantPrize(r: RunState): { coins: number; card: string | null } {
 
     <div class="dgs-cols">
       <ol class="dgs-path">
-        <li v-for="(s, i) in steps" :key="s.dungeon.id" :class="s.state">
+        <li v-for="(s, i) in steps" :key="s.dungeon.id" :class="s.state" :style="{ '--i': i }">
           <button class="dgs-node" :class="{ on: pick === s.dungeon.id }" :disabled="s.state === 'locked'" @click="pick = s.dungeon.id">
             <span class="dgs-num">
               <Check v-if="s.state === 'done'" :size="18" /><Lock v-else-if="s.state === 'locked'" :size="16" /><template v-else>{{ i + 1 }}</template>
@@ -217,7 +225,8 @@ function grantPrize(r: RunState): { coins: number; card: string | null } {
       </ol>
       <p v-if="!steps.length" class="ms-note">Nenhuma Masmorra ainda. Crie uma no Mestre.</p>
 
-      <aside v-if="picked" class="dgs-detail">
+      <Transition name="dgs-swap" mode="out-in">
+      <aside v-if="picked" :key="picked.dungeon.id" class="dgs-detail">
         <h2>{{ picked.dungeon.name }}</h2>
         <p v-if="picked.dungeon.intro" class="dgs-text">{{ picked.dungeon.intro }}</p>
         <ul class="dgs-facts">
@@ -234,12 +243,34 @@ function grantPrize(r: RunState): { coins: number; card: string | null } {
           {{ picked.state === 'done' ? 'Entrar de novo' : 'Entrar' }}
         </button>
       </aside>
+      </Transition>
     </div>
   </div>
 </template>
 
 <style scoped>
 .dgs-run { position: relative; height: 100%; }
+.dgs { animation: dgs-in .4s ease-out; }
+@keyframes dgs-in { from { opacity: 0; } to { opacity: 1; } }
+.dgs-path li { animation: dgs-step .45s cubic-bezier(.2, .9, .3, 1.1) both; animation-delay: calc(var(--i) * 70ms); }
+@keyframes dgs-step { from { opacity: 0; translate: -16px 0; } to { opacity: 1; translate: 0 0; } }
+.dgs-node .dgs-body, .dgs-num { transition: border-color .2s, background .2s, scale .2s, translate .2s; }
+.dgs-node:hover:not(:disabled) .dgs-body { translate: 4px 0; }
+.dgs-node.on .dgs-num { scale: 1.12; }
+.available .dgs-num { animation: dgs-pulse 1.8s ease-in-out infinite; }
+@keyframes dgs-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(242, 194, 48, .5); } 50% { box-shadow: 0 0 0 6px rgba(242, 194, 48, 0); } }
+.dgs-end, .dgs-current { animation: dgs-drop .45s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes dgs-drop { from { opacity: 0; translate: 0 -10px; } to { opacity: 1; translate: 0 0; } }
+.dgs-prize { animation: dgs-card .6s .2s cubic-bezier(.2, .9, .3, 1.3) both; }
+@keyframes dgs-card { from { opacity: 0; scale: .6; rotate: -8deg; } to { opacity: 1; scale: 1; rotate: 0deg; } }
+.dgs-swap-enter-active, .dgs-swap-leave-active { transition: opacity .18s, translate .18s; }
+.dgs-swap-enter-from { opacity: 0; translate: 10px 0; }
+.dgs-swap-leave-to { opacity: 0; translate: -10px 0; }
+.dgs-pop-enter-active, .dgs-pop-leave-active { transition: opacity .3s; }
+.dgs-pop-enter-active article { transition: scale .35s cubic-bezier(.2, .9, .3, 1.3); }
+.dgs-pop-enter-from, .dgs-pop-leave-to { opacity: 0; }
+.dgs-pop-enter-from article { scale: .85; }
+@media (prefers-reduced-motion: reduce) { .dgs-path li, .dgs-end, .dgs-current, .dgs-prize, .available .dgs-num { animation: none; } }
 .dgs-intro-pop { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, .7); }
 .dgs-intro-pop article { width: min(460px, calc(100% - 32px)); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px; text-align: center; background: var(--panel); border: 2px solid #000; box-shadow: 8px 8px 0 #000; color: var(--cb); }
 .dgs-intro-pop h2 { margin: 0; font: 36px/1 var(--font-display); color: var(--ink); letter-spacing: 1px; }

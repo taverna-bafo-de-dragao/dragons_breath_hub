@@ -1,9 +1,11 @@
 <script setup lang="ts">
-// Um pickup do pixelfx tocando em laço, do tamanho de uma casa do mapa (itens e chaves da Masmorra).
+// Um pickup do pixelfx do tamanho de uma casa do mapa (itens e chaves da Masmorra): em laço, ou uma
+// vez só (`once`, o brilho de pegar o item), avisando com `done`.
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { createPixelFx, type PixelFxRun } from '../pixelfx'
 
-const props = withDefaults(defineProps<{ id: string; tint?: string | null; size?: number }>(), { tint: null, size: 40 })
+const props = withDefaults(defineProps<{ id: string; tint?: string | null; size?: number; once?: boolean }>(), { tint: null, size: 40, once: false })
+const emit = defineEmits<{ (e: 'done'): void }>()
 const canvas = ref<HTMLCanvasElement | null>(null)
 let run: PixelFxRun | null = null
 let raf = 0
@@ -22,7 +24,11 @@ function frame(now: number): void {
   last = now
   const c = canvas.value
   if (!c || !run) return
-  if (run.step(dt)) { void start(); return }
+  if (run.step(dt)) {
+    if (props.once) { run = null; c.getContext('2d')!.clearRect(0, 0, c.width, c.height); emit('done'); return }
+    void start()
+    return
+  }
   const ctx = c.getContext('2d')!
   ctx.imageSmoothingEnabled = false
   ctx.clearRect(0, 0, c.width, c.height)
