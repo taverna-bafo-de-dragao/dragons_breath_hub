@@ -381,14 +381,18 @@ const cellStyle = (c: Cell, scale = 1) => ({ left: px(c).x + (S - S * scale) / 2
 .dx-mark-leave-active { transition: opacity .3s, scale .3s, translate .3s; }
 .dx-mark-enter-from { opacity: 0; scale: .3; }
 .dx-mark-leave-to { opacity: 0; scale: 1.6; translate: 0 -10px; }
-.dx-player { z-index: 3; transition-property: left, top; transition-timing-function: ease-out; }
+.dx-player { z-index: 3; transition-property: left, top; transition-timing-function: ease-out; place-items: end center; }
+/* os pés do sprite no chão da casa, com a sombra embaixo deles */
+.dx-bump { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 100%; padding-bottom: 12%; box-sizing: border-box; }
 .dx-hop { animation: dx-hop .18s ease-out; }
 .dx-hop.flip { transform: scaleX(-1); }
-.dx-hop :deep(.cbw-sprite) { margin-top: -30%; }
+.dx-hop { display: flex; align-items: flex-end; }
 @keyframes dx-hop { 0% { translate: 0 0; } 45% { translate: 0 -5px; } 100% { translate: 0 0; } }
 .dx-bump { animation: dx-bump .22s ease-out; }
 @keyframes dx-bump { 0%, 100% { translate: 0 0; } 40% { translate: var(--bx) var(--by); } }
-.dx-shadow { position: absolute; bottom: 8%; left: 25%; width: 50%; height: 12%; border-radius: 50%; background: rgba(0, 0, 0, .45); z-index: -1; }
+.dx-shadow { position: absolute; bottom: 8%; left: 22%; width: 56%; height: 14%; border-radius: 50%; background: rgba(0, 0, 0, .5); z-index: 0; }
+.dx-mark.group, .dx-mark.boss { place-items: end center; padding-bottom: 12%; box-sizing: border-box; }
+.dx-mark.group::after, .dx-mark.boss::after { content: ''; position: absolute; bottom: 8%; left: 22%; width: 56%; height: 14%; border-radius: 50%; background: rgba(0, 0, 0, .5); z-index: -1; }
 .dx-dot { width: 60%; height: 60%; border-radius: 50%; background: var(--cb, #8be04e); }
 .dx-entrance { color: #8be04e; opacity: .7; }
 .dx-lock { z-index: 2; filter: drop-shadow(0 0 3px #000); }
