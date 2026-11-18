@@ -22,6 +22,8 @@ import { indexMap, move, roomContent, visibleDoors, type RunEvent, type RunState
 import SpriteAnim from '../../SpriteAnim.vue'
 import GameIcon from '../../GameIcon.vue'
 import PickupFx from './PickupFx.vue'
+import WeatherLayer from './WeatherLayer.vue'
+import { ELEMENT_BOARD_TINT, dungeonWeather, mixColor } from '../scenarioLook'
 import { avatarSprite, fitAvatar, opponentAvatar } from '../avatar'
 
 const props = defineProps<{ run: RunState; map: DungeonMap; data: DungeonData; dungeon: DungeonDef; avatar: string | null }>()
@@ -110,6 +112,21 @@ function onPointerMove(e: PointerEvent): void {
   }
 }
 function onPointerUp(e: PointerEvent): void { touches.delete(e.pointerId); if (touches.size < 2) pinch = null }
+
+// --- cara da Masmorra: o grid na cor do elemento, e o clima ---------------------------------------
+const hex = (n: number) => '#' + n.toString(16).padStart(6, '0')
+const look = computed(() => {
+  const el = ELEMENT_BOARD_TINT[props.dungeon.element] ?? ELEMENT_BOARD_TINT[0]
+  return {
+    tile: hex(mixColor(0x252a34, el, 0.22)),
+    tileAlt: hex(mixColor(0x2a2f3a, el, 0.3)),
+    entrance: hex(mixColor(0x2d3a2a, el, 0.15)),
+    corridor: hex(mixColor(0x353b47, el, 0.18)),
+    line: hex(el),
+    glow: hex(mixColor(0x06070a, el, 0.16)),
+  }
+})
+const weather = computed(() => dungeonWeather(props.dungeon))
 
 // --- o que está à vista ---------------------------------------------------------------------------
 const rooms = computed(() => props.map.rooms.filter(r => props.run.visited.includes(r.index)))
@@ -261,17 +278,18 @@ const cellStyle = (c: Cell, scale = 1) => ({ left: px(c).x + (S - S * scale) / 2
 </script>
 
 <template>
-  <div class="dx">
+  <div class="dx" :style="{ '--dx-glow': look.glow }">
+    <WeatherLayer :weather="weather" />
     <div ref="viewport" class="dx-view" @wheel="onWheel" @dblclick="resetZoom" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp" @pointercancel="onPointerUp">
       <div class="dx-world" :style="{ width: worldW + 'px', height: worldH + 'px', transform: camera }">
         <svg :width="worldW" :height="worldH" class="dx-floor" aria-hidden="true">
           <g v-for="d in doors" :key="'d' + d.index" :class="{ 'dx-in': fresh.doors.has(d.index) }">
             <rect v-for="(c, i) in d.cells" :key="i" :x="px(c).x" :y="px(c).y" :width="S" :height="S" class="dx-cor"
-              :fill="lockedColor(d) ?? '#3b4250'" :fill-opacity="lockedColor(d) ? 0.85 : 1" :style="{ animationDelay: i * 40 + 'ms' }" />
+              :fill="lockedColor(d) ?? look.corridor" :fill-opacity="lockedColor(d) ? 0.85 : 1" :style="{ animationDelay: i * 40 + 'ms' }" />
           </g>
           <g v-for="r in rooms" :key="'r' + r.index" :class="{ 'dx-in': fresh.rooms.has(r.index) }">
             <rect v-for="(c, i) in r.cells" :key="i" :x="px(c).x + 1" :y="px(c).y + 1" :width="S - 2" :height="S - 2" class="dx-tile"
-              :fill="r.index === map.entrance ? '#2d3a2a' : '#2a2f3a'" :style="{ animationDelay: waveDelay(c, run.pos) + 'ms' }" />
+              :fill="r.index === map.entrance ? look.entrance : (c.x + c.y) % 2 ? look.tile : look.tileAlt" :stroke="look.line" stroke-opacity="0.18" :style="{ animationDelay: waveDelay(c, run.pos) + 'ms' }" />
           </g>
         </svg>
         <!-- portas trancadas: o cadeado na primeira casa do corredor visível -->
@@ -362,7 +380,7 @@ const cellStyle = (c: Cell, scale = 1) => ({ left: px(c).x + (S - S * scale) / 2
 </template>
 
 <style scoped>
-.dx { position: relative; height: 100%; overflow: hidden; background: radial-gradient(circle at 50% 45%, #10131a, #06070a 75%); animation: dx-fade .5s ease-out; }
+.dx { position: relative; height: 100%; overflow: hidden; background: radial-gradient(circle at 50% 45%, var(--dx-glow, #10131a), #06070a 75%); animation: dx-fade .5s ease-out; }
 @keyframes dx-fade { from { opacity: 0; } to { opacity: 1; } }
 .dx-view { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
 .dx-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }

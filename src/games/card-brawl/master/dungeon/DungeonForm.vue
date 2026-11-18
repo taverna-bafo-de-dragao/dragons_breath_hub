@@ -10,6 +10,7 @@ import { currentRecord, recordIds } from '../dungeonStore'
 import { master } from '../store'
 import GameIcon from '../../GameIcon.vue'
 import CardPick from './CardPick.vue'
+import { DEFAULT_WEATHER, WEATHER_OPTIONS } from '../../play/scenarioLook'
 import WeightTable from './WeightTable.vue'
 
 const props = defineProps<{ rec: DungeonDef }>()
@@ -28,6 +29,11 @@ const elements = Object.entries(ELEMENT_LABELS).map(([v, label]) => ({ value: Nu
 const collections = computed(() => Object.entries(COLLECTION_LABELS).map(([v, label]) => ({ value: Number(v), label })))
 const opponents = computed(() => PROFILES.map(p => ({ id: p.id, name: p.display_name })).sort((a, b) => a.name.localeCompare(b.name)))
 const setLock = (k: string, v: string) => { m.locks[k] = v === '' ? 0 : Number(v) }
+/** O nome do clima padrão do elemento escolhido, para a opção "Padrão". */
+const defaultWeather = computed(() => {
+  const d = DEFAULT_WEATHER[m.element]
+  return d ? WEATHER_OPTIONS.find(o => o.value === 'pixelfx:' + d.fx)?.label ?? d.fx : 'nenhum'
+})
 </script>
 
 <template>
@@ -38,6 +44,19 @@ const setLock = (k: string, v: string) => { m.locks[k] = v === '' ? 0 : Number(v
       <label class="mf"><span class="mf-label">Elemento-tema <small>· cor do mapa e Grupos do elemento</small></span>
         <span class="mf-pick"><GameIcon :name="ELEMENT_LABELS[m.element]" :size="18" />
           <select v-model.number="m.element"><option v-for="e in elements" :key="e.value" :value="e.value">{{ e.label }}</option></select>
+        </span>
+      </label>
+      <label class="mf"><span class="mf-label">Clima <small>· animação sobre o mapa</small></span>
+        <select :value="m.weather ?? ''" @change="m.weather = ($event.target as HTMLSelectElement).value">
+          <option value="">Padrão do elemento ({{ defaultWeather }})</option>
+          <option value="none">Nenhum</option>
+          <option v-for="w in WEATHER_OPTIONS" :key="w.value" :value="w.value">{{ w.label }}</option>
+        </select>
+      </label>
+      <label class="mf"><span class="mf-label">Cor do clima <small>· vazio = a do padrão</small></span>
+        <span class="dg-color">
+          <input type="color" :value="m.weather_tint || '#ffffff'" @input="m.weather_tint = ($event.target as HTMLInputElement).value" />
+          <input type="text" :value="m.weather_tint ?? ''" placeholder="Nenhuma" @change="m.weather_tint = ($event.target as HTMLInputElement).value.trim() || null" />
         </span>
       </label>
       <label class="mf"><span class="mf-label">Cenário <small>· ativo em toda batalha</small></span><CardPick v-model="m.scenario" :type="CardType.SCENARIO" placeholder="Nenhum" /></label>

@@ -86,6 +86,10 @@ export interface DungeonDef {
   scenario: string | null
   /** Elemento-tema: cor do mapa e sorteio de Grupos do elemento. */
   element: number
+  /** Clima sobre o mapa: vazio = o padrão do elemento, "none" = nenhum, "pixelfx:weather/…" = esse. */
+  weather?: string
+  /** Cor do clima (#rrggbb); vazio = a do padrão. */
+  weather_tint?: string | null
   rooms_min: number
   rooms_max: number
   rooms: WeightedRef[]
@@ -268,6 +272,8 @@ export function validateDungeonRecord(kind: DungeonKind, rec: DungeonRecord, ctx
       if (m.reward.card && !ctx.card(m.reward.card)) out.push({ level: 'erro', text: 'Carta da recompensa desconhecida.' })
       if (m.reward.collection !== null && !ctx.collection(m.reward.collection)) out.push({ level: 'erro', text: 'Coleção da recompensa desconhecida.' })
       if (m.requires.dungeon && (!d.dungeons[m.requires.dungeon] || m.requires.dungeon === m.id)) out.push({ level: 'erro', text: 'A Masmorra exigida não existe.' })
+      if (m.weather && m.weather !== 'none' && !/^pixelfx:weather\/[a-z-]+$/.test(m.weather)) out.push({ level: 'erro', text: 'Clima desconhecido.' })
+      if (m.weather_tint && !HEX.test(m.weather_tint)) out.push({ level: 'erro', text: 'Cor do clima no formato #rrggbb.' })
       if (m.order !== undefined && !intIn(m.order, 0, 99)) out.push({ level: 'erro', text: 'Ordem na campanha: de 0 a 99.' })
       if (!intIn(m.requires.level, 1, LIMITS.level.max)) out.push({ level: 'erro', text: `Nível exigido: de 1 a ${LIMITS.level.max}.` })
       break

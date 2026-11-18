@@ -92,6 +92,8 @@ export function normalizeRecord(kind: DungeonKind, rec: DungeonRecord): DungeonR
       const m = out as DungeonDef
       m.intro = m.intro.trim()
       if (m.order !== undefined) m.order = int(m.order)
+      if (!m.weather) delete m.weather
+      if (!m.weather_tint) delete m.weather_tint
       for (const k of ['rooms_min', 'rooms_max', 'groups_max', 'summoners_max', 'items_max', 'potion_every', 'corridor_min', 'corridor_max'] as const) m[k] = int(m[k])
       m.corridor_bend = r2(m.corridor_bend); m.extra_links = r2(m.extra_links)
       for (const list of [m.rooms, m.groups, m.items]) for (const r of list) r.weight = r2(r.weight)

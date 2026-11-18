@@ -55,3 +55,12 @@ export function mixColor(a: number, b: number, k: number): number {
 
 /** '#rrggbb' → número (null se não for cor). */
 export const hexColor = (h: string | null | undefined): number | null => (h && /^#[0-9a-f]{6}$/i.test(h) ? parseInt(h.slice(1), 16) : null)
+
+/** O clima de uma Masmorra (mesmas regras do cenário: vazio = o padrão do elemento; "none" = nenhum). */
+export function dungeonWeather(d: { element: number; weather?: string; weather_tint?: string | null } | null): { id: string; color: number | null; tint: string | null } | null {
+  if (!d || d.weather === 'none') return null
+  const tint = d.weather_tint && /^#[0-9a-f]{6}$/i.test(d.weather_tint) ? d.weather_tint : null
+  if (isPixelFx(d.weather)) return { id: pixelFxId(d.weather!), color: null, tint }
+  const def = DEFAULT_WEATHER[d.element]
+  return def ? { id: def.fx, color: def.color, tint } : null
+}
