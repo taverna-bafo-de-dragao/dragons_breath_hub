@@ -9,6 +9,8 @@ import { universeList, asset } from '../core/universe.js'
 import { store } from '../core/store.js'
 
 const list = universeList()
+/** A animação das capas foi feita para 4 imagens; histórias com menos repetem as primeiras. */
+const covers = s => Array.from({ length: Math.max(4, s.images.length) }, (_, i) => s.images[i % s.images.length]).slice(0, Math.max(4, s.images.length))
 const last = u => store.lastRead?.[u.id]
 
 /** O carrossel de Histórias anda uma "página" (a largura visível) por clique. */
@@ -35,7 +37,7 @@ const slide = dir => track.value?.scrollBy({ left: dir * track.value.clientWidth
       <div ref="track" class="s-track">
         <article v-for="s in stories" :key="s.id" class="s-card" :aria-label="s.name + ', em breve'">
           <div class="s-cover" aria-hidden="true">
-            <img v-for="(img, i) in s.images" :key="img" :src="img" alt="" loading="lazy" :style="{ '--i': i, '--n': s.images.length }" />
+            <img v-for="(img, i) in covers(s)" :key="i" :src="img" alt="" loading="lazy" :style="{ '--i': i, '--n': 4 }" />
           </div>
           <div class="s-body">
             <span class="s-soon">Em breve</span>
