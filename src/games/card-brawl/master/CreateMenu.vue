@@ -1,17 +1,24 @@
 <script setup lang="ts">
-// Botão "Novo" das páginas do Mestre: cria uma carta, um oponente ou uma coleção e abre o editor
-// dele. O registro já nasce salvo nesta sessão (entra no jogo e no patch); depois é só editar.
+// Botão "Novo" das páginas do Mestre: cria uma carta, um oponente, uma coleção ou um registro do
+// modo Masmorra (Masmorra, Sala, Grupo de Inimigos, Item, Tipo de chave) e abre o editor dele. O registro já nasce salvo nesta sessão (entra no jogo e no patch); depois é só editar.
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, Layers, Swords, Library, X } from 'lucide-vue-next'
+import { Plus, Layers, Swords, Library, X, Castle, Square, Skull, Gem, KeyRound } from 'lucide-vue-next'
 import { PERSONALITIES } from '../engine/ai/personality'
 import { NEW_CARD_TYPES, addCollection, createCard, createOpponent, type NewCardClass } from './store'
+import { createRecord } from './dungeonStore'
+import { KIND_LABELS, type DungeonKind } from '../dungeon/data'
 
-type Kind = 'card' | 'opponent' | 'collection'
-const KINDS: { kind: Kind; label: string; icon: unknown; placeholder: string }[] = [
+type Kind = 'card' | 'opponent' | 'collection' | DungeonKind
+const KINDS: { kind: Kind; label: string; icon: unknown; placeholder: string; sep?: boolean }[] = [
   { kind: 'card', label: 'Nova Carta', icon: Layers, placeholder: 'Nome da carta' },
   { kind: 'opponent', label: 'Novo Oponente', icon: Swords, placeholder: 'Nome do oponente' },
   { kind: 'collection', label: 'Nova Coleção', icon: Library, placeholder: 'Nome da coleção' },
+  { kind: 'dungeons', label: KIND_LABELS.dungeons.new, icon: Castle, placeholder: 'Nome da masmorra', sep: true },
+  { kind: 'rooms', label: KIND_LABELS.rooms.new, icon: Square, placeholder: 'Nome da sala' },
+  { kind: 'groups', label: KIND_LABELS.groups.new, icon: Skull, placeholder: 'Nome do grupo' },
+  { kind: 'items', label: KIND_LABELS.items.new, icon: Gem, placeholder: 'Nome do item' },
+  { kind: 'keys', label: KIND_LABELS.keys.new, icon: KeyRound, placeholder: 'Nome da chave (ex.: Ferro)' },
 ]
 const ARCHETYPES = Object.values(PERSONALITIES).map(p => ({ value: p.id, label: p.display_name })).sort((a, b) => a.label.localeCompare(b.label))
 
@@ -45,6 +52,9 @@ function create(): void {
   } else if (kind.value === 'collection') {
     const id = addCollection(name.value)
     if (id !== null) to = `/jogos/card-brawl/mestre/colecoes/${id}`
+  } else if (kind.value) {
+    const rec = createRecord(kind.value, name.value)
+    if (rec) to = `/jogos/card-brawl/mestre/masmorras/${kind.value}/${rec.id}`
   }
   if (!to) { error.value = 'Não foi possível criar.'; return }
   open.value = false
@@ -60,10 +70,10 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', outside))
 
 <template>
   <div ref="root" class="mnew">
-    <button class="cb-btn" :class="{ on: open }" title="Criar uma carta, um oponente ou uma coleção" @click="toggle"><Plus :size="15" /><span class="mnew-label">Novo</span></button>
+    <button class="cb-btn" :class="{ on: open }" title="Criar uma carta, um oponente, uma coleção ou um registro da Masmorra" @click="toggle"><Plus :size="15" /><span class="mnew-label">Novo</span></button>
     <div v-if="open" class="mnew-pop" @keydown.esc="toggle">
       <template v-if="!kind">
-        <button v-for="k in KINDS" :key="k.kind" class="mnew-opt" @click="pick(k.kind)">
+        <button v-for="k in KINDS" :key="k.kind" class="mnew-opt" :class="{ sep: k.sep }" @click="pick(k.kind)">
           <component :is="k.icon" :size="16" /> {{ k.label }}
         </button>
       </template>
@@ -109,6 +119,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', outside))
   background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
 .mnew-opt:hover { background: var(--line); }
+.mnew-opt.sep { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; padding-top: 10px; }
 .mnew-form { display: flex; flex-direction: column; gap: 8px; }
 .mnew-form header { display: flex; align-items: center; justify-content: space-between; }
 .mnew-x { display: inline-flex; padding: 4px; border: 0; background: transparent; color: inherit; cursor: pointer; opacity: 0.7; }

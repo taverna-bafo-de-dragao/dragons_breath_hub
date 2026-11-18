@@ -20,6 +20,7 @@ const masterRoutes = import.meta.env.DEV
       { path: '/jogos/card-brawl/mestre/descricao', name: 'mestre-descricao', component: () => import('./games/card-brawl/master/TextsEditor.vue') },
       { path: '/jogos/card-brawl/mestre/icones', name: 'mestre-icones', component: () => import('./games/card-brawl/master/IconsEditor.vue') },
       { path: '/jogos/card-brawl/mestre/sons', name: 'mestre-sons', component: () => import('./games/card-brawl/master/SoundsEditor.vue') },
+      { path: '/jogos/card-brawl/mestre/masmorras/:kind?/:id?', name: 'mestre-masmorras', component: () => import('./games/card-brawl/master/DungeonsEditor.vue') },
       { path: '/jogos/card-brawl/mestre/configuracoes', name: 'mestre-configuracoes', component: () => import('./games/card-brawl/master/ConfigEditor.vue') },
     ]
   : []

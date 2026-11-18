@@ -17,6 +17,10 @@ const MODULES = import.meta.glob([
 ])
 /** As transições de tela (Mestre › Configurações › Transição de tela); fora dos seletores de animação. */
 const TRANSITION_MODULES = import.meta.glob(['/node_modules/pixelfx/src/fx/transitions/*.js', '!/node_modules/pixelfx/src/fx/**/_*.js'])
+/** Os pickups (itens da Masmorra, Mestre › Masmorras › Itens); fora dos seletores de animação. */
+const PICKUP_MODULES = import.meta.glob(['/node_modules/pixelfx/src/fx/pickups/*.js', '!/node_modules/pixelfx/src/fx/**/_*.js'])
+/** Os pickups disponíveis, "pickups/nome", em ordem. */
+export const PICKUP_IDS: string[] = Object.keys(PICKUP_MODULES).map(p => p.replace(/^.*\/fx\//, '').replace(/\.js$/, '')).sort()
 
 /** Os efeitos disponíveis, "categoria/nome", em ordem. */
 export const PIXELFX_IDS: string[] = Object.keys(MODULES)
@@ -117,7 +121,7 @@ export function loadPixelFx(id: string): Promise<FxModule | null> {
   let p = modCache.get(id)
   if (!p) {
     const key = `/node_modules/pixelfx/src/fx/${id}.js`
-    const load = MODULES[key] ?? TRANSITION_MODULES[key]
+    const load = MODULES[key] ?? TRANSITION_MODULES[key] ?? PICKUP_MODULES[key]
     p = load ? (load() as Promise<FxModule>).catch(() => null) : Promise.resolve(null)
     modCache.set(id, p)
   }

@@ -276,3 +276,17 @@ figcaption { font: 600 11px var(--font-ui); letter-spacing: .5px; color: var(--i
 
 .mcfg-transition { display: flex; gap: 8px; align-items: center; }
 .mcfg-transition select { min-width: 220px; }
+
+/* ---------- Mestre › Masmorras ---------- */
+.dg-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #000; margin-right: 6px; vertical-align: -1px; }
+.dg-color { display: flex; gap: 6px; align-items: center; }
+.dg-color input[type="color"] { width: 36px; height: 30px; padding: 0; border: 1px solid var(--line-2); border-radius: 3px; background: none; }
+.dg-color input[type="text"] { flex: 1; min-width: 0; }
+.dg-deck { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.dg-deck li { display: flex; align-items: center; gap: 6px; padding: 3px 6px; background: #0f1218; border: 1px solid var(--line); border-radius: 3px; font: 500 13px var(--font-ui); color: var(--ink); }
+.dg-deck li span { flex: 1; }
+.dg-deck li small { color: var(--ink-3); }
+.dg-deck li button { width: 22px; height: 22px; display: grid; place-items: center; background: none; border: 1px solid var(--line-2); border-radius: 3px; color: var(--ink-2); cursor: pointer; }
+.dg-add { display: flex; align-items: center; gap: 6px; color: var(--ink-3); }
+.dg-add > span { flex: 1; }
+.dg-add input { height: 30px; background: #0b0d11; color: var(--ink); border: 1px solid var(--line-2); border-radius: 3px; font: 500 13px var(--font-ui); padding: 0 6px; }

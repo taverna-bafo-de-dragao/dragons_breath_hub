@@ -10,6 +10,7 @@
 //   coleções      → data/constants.json (COLLECTION_LABELS, de onde sai o enums.ts), data/shop.json
 //                   (pacotes) e data/collection_icons.json (ícone escolhido)
 //   configurações → CONFIG_DEFAULTS em engine/config.ts
+//   masmorra      → data/dungeons.json (tipo → id → registro; null = sai do arquivo)
 import type { CardData, CreatureCardData, EffectDefinitionData } from '../engine/types'
 import type { RawProfile } from '../engine/ai/personality'
 import {
@@ -43,6 +44,8 @@ export interface PatchData {
   screens?: Record<string, string | null>
   /** Ícones de termos (nome → escolha; null = volta ao original). */
   icons?: Record<string, { icon: string; path?: string } | null>
+  /** Registros do modo Masmorra (data/dungeons.json): tipo → id → registro; null = removido. */
+  dungeons?: Record<string, Record<string, ({ name: string } & Record<string, unknown>) | null>>
 }
 
 export const emptyPatch = (): PatchData => ({ cards: {}, opponents: {}, newCollections: {}, collections: {}, config: {} })
@@ -98,11 +101,12 @@ export interface GameFiles {
   termIcons?: Record<string, { icon: string; path?: string }>
   sounds?: Record<string, string | null>
   screens?: Record<string, string | null>
+  dungeons?: Record<string, Record<string, unknown>>
 }
 
 export interface ApplyResult {
   /** Quais arquivos mudaram. */
-  changed: { cards: boolean; wiki: boolean; ai: boolean; shop: boolean; constants: boolean; collectionIcons: boolean; config: boolean; animations?: boolean; effectAnimations?: boolean; termIcons?: boolean; sounds?: boolean; screens?: boolean }
+  changed: { cards: boolean; wiki: boolean; ai: boolean; shop: boolean; constants: boolean; collectionIcons: boolean; config: boolean; animations?: boolean; effectAnimations?: boolean; termIcons?: boolean; sounds?: boolean; screens?: boolean; dungeons?: boolean }
   report: string[]
   warnings: string[]
 }
@@ -181,6 +185,19 @@ export function applyPatch(files: GameFiles, patch: PatchData): ApplyResult {
     for (const [k, v] of Object.entries(patch.screens)) files.screens[k] = v
     r.changed.screens = true
     r.report.push(`Telas: ${Object.keys(patch.screens).join(', ')}`)
+  }
+  const dn = patch.dungeons
+  if (dn && files.dungeons) {
+    for (const [kind, entries] of Object.entries(dn)) {
+      if (!Object.keys(entries ?? {}).length) continue
+      if (!files.dungeons[kind]) { r.warnings.push(`Tipo de registro da Masmorra desconhecido ignorado: ${kind}`); continue }
+      for (const [id, rec] of Object.entries(entries)) {
+        const table = files.dungeons[kind] as Record<string, unknown>
+        if (rec) { r.report.push(`Masmorra · ${kind} ${id in table ? '' : 'novo '}${rec.name} (${id})`); table[id] = rec }
+        else if (id in table) { delete table[id]; r.report.push(`Masmorra · ${kind} removido (${id})`) }
+        r.changed.dungeons = true
+      }
+    }
   }
   if (Object.keys(patch.config).length) {
     const next = setConfigDefaults(files.configText, patch.config)

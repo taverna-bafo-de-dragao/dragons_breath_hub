@@ -2,7 +2,7 @@
 // Página do Mestre (#/jogos/card-brawl/mestre): escolhe o que editar. Sem link no jogo nem na Wiki.
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Layers, Swords, FileDown, ChevronRight, Library, SlidersHorizontal, Film, BookText, Shapes, LayoutGrid, Volume2 } from 'lucide-vue-next'
+import { Layers, Swords, FileDown, ChevronRight, Library, SlidersHorizontal, Film, BookText, Shapes, LayoutGrid, Volume2, Castle } from 'lucide-vue-next'
 import { PROFILES } from '../engine/ai/personality'
 import { PATCH_RESULT_KEY, allIds, applyPatchNow, changedCount, collectionIds, master } from './store'
 import { CONFIG_SPECS } from '../engine/config'
@@ -11,6 +11,8 @@ import '../play/meta.css'
 import './master.css'
 import CreateMenu from './CreateMenu.vue'
 import { VERSION_LABEL } from '../version'
+import { DUNGEON_KINDS } from '../dungeon/data'
+import { recordIds } from './dungeonStore'
 
 const router = useRouter()
 // o relatório do último "Aplicar patch" (a página recarregou com a base nova)
@@ -36,6 +38,7 @@ const ITEMS = computed(() => [
   { to: '/jogos/card-brawl/mestre/cartas', icon: Layers, title: 'Cartas', text: `${allIds().length} cartas: atributos, efeitos, arte, voz e animações.`, changed: cards.value },
   { to: '/jogos/card-brawl/mestre/oponentes', icon: Swords, title: 'Oponentes', text: `${PROFILES.length} invocadores: nome, arquétipo, parâmetros da IA e coleções.`, changed: opponents.value },
   { to: '/jogos/card-brawl/mestre/colecoes', icon: Library, title: 'Coleções', text: `${collectionIds().length} coleções: nome, ícone, descrição e o pacote da loja (preço, nível, cartas).`, changed: collections.value },
+  { to: '/jogos/card-brawl/mestre/masmorras', icon: Castle, title: 'Masmorras', text: `${recordIds('dungeons').length} masmorra(s), ${recordIds('rooms').length} salas, ${recordIds('groups').length} grupo(s) de inimigos, ${recordIds('items').length} itens e ${recordIds('keys').length} tipos de chave.`, changed: DUNGEON_KINDS.reduce((n, k) => n + Object.keys(master.dungeons[k]).length, 0) },
   { to: '/jogos/card-brawl/mestre/animacoes', icon: Film, title: 'Animações', text: 'Invocação, efeito, ataque e morte padrão de cada elemento, com folha, cor e ritmo.', changed: Object.keys(master.animations).length },
   { to: '/jogos/card-brawl/mestre/descricao', icon: BookText, title: 'Descrição', text: 'Os textos padrão do jogo: efeitos de classe, condições, ativadores e formas de alvo.', changed: Object.values(master.texts).reduce((n, g) => n + Object.keys(g ?? {}).length, 0) },
   { to: '/jogos/card-brawl/mestre/icones', icon: Shapes, title: 'Ícones', text: 'O ícone de cada termo: tipos, atributos, tendência, tamanhos, elementos, ativadores, efeitos, condições, alvos e filtros.', changed: Object.keys(master.icons).length },

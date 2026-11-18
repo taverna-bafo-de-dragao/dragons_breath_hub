@@ -20,6 +20,7 @@ import { GAME_VERSION } from '../version'
 import { BASE_DEFAULTS, BASE_EFFECT_ANIMS, setEffectAnim, setElementDefaults, type EffectGroup, type ElementDefaults } from '../play/animDefaults'
 import type { AnimStep } from '../play/animChain'
 import { TEXT_GROUPS, applyText, originalText, type TextGroupId } from './texts'
+import { BASE_DUNGEON, DUNGEON_KINDS, KIND_LABELS, type DungeonKind, type DungeonRecord } from '../dungeon/data'
 
 /** Uma coleção como o Mestre edita: nome, ícone, descrição e o pacote da loja (se tiver). */
 export interface CollectionData {
@@ -65,6 +66,9 @@ export const master = reactive({
   sounds: {} as Partial<Record<SoundEvent, string | null>>,
   /** Ajustes de tela trocados (a transição de tela). */
   screens: {} as Partial<ScreenSettings>,
+  /** Registros do modo Masmorra salvos nesta sessão (tipo → id → registro; null = removido). */
+  dungeons: { dungeons: {}, rooms: {}, groups: {}, items: {}, keys: {} } as Record<DungeonKind, Record<string, DungeonRecord | null>>,
+  dungeonsAt: {} as Record<string, number>,
 })
 
 /** Cria uma coleção nova; o id vem depois das que já existem. */
@@ -153,6 +157,7 @@ export const changedCount = (): number =>
   + Object.keys(master.icons).length
   + Object.keys(master.sounds).length
   + Object.keys(master.screens).length
+  + DUNGEON_KINDS.reduce((n, k) => n + Object.keys(master.dungeons[k]).length, 0)
 
 // --- coleções ----------------------------------------------------------------------------------
 
@@ -748,6 +753,20 @@ export function patchMarkdown(): string {
     for (const [k, v] of Object.entries(master.screens)) lines.push(`| ${k} | ${v ?? '(nenhuma)'} |`)
     lines.push('')
   }
+  const dungeonRows = DUNGEON_KINDS.flatMap(k => Object.keys(master.dungeons[k]).map(id => ({ k, id, rec: master.dungeons[k][id], base: (BASE_DUNGEON[k] as Record<string, DungeonRecord>)[id] ?? null })))
+  if (dungeonRows.length) {
+    lines.push('# Masmorra', '', 'Em `src/games/card-brawl/data/dungeons.json` (tipo → id → registro). `null` = o registro sai do arquivo.', '')
+    for (const r of dungeonRows) {
+      const state = !r.rec ? 'removido' : !r.base ? 'novo' : 'alterado'
+      lines.push(`## ${KIND_LABELS[r.k].one}: ${r.rec?.name ?? r.base?.name ?? r.id} (\`${r.id}\`, ${state})`, '')
+      if (r.rec && r.base) {
+        lines.push('| Campo | Antes | Depois |', '|---|---|---|')
+        for (const ch of diff(r.base, r.rec)) lines.push(`| \`${ch.path}\` | ${show(ch.before)} | ${show(ch.after)} |`)
+        lines.push('')
+      }
+      if (r.rec) lines.push('```json', JSON.stringify(r.rec, null, 2), '```', '')
+    }
+  }
   if (cfg.length) {
     lines.push('# Configurações do motor', '', 'Novos valores padrão para `CONFIG_DEFAULTS` em `src/games/card-brawl/engine/config.ts`.', '')
     lines.push('| Chave | Nome | Antes | Depois |', '|---|---|---|---|')
@@ -767,6 +786,7 @@ export function patchMarkdown(): string {
     icons: JSON.parse(JSON.stringify(master.icons)),
     sounds: JSON.parse(JSON.stringify(master.sounds)),
     screens: JSON.parse(JSON.stringify(master.screens)),
+    dungeons: JSON.parse(JSON.stringify(master.dungeons)),
   }), '')
   return lines.join('\n')
 }
