@@ -11,7 +11,7 @@ import { needsAim, summonerAllowed, summonerCell } from '../targeting'
 import type { Rng } from '../rng'
 import type { CardData, Cell } from '../types'
 import type { CreatureInstance } from '../creature'
-import type { MatchState } from '../state'
+import { MatchState } from '../state'
 import type { Personality } from './personality'
 
 export const SUMMON_CELLS_CONSIDERED = CONFIG_DEFAULTS.ai_summon_cells
@@ -145,11 +145,32 @@ export function moves(manager: MatchManager, seat: number): MatchAction[] {
   const out: MatchAction[] = []
   for (const c of manager.state.getCreatures(seat)) {
     if (!c.isAlive() || !c.canMove()) continue
-    const reachable = manager.getLegalMoves(c.instanceId)
+    const reachable = avoidThreat(manager.state, c, manager.getLegalMoves(c.instanceId), seat)
     if (!reachable.length) continue
     for (const cell of moveTargets(manager.state, c, reachable, seat)) out.push(Action.move(seat, c.instanceId, cell))
   }
   return out
+}
+
+/**
+ * Ameaçador (RULE_CHANGES #24): a IA evita entrar na área de um Ameaçador inimigo (o ataque automático).
+ * Só entra se dali já ataca alguém e sobrevive ao golpe (sem isso, um Ameaçador nunca seria atacado
+ * corpo a corpo pela IA). Disparada, Furtividade e Invisível não levam o golpe e andam como sempre.
+ */
+function avoidThreat(st: MatchState, c: CreatureInstance, reachable: Cell[], seat: number): Cell[] {
+  if (MatchState.ignoresThreat(c)) return reachable
+  const here = c.getFootprint()
+  const extent = c.getExtent()
+  const reach = c.getAttackRange()
+  const enemies = st.getCreatures(1 - seat).filter(e => e.isAlive())
+  return reachable.filter(cell => {
+    const body = footprint(cell, extent)
+    const entered = st.threatsEntered(c, here, body)
+    if (!entered.length) return true
+    const hit = entered.reduce((n, t) => n + t.getAtk(), 0)
+    if (hit >= c.currentDef) return false
+    return enemies.some(e => { const gap = footprintReach(body, e.getFootprint()); return gap >= 0 && gap <= reach })
+  })
 }
 
 function moveTargets(st: MatchState, c: CreatureInstance, reachable: Cell[], seat: number): Cell[] {

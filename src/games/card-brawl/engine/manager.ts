@@ -358,6 +358,7 @@ export class MatchManager {
     const extent = this.extentOf(card)
     if (!isInside(action.cell)) return failure('out_of_bounds')
     if (!this.isInDeploymentZone(p.index, action.cell, extent)) return failure('outside_deployment_zone')
+    if (this.inEnemyThreat(p.index, action.cell, extent)) return failure('threatened_cell')
     if (!this.state.board.canPlace(action.cell, extent)) return failure('cell_occupied')
     const cost = this.getSummonCost(p.index, card)
     const events: MatchEvent[] = []
@@ -636,6 +637,8 @@ export class MatchManager {
     const events: MatchEvent[] = []
     const extent = this.extentOf(card)
     if (!this.state.board.canPlace(cell, extent)) return events
+    // Ameaçador (#24): ninguém é invocado na área de um Ameaçador inimigo
+    if (this.inEnemyThreat(index, cell, extent)) return events
     const c = new CreatureInstance(this.state.nextInstanceId(), card, index)
     c.anchor = { ...cell }
     this.state.board.place(c.instanceId, cell, extent)
@@ -650,8 +653,6 @@ export class MatchManager {
     if (facing.x !== 0 || facing.y !== 0) battlecry.aim_direction = cellArr(facing)
     events.push(...this.triggers.fire(TriggerType.BATTLECRY, battlecry))
     events.push(...this.triggers.fire(TriggerType.AMBUSH, { owner_index: 1 - index, exclude_creature_id: c.instanceId, aim_cell: cellArr(cell) }))
-    // Ameaçador (#24): invocada direto na área de um Ameaçador inimigo, leva o ataque automático
-    if (c.isAlive()) events.push(...this.threatEntryAttacks(c, []))
     events.push(...this.advanceQuests(index, QuestCondition.CREATURES_SUMMONED, 1, c.getElement()))
     events.push(...this.collectDeaths())
     return events
@@ -707,11 +708,18 @@ export class MatchManager {
     return this.state.getPlayer(index).canAfford(this.getPlayCost(index, card))
   }
 
+  /** O corpo em `anchor` toca a área de um Ameaçador inimigo de `index` (não pode ser invocado ali, #24). */
+  inEnemyThreat(index: number, anchor: Cell, extent = 1): boolean {
+    const blocked = this.state.summonBlockFor(index)
+    return blocked.size > 0 && footprint(anchor, extent).some(c => blocked.has(cellKey(c)))
+  }
+
   getDeploymentCells(index: number, extent = 1): Cell[] {
     const out: Cell[] = []
+    const blocked = this.state.summonBlockFor(index)
     for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
       const c = { x, y }
-      if (this.isInDeploymentZone(index, c, extent) && this.state.board.canPlace(c, extent)) out.push(c)
+      if (this.isInDeploymentZone(index, c, extent) && this.state.board.canPlace(c, extent) && !footprint(c, extent).some(f => blocked.has(cellKey(f)))) out.push(c)
     }
     return out
   }
@@ -846,10 +854,7 @@ export class MatchManager {
     if (!c.canMove()) return failure('creature_cannot_move')
     if (!isInside(action.cell)) return failure('out_of_bounds')
     const extent = c.getExtent()
-    const blocked = this.state.threatBlockFor(c)
-    const refusal = this.state.threatRefusal(c, footprint(action.cell, extent))
-    if (refusal) return failure(refusal === 'leave' ? 'held_by_threat' : 'blocked_by_threat')
-    const steps = this.state.board.pathCost(c.anchor, action.cell, extent, c.getMoveBudget(), c.instanceId, blocked, this.ignoresBlockers(c))
+    const steps = this.state.board.pathCost(c.anchor, action.cell, extent, c.getMoveBudget(), c.instanceId, undefined, this.ignoresBlockers(c))
     if (steps < 0) return failure('unreachable')
     if (!this.respectsFear(c, action.cell)) return failure('frightened')
     const from = { ...c.anchor }
@@ -870,10 +875,8 @@ export class MatchManager {
     const c = this.state.getCreature(creatureId)
     if (!c || !c.canMove()) return []
     const extent = c.getExtent()
-    // Ameaçador (#24): as áreas de ameaça novas ficam fechadas (o caminho não passa por elas), e quem
-    // está numa área só anda dentro dela
-    return this.state.board.reachableAnchors(c.anchor, extent, c.getMoveBudget(), c.instanceId, this.state.threatBlockFor(c), this.ignoresBlockers(c))
-      .filter(a => this.respectsFear(c, a) && this.state.canStandAt(c, footprint(a, extent)))
+    return this.state.board.reachableAnchors(c.anchor, extent, c.getMoveBudget(), c.instanceId, undefined, this.ignoresBlockers(c))
+      .filter(a => this.respectsFear(c, a))
   }
 
   /**
@@ -1034,13 +1037,13 @@ export class MatchManager {
   }
 
   /**
-   * Ameaçador (RULE_CHANGES #24): quem entra na área de um Ameaçador inimigo (porque ignora a
-   * ameaça, ou foi invocado, empurrado, puxado ou trocado de lugar) leva um ataque automático dele. O ataque
+   * Ameaçador (RULE_CHANGES #24): quem entra na área de um Ameaçador inimigo (andando, empurrado,
+   * puxado ou trocado de lugar) leva um ataque automático dele; Disparada, Furtividade e Invisível não. O ataque
    * não gasta a ação do Ameaçador e não depende do alcance (a área é a casa ao lado).
    */
   threatEntryAttacks(mover: CreatureInstance, from: Cell[]): MatchEvent[] {
     const events: MatchEvent[] = []
-    if (mover.isObject || !mover.isAlive()) return events
+    if (mover.isObject || !mover.isAlive() || MatchState.ignoresThreat(mover)) return events
     for (const t of this.state.threatsEntered(mover, from, mover.getFootprint())) {
       if (!mover.isAlive() || !mover.canBeAttacked() || Status.blocksAbilities(t.statuses)) continue
       events.push(this.classFx(t, ClassEffect.THREATENING), ...this.freeAttack(t, mover))

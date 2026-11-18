@@ -7,6 +7,7 @@ import { MatchState } from '../state'
 import { StatusEffect } from '../statuses'
 import { creaturesIn, eligibleAims } from '../targeting'
 import { applyEffect } from '../effects'
+import { moves } from '../ai/generator'
 import type { MatchManager } from '../manager'
 import type { TargetPatternData } from '../types'
 import { at, context, empty, fx, place, placeWithEffects } from './fixture'
@@ -193,59 +194,38 @@ describe('combate', () => {
     return [guard, mover] as const
   }
 
-  // Ameaçador (RULE_CHANGES #24): ninguém entra nem sai da área por conta própria
-  it('entrar na área é recusado', () => {
-    placeWithEffects(m, 'lizardfolk_spearman', 1, at(8, 8), [ClassEffect.THREATENING])
+  // Ameaçador (RULE_CHANGES #24): entrar e sair são livres, mas entrar custa um ataque automático;
+  // a área não aceita invocação do outro lado
+  it('entrar na área é livre, mas leva o ataque automático do Ameaçador', () => {
+    const guard = placeWithEffects(m, 'lizardfolk_spearman', 1, at(8, 8), [ClassEffect.THREATENING])
     const mover = place(m, 'lizardfolk_spearman', 0, at(8, 10))
     mover.summonedThisTurn = false
-    const r = m.submit(Action.move(0, mover.instanceId, at(8, 9)))
-    expect(r.ok).toBe(false)
-    expect(r.reason).toBe('blocked_by_threat')
-    expect(mover.anchor).toEqual(at(8, 10))
-  })
-
-  it('o caminho não atravessa a área', () => {
-    placeWithEffects(m, 'lizardfolk_spearman', 1, at(5, 9), [ClassEffect.THREATENING])
-    const mover = place(m, 'lizardfolk_spearman', 0, at(5, 11))
-    mover.summonedThisTurn = false
-    // a reta passa pelas casas em volta do guarda; o caminho tem que contornar
-    for (const a of m.getLegalMoves(mover.instanceId)) expect(m.state.threatBlockFor(mover).has(cellKey(a))).toBe(false)
-    expect(m.getLegalMoves(mover.instanceId)).not.toContainEqual(at(5, 10))
-  })
-
-  it('sair da área é recusado', () => {
-    const [, mover] = heldPair()
-    const r = m.submit(Action.move(0, mover.instanceId, at(8, 11)))
-    expect(r.ok).toBe(false)
-    expect(r.reason).toBe('held_by_threat')
-    expect(mover.anchor).toEqual(at(8, 9))
-  })
-
-  it('invocada direto na área, leva o ataque automático', () => {
-    const guard = placeWithEffects(m, 'lizardfolk_spearman', 1, at(8, 8), [ClassEffect.THREATENING])
-    const events = m.summonCreature(0, m.cards.get('lizardfolk_spearman') as any, at(8, 9))
-    expect(events.some(e => e.type === Ev.CREATURE_ATTACKED && e.data.free && e.data.attacker_id === guard.instanceId)).toBe(true)
-  })
-
-  it('invocada fora da área, nada acontece', () => {
-    placeWithEffects(m, 'lizardfolk_spearman', 1, at(8, 6), [ClassEffect.THREATENING])
-    const events = m.summonCreature(0, m.cards.get('lizardfolk_spearman') as any, at(8, 10))
-    expect(events.some(e => e.type === Ev.CREATURE_ATTACKED)).toBe(false)
-  })
-
-  it('quem ignora a ameaça entra, mas leva o ataque automático do Ameaçador', () => {
-    const guard = placeWithEffects(m, 'lizardfolk_spearman', 1, at(8, 8), [ClassEffect.THREATENING])
-    const mover = place(m, 'lizardfolk_scout', 0, at(8, 10))
-    mover.summonedThisTurn = false
-    expect(mover.hasClassEffect(ClassEffect.DASH)).toBe(true)
     const before = mover.currentDef
     const r = m.submit(Action.move(0, mover.instanceId, at(8, 9)))
     expect(r.ok).toBe(true)
     const hit = r.events.find(e => e.type === Ev.CREATURE_ATTACKED && e.data.free)
     expect(hit?.data.attacker_id).toBe(guard.instanceId)
     expect(mover.isAlive() ? mover.currentDef : 0).toBeLessThan(before)
-    // o ataque automático não gasta a ação do guarda
     expect(guard.actsUsed).toBe(0)
+  })
+
+  it('sair e andar dentro da área são livres, sem ataque', () => {
+    const [, mover] = heldPair()
+    const inside = m.submit(Action.move(0, mover.instanceId, at(7, 9)))
+    expect(inside.ok).toBe(true)
+    expect(inside.events.some(e => e.type === Ev.CREATURE_ATTACKED)).toBe(false)
+    mover.movesUsed = 0
+    expect(m.submit(Action.move(0, mover.instanceId, at(7, 11))).ok).toBe(true)
+  })
+
+  it('Disparada entra sem levar o ataque', () => {
+    placeWithEffects(m, 'lizardfolk_spearman', 1, at(8, 8), [ClassEffect.THREATENING])
+    const mover = place(m, 'lizardfolk_scout', 0, at(8, 10))
+    mover.summonedThisTurn = false
+    expect(mover.hasClassEffect(ClassEffect.DASH)).toBe(true)
+    const r = m.submit(Action.move(0, mover.instanceId, at(8, 9)))
+    expect(r.ok).toBe(true)
+    expect(r.events.some(e => e.type === Ev.CREATURE_ATTACKED)).toBe(false)
   })
 
   it('empurrado para dentro da área, leva o ataque automático', () => {
@@ -261,52 +241,25 @@ describe('combate', () => {
     expect(victim.isAlive() ? victim.currentDef : 0).toBeLessThan(before)
   })
 
-  it('andar dentro da área é permitido', () => {
-    const [, mover] = heldPair()
-    expect(m.submit(Action.move(0, mover.instanceId, at(7, 9))).ok).toBe(true)
-    expect(mover.anchor).toEqual(at(7, 9))
+  it('não se invoca na área de um Ameaçador inimigo', () => {
+    placeWithEffects(m, 'lizardfolk_spearman', 1, at(8, 9), [ClassEffect.THREATENING])
+    expect(m.inEnemyThreat(0, at(8, 10))).toBe(true)
+    expect(m.getDeploymentCells(0)).not.toContainEqual(at(8, 10))
+    expect(m.getDeploymentCells(0)).toContainEqual(at(2, 10))
+    expect(m.summonCreature(0, m.cards.get('lizardfolk_spearman') as any, at(8, 10))).toEqual([])
+    // o dono do Ameaçador invoca ao lado dele normalmente
+    expect(m.inEnemyThreat(1, at(8, 10))).toBe(false)
   })
 
-  it('quem já está na área só anda dentro dela', () => {
-    const [guard, mover] = heldPair()
-    const legal = m.getLegalMoves(mover.instanceId)
-    expect(legal).toContainEqual(at(7, 9))
-    expect(legal).not.toContainEqual(at(8, 11))
-    for (const a of legal) expect(MatchState.threatens(guard, footprint(a, 1))).toBe(true)
-  })
-
-  it('Disparada sai livre', () => {
-    const [, mover] = heldPair('lizardfolk_scout')
-    expect(mover.hasClassEffect(ClassEffect.DASH)).toBe(true)
-    expect(m.submit(Action.move(0, mover.instanceId, at(8, 11))).ok).toBe(true)
-  })
-
-  it('Furtividade sai livre', () => {
-    const [, mover] = heldPair()
-    mover.grantedEffects.push(ClassEffect.STEALTH)
-    expect(m.submit(Action.move(0, mover.instanceId, at(8, 11))).ok).toBe(true)
-  })
-
-  it('Invisível sai livre', () => {
-    const [, mover] = heldPair()
-    mover.statuses.push(new StatusEffect(StatusId.INVISIBLE, 3))
-    expect(m.submit(Action.move(0, mover.instanceId, at(8, 11))).ok).toBe(true)
-  })
-
-  it('um aliado do ameaçador não fica preso', () => {
-    placeWithEffects(m, 'lizardfolk_spearman', 0, at(8, 8), [ClassEffect.THREATENING])
-    const friend = place(m, 'lizardfolk_spearman', 0, at(8, 9))
-    friend.summonedThisTurn = false
-    expect(m.submit(Action.move(0, friend.instanceId, at(8, 11))).ok).toBe(true)
-  })
-
-  it('dentro da área de um guarda, a área do outro continua fechada', () => {
-    const first = placeWithEffects(m, 'lizardfolk_spearman', 1, at(5, 8), [ClassEffect.THREATENING])
-    const second = placeWithEffects(m, 'lizardfolk_spearman', 1, at(9, 8), [ClassEffect.THREATENING])
-    const mover = place(m, 'lizardfolk_spearman', 0, at(6, 9))
-    mover.summonedThisTurn = false
-    expect(MatchState.threatens(first, mover.getFootprint())).toBe(true)
-    for (const a of m.getLegalMoves(mover.instanceId)) expect(MatchState.threatens(second, footprint(a, 1))).toBe(false)
+  it('a IA evita entrar na área, a não ser para atacar e sobreviver ao golpe', () => {
+    const guard = placeWithEffects(m, 'lizardfolk_spearman', 0, at(8, 5), [ClassEffect.THREATENING])
+    const ai = place(m, 'lizardfolk_spearman', 1, at(8, 2))
+    ai.summonedThisTurn = false
+    m.state.activePlayer = 1
+    const area = new Set(MatchState.threatArea(guard).map(cellKey))
+    // de onde a lança alcança o guarda, entrar é aceito só se sobrevive ao golpe
+    ai.currentDef = 1
+    for (const a of moves(m, 1)) expect(area.has(cellKey(a.cell))).toBe(false)
   })
 
   it('quem ninguém ameaça anda como sempre', () => {
