@@ -14,7 +14,7 @@
   --bg: #f1eee8; --bg-2: #e8e3da; --panel: #fff; --line: #d8d1c4; --line-2: #bcb3a3; --ink: #15171c; --ink-2: #3d434f; --ink-3: #6b7280; --brand: #15171c;
 }
 .in-hub .main { width: 100%; }
-.logo-hub { width: 36px; height: 36px; display: grid; place-items: center; border: 2px solid var(--ink); color: var(--ink); }
+.logo-hub { width: 40px; height: 40px; object-fit: contain; }
 
 .hub { max-width: 1440px; margin: 0 auto; padding: 56px var(--gutter) 80px; }
 .hub-head { max-width: 760px; margin-bottom: 36px; }
@@ -125,3 +125,6 @@
 .g-card .g-wiki { background: #13161d; color: #fff; border-color: #8be04e; }
 .in-game .dice-fab { display: none; }
 .in-game .main { width: 100%; }
+
+.g-name { display: flex; align-items: center; gap: 10px; }
+.g-icon { width: 1.6em; height: 1.6em; object-fit: contain; flex: none; }

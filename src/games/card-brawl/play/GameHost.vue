@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
   leaveFullscreen()
   endMatch()
   playMusic(null)
-  document.title = 'HUB · Universos de RPG'
+  document.title = 'Taverna Bafo de Dragão - HUB'
 })
 </script>
 

@@ -12,7 +12,7 @@ const last = u => store.lastRead?.[u.id]
 <template>
   <div class="hub">
     <header class="hub-head">
-      <span class="hub-kicker">HUB de universos de RPG</span>
+      <span class="hub-kicker">Taverna Bafo de Dragão - HUB</span>
       <h1>Escolha o seu universo</h1>
       <p>Cada universo é um livro completo, com regras, visual e ferramentas próprios.</p>
     </header>
@@ -58,7 +58,7 @@ const last = u => store.lastRead?.[u.id]
             <div class="u-cover" aria-hidden="true"><img :src="g.cover" alt="" /></div>
             <div class="u-body">
               <span class="u-genre">{{ g.genre }}</span>
-              <h2 class="u-name">{{ g.name }}</h2>
+              <h2 class="u-name g-name"><img v-if="g.icon" class="g-icon" :src="g.icon" alt="" />{{ g.name }}</h2>
               <p class="u-tagline">{{ g.tagline }}</p>
               <p class="u-pitch">{{ g.pitch }}</p>
               <div class="g-actions">

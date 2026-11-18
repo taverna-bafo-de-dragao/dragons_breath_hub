@@ -29,7 +29,7 @@ const pageKey = computed(() => {
 watch(() => active.id, id => {
   const u = U()
   document.documentElement.dataset.universe = id || 'hub'
-  document.title = u?.docTitle || 'HUB · Universos de RPG'
+  document.title = u?.docTitle || 'Taverna Bafo de Dragão - HUB'
   const ico = document.querySelector('link[rel="icon"]')
   if (ico) ico.href = u ? asset(u.favicon) : './img/favicon.png'
   store.power = null; store.search.open = false
@@ -37,7 +37,7 @@ watch(() => active.id, id => {
 
 // Hub e Wiki dos jogos não têm universo ativo, então o watch acima não dispara entre eles:
 // ao voltar para o Hub, a aba ficava com o título da última carta aberta.
-watch(() => route.name, name => { if (name === 'hub') document.title = 'HUB · Universos de RPG' })
+watch(() => route.name, name => { if (name === 'hub') document.title = 'Taverna Bafo de Dragão - HUB' })
 
 watch(() => route.fullPath, () => { store.nav.open = false; store.tip = null })
 watch(() => route.path, () => { if (!route.query.p) store.power = null })

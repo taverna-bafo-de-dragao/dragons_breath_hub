@@ -36,7 +36,7 @@ const ITEMS = [
         <SpriteAnim v-for="(s, i) in mascots" :key="i" :sprite="s" :scale="6" :fps="5" />
       </div>
       <span class="op-kicker">Jogo de cartas tático</span>
-      <h1 class="mm-title">Card Brawl Tactics</h1>
+      <h1 class="mm-title"><img class="mm-emblem" :src="'./games/card-brawl-web/emblem-pixel.png'" alt="" />Card Brawl Tactics</h1>
       <p class="mm-status">
         <b>{{ status.name }}</b> · nível {{ status.level }} · {{ status.distinct }} de {{ status.total }} cartas · {{ status.coins }} moedas
       </p>

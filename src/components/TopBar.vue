@@ -12,8 +12,8 @@ import { U, up, asset } from '../core/universe.js'
       <span class="logo-text">{{ U().brand.join(' ') }}<small>Livro Básico · Playtest</small></span>
     </RouterLink>
     <RouterLink v-else to="/" class="logo">
-      <span class="logo-hub"><LayoutGrid :size="22" /></span>
-      <span class="logo-text">HUB<small>Universos de RPG</small></span>
+      <img class="logo-hub" :src="'./img/hub-emblem.png'" alt="" width="40" height="40" />
+      <span class="logo-text">Taverna Bafo de Dragão<small>HUB</small></span>
     </RouterLink>
     <div class="spacer"></div>
     <template v-if="U()">
