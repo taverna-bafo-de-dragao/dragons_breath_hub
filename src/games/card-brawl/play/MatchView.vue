@@ -5,7 +5,7 @@
 //   embaixo, no centro: baralho | mão | cemitério, com as ações acima
 // Atalhos: D compra, Espaço passa a vez, Esc cancela.
 import { CONFIG } from '../engine/config'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { SkipForward, Home, Maximize, Minimize, ScrollText, PanelLeftClose, PanelLeftOpen, ChevronRight } from 'lucide-vue-next'
 import { playMusic } from './audio'
 import { BoardScene, type SpriteInfo } from './BoardScene'
@@ -13,6 +13,7 @@ import { img, wiki } from '../data.js'
 import GameCard from './GameCard.vue'
 import CardBack from './CardBack.vue'
 import GravePile from './GravePile.vue'
+import DrawFlight, { type Box } from './DrawFlight.vue'
 import SummonerPanel from './SummonerPanel.vue'
 import Inspector from './Inspector.vue'
 import ResultPanel from './ResultPanel.vue'
@@ -90,6 +91,31 @@ const hand = computed(() => {
   return ctl.me().hand.map((id, i) => ({ id, i, playable: !!ctl.card(id) && ctl.canPlay(ctl.card(id)!) }))
 })
 const deckCount = computed(() => { void ctl.version.value; return ctl.me().deck.length })
+
+// --- compra: a carta vira sobre o Baralho e voa até a mão (DrawFlight) ---
+/** Posições da mão com uma carta a caminho (escondidas até ela chegar). */
+const arriving = ref(new Set<number>())
+const flights = ref<{ key: number; id: string; i: number; from: Box; to: Box }[]>([])
+let flightKey = 0
+const boxOf = (el: Element): Box => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height } }
+function launchFlight(id: string, i: number): void {
+  const deck = document.querySelector('.cbm .pile.deck')
+  const slot = document.querySelectorAll('.hud-tray .cbm-hand-card')[i]
+  if (!deck || !slot || !deck.getBoundingClientRect().width) { arriving.value.delete(i); return }
+  flights.value.push({ key: ++flightKey, id, i, from: boxOf(deck), to: boxOf(slot) })
+}
+function landed(key: number, i: number): void {
+  flights.value = flights.value.filter(f => f.key !== key)
+  arriving.value.delete(i)
+}
+// cartas novas no fim da mão (o resto igual) são compras: cada uma voa, uma depois da outra
+watch(() => hand.value.map(c => c.id), async (now, before) => {
+  if (!before || now.length <= before.length || !before.every((id, i) => now[i] === id)) return
+  const fresh = now.slice(before.length).map((id, k) => ({ id, i: before.length + k }))
+  for (const f of fresh) arriving.value.add(f.i)
+  await nextTick()
+  fresh.forEach((f, k) => window.setTimeout(() => launchFlight(f.id, f.i), k * 140))
+})
 /** Quantas cartas o oponente tem na mão (o verso de cada uma aparece abaixo do painel dele). */
 const foeHand = computed(() => { void ctl.version.value; return ctl.state.getPlayer(ctl.opponent).hand.length })
 // cartas da mão se sobrepõem só quando não cabem lado a lado. O espaço é medido na faixa de
@@ -304,7 +330,7 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
     <div ref="trayEl" class="hud-bottom">
       <div class="hud-tray">
         <div class="cbm-hand" :style="{ '--overlap': overlap + 'px' }">
-          <button v-for="c in hand" :key="c.i + c.id" class="cbm-hand-card" :class="{ up: ctl.ui.handIndex === c.i }"
+          <button v-for="c in hand" :key="c.i + c.id" class="cbm-hand-card" :class="{ up: ctl.ui.handIndex === c.i, arriving: arriving.has(c.i) }"
             @click="clickHand(c.i, $event)" @contextmenu.prevent="ctl.openHandMenu(c.i, $event.clientX, $event.clientY)"
             @pointerdown="pressStart($event, c.i)" @pointerup="pressEnd" @pointerleave="pressEnd" @pointercancel="pressEnd">
             <GameCard :id="c.id" :playable="c.playable" :selected="ctl.ui.handIndex === c.i" />
@@ -313,6 +339,9 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
       </div>
     </div>
 
+    <Teleport to="body">
+      <DrawFlight v-for="f in flights" :key="f.key" :id="f.id" :from="f.from" :to="f.to" @done="landed(f.key, f.i)" />
+    </Teleport>
     <TokenTip :ctl="ctl" />
     <ContextMenu v-if="ctl.ui.menu && menuItems.length" :key="ctl.ui.menu.kind + (ctl.ui.menu.kind === 'hand' ? ctl.ui.menu.index : ctl.ui.menu.id)"
       :x="ctl.ui.menu.x" :y="ctl.ui.menu.y" :title="menuTitle" :items="menuItems" @pick="(id: string) => ctl.chooseMenu(id)" @close="ctl.closeMenu()" />

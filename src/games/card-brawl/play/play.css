@@ -82,6 +82,8 @@
 .cbm-hand-card { padding: 0; border: 0; background: none; cursor: pointer; transition: transform .16s ease; position: relative; }
 .cbm-hand-card:hover, .cbm-hand-card:focus-visible { transform: translateY(-6px); z-index: 2; }
 .cbm-hand-card.up { transform: translateY(-12px); z-index: 2; }
+/* a carta comprada ainda voando do Baralho: o lugar fica reservado, sem a carta */
+.cbm-hand-card.arriving { visibility: hidden; }
 /* altura fixa: a mão fica alinhada, e baralho e cemitério têm o mesmo tamanho da carta */
 .cbm-hand .gc { height: var(--card-h); }
 

@@ -80,6 +80,8 @@ export const CONFIG_DEFAULTS = {
   anim_targets_parallel: 1,
   anim_all_parallel: 1,
   anim_badge_dim: 0.6,
+  anim_draw_flip: 320,
+  anim_draw_fly: 420,
   // tipos de animação (Mestre › Animações › Tipos); 1 = sim, 0 = não
   anim_target_per_target: 1,
   anim_target_parallel: 1,
@@ -241,6 +243,8 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
       ms('anim_target_gap', 'Intervalo entre alvos', 'efeito com vários alvos: espera entre a animação (dano, cura, condição, morte) de um alvo e a do próximo, quando tocam uma de cada vez'),
       s('anim_targets_parallel', 'Alvos ao mesmo tempo', 'efeito com vários alvos: 1 = as animações de todos os alvos tocam juntas; 0 = uma de cada vez', 0, 1),
       s('anim_all_parallel', 'Tudo ao mesmo tempo', '1 = tudo junto: efeitos ativados em seguida (cada um com os seus resultados), efeitos de classe e resultados em criaturas (dano, cura, condição, movimento, morte) de efeitos, ataques ou início de turno, cada criatura na sua ordem; 0 = só os alvos de um efeito (acima)', 0, 1),
+      ms('anim_draw_flip', 'Compra: virar a carta', 'a carta comprada aparece de costas sobre o Baralho e vira', 3000),
+      ms('anim_draw_fly', 'Compra: até a mão', 'a carta comprada voa do Baralho até o lugar dela na mão', 3000),
       s('anim_badge_dim', 'Escurecer o token', 'quanto o token escurece sob a marca', 0, 1, 0.05),
       s('anim_hidden_alpha', 'Criatura escondida (sua)', 'opacidade da sua criatura em Furtividade ou Invisível; a do oponente some', 0, 1, 0.01),
     ],

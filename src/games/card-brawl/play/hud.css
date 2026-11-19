@@ -64,7 +64,7 @@
 .hud-piles { right: var(--edge); bottom: 8px; display: flex; gap: 10px; align-items: flex-end; }
 .hud-bottom > * { pointer-events: auto; }
 /* ações no canto inferior direito, fora do caminho da mão e da grade */
-.hud-actions { right: var(--edge); bottom: calc(var(--card-h) + 16px); width: var(--piles); max-height: var(--actions-h); display: flex; align-items: flex-end; }
+.hud-actions { right: var(--edge); bottom: calc(var(--card-h) + 16px); width: var(--piles); max-height: var(--actions-h); display: flex; align-items: flex-end; justify-content: flex-end; }
 .hud-actions .cbm-actions { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; justify-content: flex-end; gap: 6px; }
 .hud-actions .cb-btn { justify-content: center; }
 .hud-tray { display: flex; align-items: flex-end; gap: 10px; max-width: 100%; padding-bottom: 8px; }
