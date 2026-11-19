@@ -100,8 +100,9 @@ describe('origem das mudanças', () => {
     const stat = blocks.find(b => b.tag === 'Efeito')!
     expect(stat.tone).toBe('down')
     expect(stat.source).toMatchObject({ kind: 'creature', cardId: giver.card.id, mine: false })
-    const now = blocks.filter(b => b.tag === 'Atributo')
-    expect(now.map(b => b.title)).toEqual([`ATK ${target.card.atk - 1}`])
+    // a penalidade aparece uma vez só (no bloco do efeito), sem linha de atributo repetida
+    expect(blocks.filter(b => b.icon === 'ATK corpo a corpo')).toHaveLength(1)
+    expect(blocks.some(b => b.text.includes('Impress'))).toBe(false)
   })
 
   it('cada atributo alterado vira um bloco próprio; os que não mudaram não aparecem', () => {
@@ -113,5 +114,18 @@ describe('origem das mudanças', () => {
     const effects = creatureChanges(target, m.state, 0, id => CARDS.get(id)).filter(b => b.tag === 'Efeito')
     expect(effects.map(b => [b.title, b.tone])).toEqual([['ATK +2', 'up'], ['VEL −1', 'down']])
     expect(new Set(effects.map(b => b.key)).size).toBe(2)
+  })
+
+  it('penalidade de DEF aparece uma vez; o dano sofrido tem a linha própria', () => {
+    const m = match()
+    const target = place(m, 'goblin_fighter', 0, at(4, 9))
+    const ctx = context(m, 1)
+    ctx.targets = [target]
+    applyEffect(fx('StatModifierEffect', { def_delta: -2 }), ctx)
+    let blocks = creatureChanges(target, m.state, 0, id => CARDS.get(id))
+    expect(blocks.filter(b => b.icon === 'DEF').map(b => b.title)).toEqual(['DEF −2'])
+    target.currentDef = target.getMaxDef() - 1
+    blocks = creatureChanges(target, m.state, 0, id => CARDS.get(id))
+    expect(blocks.filter(b => b.tag === 'Dano').map(b => b.text)).toEqual(target.currentDef < target.getMaxDef() ? ['1 de dano.'] : [])
   })
 })

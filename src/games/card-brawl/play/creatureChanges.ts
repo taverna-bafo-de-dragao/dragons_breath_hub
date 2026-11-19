@@ -3,7 +3,7 @@
 // o texto e a origem (a criatura ou a carta que causou). A carta impressa fica intacta acima.
 import { CARD_TYPE_LABELS, ELEMENT_LABELS } from '../engine/enums'
 import { cardType, isCreature, isEquipment } from '../engine/cards'
-import { attackRange, classEffectDescription, classEffectLabel } from '../engine/classEffects'
+import { classEffectDescription, classEffectLabel } from '../engine/classEffects'
 import { statusDescription, statusLabel } from '../engine/statuses'
 import { describeEffect } from '../engine/effects'
 import type { ChangeSource, CreatureChange, CreatureInstance } from '../engine/creature'
@@ -91,22 +91,14 @@ function gearText(card: CardData, lookup: (id: string) => CardData | null | unde
   return [...parts, ...fx].join(' · ') || CARD_TYPE_LABELS[cardType(card)]
 }
 
-/** Os blocos de mudança de uma criatura em campo, na ordem: atributos agora, condições, mudanças, auras, equipamentos, habilidades. */
+/** Os blocos de mudança de uma criatura em campo, na ordem: dano, condições, mudanças, auras, equipamentos, habilidades. */
 export function creatureChanges(c: CreatureInstance, state: MatchState, human: number, lookup: (id: string) => CardData | null | undefined): ChangeBlock[] {
   const out: ChangeBlock[] = []
   const src = (s: ChangeSource) => sourceBlock(s, c, state, human, lookup)
 
-  // atributos agora: uma linha por atributo que difere do impresso (e a DEF, se ferida)
-  const now = (stat: string, icon: string, title: string, text: string, tone: ChangeBlock['tone']) =>
-    out.push({ key: `now-${stat}`, icon, title, text, tone, tag: 'Atributo', source: null })
-  const atk = c.getAtk(), vel = c.getMoveBudget(), max = c.getMaxDef(), def = c.currentDef
-  const range = c.getAttackRange(), baseRange = Math.max(1, attackRange(c.card.class_effects ?? []))
-  const diff = (n: number, printed: number): ChangeBlock['tone'] => (n > printed ? 'up' : n < printed ? 'down' : '')
-  if (atk !== c.card.atk) now('atk', 'ATK corpo a corpo', `ATK ${atk}`, `Impresso: ${c.card.atk}.`, diff(atk, c.card.atk))
-  if (max !== c.card.def) now('defmax', 'DEF', `DEF máxima ${max}`, `Impressa: ${c.card.def}.`, diff(max, c.card.def))
-  if (def < max) now('def', 'DEF', `DEF ${def}/${max}`, `${max - def} de dano.`, 'down')
-  if (vel !== c.card.vel) now('vel', 'VEL', `VEL ${vel}`, `Impressa: ${c.card.vel}.`, diff(vel, c.card.vel))
-  if (range !== baseRange) now('range', 'Alcance', `Alcance ${range}`, `Impresso: ${baseRange}.`, diff(range, baseRange))
+  // o dano sofrido (a DEF atual abaixo da máxima); bônus e penalidades aparecem nos blocos de cada efeito
+  const max = c.getMaxDef(), def = c.currentDef
+  if (def < max) out.push({ key: 'damage', icon: 'DEF', title: `DEF ${def}/${max}`, text: `${max - def} de dano.`, tone: 'down', tag: 'Dano', source: null })
 
   c.statuses.forEach((s, i) => {
     const name = statusLabel(s.id)
