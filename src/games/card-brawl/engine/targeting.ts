@@ -48,12 +48,22 @@ export function distanceToBody(c: Cell, origin: Cell, extent = 1): number {
   return Math.max(dx, dy)
 }
 
-/** Em volta do corpo inteiro, até `radius` casas dele (o corpo fica de fora). */
+/** Distância de uma casa até o corpo em passos retos (sem diagonais), como na Explosão. */
+export function stepsToBody(c: Cell, origin: Cell, extent = 1): number {
+  const dx = c.x < origin.x ? origin.x - c.x : c.x > origin.x + extent - 1 ? c.x - (origin.x + extent - 1) : 0
+  const dy = c.y < origin.y ? origin.y - c.y : c.y > origin.y + extent - 1 ? c.y - (origin.y + extent - 1) : 0
+  return dx + dy
+}
+
+/**
+ * Pessoal: uma Explosão centrada em quem solta — até `radius` passos retos do corpo inteiro (um
+ * losango; o corpo fica de fora).
+ */
 export function personalCells(origin: Cell, radius = 1, extent = 1): Cell[] {
   const out: Cell[] = []
   const reach = Math.max(1, radius)
   for (let y = origin.y - reach; y < origin.y + extent + reach; y++) for (let x = origin.x - reach; x < origin.x + extent + reach; x++) {
-    const d = distanceToBody({ x, y }, origin, extent)
+    const d = stepsToBody({ x, y }, origin, extent)
     if (d > 0 && d <= reach) out.push({ x, y })
   }
   return out

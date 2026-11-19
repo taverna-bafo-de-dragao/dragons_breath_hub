@@ -713,7 +713,7 @@ describe('#23 Contínuo só de aura anuncia no ativador', () => {
     m.summonCreature(0, local, at(6, 10))
     m.refreshAuras()
     const source = m.state.getCreatures(0).find(c => c.card.id === 'test_local_aura')!
-    expect(source.auraSource?.cells.length).toBe(8)
+    expect(source.auraSource?.cells.length).toBe(4)
   })
   it('efeito Contínuo com parte que não é aura segue o #22 (roda no ativador, sem anúncio extra)', () => {
     const mixed = copyCard(auraCard(), { id: 'test_mixed', special_effect: definition(pattern(TargetShape.ALL, { side: TargetSide.ALLY, max_targets: -1 }), [

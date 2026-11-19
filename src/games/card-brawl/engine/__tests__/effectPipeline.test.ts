@@ -20,12 +20,14 @@ describe('pipeline de efeitos', () => {
   beforeEach(() => { m = empty(0) })
 
   describe('geometria', () => {
-    it('Pessoal cobre as oito casas em volta', () => {
+    it('Pessoal é uma Explosão em volta de quem solta (sem as diagonais)', () => {
       const cells = personalCells(at(5, 5))
-      expect(cells).toHaveLength(8)
+      expect(cells).toHaveLength(4)
       expect(cells).not.toContainEqual(at(5, 5))
-      expect(cells).toContainEqual(at(4, 4))
-      expect(cells).toContainEqual(at(6, 6))
+      expect(cells).toContainEqual(at(5, 4))
+      expect(cells).toContainEqual(at(6, 5))
+      expect(cells).not.toContainEqual(at(4, 4))
+      expect(cells).not.toContainEqual(at(6, 6))
     })
     it('Linha vai reto', () => {
       expect(lineCells(at(5, 5), at(1, 0), 3)).toEqual([at(6, 5), at(7, 5), at(8, 5)])

@@ -77,11 +77,19 @@ describe('formas a partir do corpo inteiro', () => {
   it('linha de 2×2 tem a largura do corpo', () => {
     expect(lineCells(at(6, 5), { x: 0, y: 1 }, 2, 2).map(key)).toEqual(['6,7', '7,7', '6,8', '7,8'])
   })
-  it('Pessoal envolve o corpo inteiro', () => {
+  it('Pessoal envolve o corpo inteiro, como Explosão (sem as diagonais)', () => {
     const ring = personalCells(at(6, 5), 1, 2).map(key)
-    expect(ring).toHaveLength(12)
+    expect(ring).toHaveLength(8)
     expect(ring).not.toContain('7,6')
-    expect(ring).toContain('8,7')
+    expect(ring).toContain('8,6')
+    expect(ring).not.toContain('8,7')
+  })
+  it('Pessoal de 1 casa é a Explosão em volta dela, sem o centro', () => {
+    const c = at(5, 5)
+    for (const r of [1, 2, 3]) {
+      const blast = cellsFor(pattern(TargetShape.BLAST, { radius: r }), c, c).map(key).filter(k => k !== '5,5').sort()
+      expect(personalCells(c, r, 1).map(key).sort()).toEqual(blast)
+    }
   })
   it('sem mira, Linha/Cone do jogador de cima apontam para baixo (o lado do inimigo)', () => {
     const m = empty(1)
