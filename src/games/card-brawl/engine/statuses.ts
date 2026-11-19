@@ -21,6 +21,8 @@ export const STATUS_DESCRIPTIONS: Record<number, string> = Object.fromEntries(
 export class StatusEffect {
   sourceCreatureId = 0
   sourcePlayer = -1
+  /** A carta que aplicou (magia, equipamento, habilidade, a da criatura…); '' = não se sabe. */
+  sourceCardId = ''
 
   constructor(
     public id: number = StatusId.NONE,
@@ -33,6 +35,7 @@ export class StatusEffect {
     const copy = new StatusEffect(this.id, this.duration, this.stacks, this.element)
     copy.sourceCreatureId = this.sourceCreatureId
     copy.sourcePlayer = this.sourcePlayer
+    copy.sourceCardId = this.sourceCardId
     return copy
   }
 

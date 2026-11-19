@@ -8,7 +8,7 @@ import { HEIGHT, WIDTH, UNAIMED, cellKey, footprint, footprintReach, isInside, i
 import {
   CardRegistry, abilityFits, cardType, equipmentFits, expCost, isCreature, isQuest, isSpell, printedClassEffects, sizeExtent,
 } from './cards'
-import { CreatureInstance, NO_OVERRIDE } from './creature'
+import { CreatureInstance, NO_OVERRIDE, NO_SOURCE, type ChangeSource } from './creature'
 import { MatchState, type RegionInstance } from './state'
 import { type PlayerState } from './player'
 import { Rng } from './rng'
@@ -231,6 +231,9 @@ export class MatchManager {
 
   private applyTurnStartConditions(c: CreatureInstance): MatchEvent[] {
     const events: MatchEvent[] = []
+    this.noteStatusLoss(c, Status.atkLossPerTurn, 'atk')
+    this.noteStatusLoss(c, Status.defLossPerTurn, 'def')
+    this.noteStatusLoss(c, Status.velLossPerTurn, 'vel')
     c.atkBonus -= Status.atkLossPerTurn(c.statuses)
     c.defBonus -= Status.defLossPerTurn(c.statuses)
     c.velBonus -= Status.velLossPerTurn(c.statuses)
@@ -734,13 +737,13 @@ export class MatchManager {
       previousDef.set(c.instanceId, c.auraDef)
       hadProtection.set(c.instanceId, c.hasClassEffect(ClassEffect.PROTECTION))
       c.auraAtk = 0; c.auraDef = 0; c.auraVel = 0; c.auraRange = 0
-      c.auraGranted = []; c.auraRevoked = []; c.auraSource = null
+      c.auraGranted = []; c.auraRevoked = []; c.auraSource = null; c.auraChanges = []
     }
     for (const p of this.state.players) for (const e of p.scenarios) this.applyAura(this.cards.get(e.card_id), p.index, null)
     // regiões do Ambiente: atributos e efeitos de classe valem para quem está dentro
     for (const region of this.state.regions) {
       const inside = this.state.getCreatures().filter(c => !c.isObject && this.regionsOf(c).has(region.id))
-      for (const fx of region.effects) if (fx && isAuraEffect(fx)) this.applyAuraEffect(fx, inside)
+      for (const fx of region.effects) if (fx && isAuraEffect(fx)) this.applyAuraEffect(fx, inside, { creatureId: 0, cardId: region.cardId, player: region.owner })
     }
     for (const c of this.state.getCreatures()) {
       for (const card of this.auraCardsOf(c)) this.applyAura(card, c.ownerIndex, c)
@@ -773,7 +776,7 @@ export class MatchManager {
     ctx.aimCell = { ...ctx.originCell }
     resolveTargets(this.state, def.pattern, ctx)
     const auras = def.effects.filter(fx => fx && isAuraEffect(fx))
-    for (const fx of auras) this.applyAuraEffect(fx, ctx.targets)
+    for (const fx of auras) this.applyAuraEffect(fx!, ctx.targets, { creatureId: source?.instanceId ?? 0, cardId: card!.id, player: owner })
     // a criatura que emite a aura guarda o elemento da carta e as casas atingidas: no tabuleiro, ela
     // brilha nessa cor e as casas aparecem (Todo o tabuleiro: as casas de quem a aura alcança)
     if (source && auras.length) {
@@ -785,20 +788,30 @@ export class MatchManager {
   }
 
   /** Um efeito de aura (atributo ou efeito de classe) nas criaturas. */
-  private applyAuraEffect(fx: CardEffectData, targets: CreatureInstance[]): void {
+  private applyAuraEffect(fx: CardEffectData, targets: CreatureInstance[], source: ChangeSource = NO_SOURCE): void {
     if (fx.$class === 'StatModifierEffect') {
       for (const t of targets) {
         t.auraAtk += Number(fx.atk_delta ?? 0)
         t.auraDef += Number(fx.def_delta ?? 0)
         t.auraVel += Number(fx.vel_delta ?? 0)
         t.auraRange += Number(fx.range_delta ?? 0)
+        t.noteChange({ kind: 'stat', atk: Number(fx.atk_delta ?? 0), def: Number(fx.def_delta ?? 0), vel: Number(fx.vel_delta ?? 0), range: Number(fx.range_delta ?? 0), source }, t.auraChanges)
       }
     } else {
       const e = Number(fx.class_effect)
       for (const t of targets) {
         const list = fx.revoke ? t.auraRevoked : t.auraGranted
         if (!list.includes(e)) list.push(e)
+        t.noteChange({ kind: fx.revoke ? 'revoke' : 'grant', effect: e, source }, t.auraChanges)
       }
+    }
+  }
+
+  /** Perda de atributo causada por condições (por turno, movimento ou golpe), anotada por condição com a origem dela. */
+  private noteStatusLoss(c: CreatureInstance, loss: (list: StatusEffect[]) => number, stat: 'atk' | 'def' | 'vel'): void {
+    for (const s of c.statuses) {
+      const n = loss([s])
+      if (n) c.noteChange({ kind: 'stat', [stat]: -n, status: s.id, source: { creatureId: s.sourceCreatureId, cardId: s.sourceCardId, player: s.sourcePlayer } })
     }
   }
 
@@ -866,6 +879,8 @@ export class MatchManager {
     c.movesUsed += 1
     c.cellsMovedThisTurn += steps
     const events = [event(Ev.CREATURE_MOVED, { creature_id: c.instanceId, from: cellArr(from), to: cellArr(action.cell), steps, forced: false })]
+    this.noteStatusLoss(c, Status.velLossPerMove, 'vel')
+    this.noteStatusLoss(c, Status.defLossPerMove, 'def')
     c.velBonus -= Status.velLossPerMove(c.statuses)
     c.defBonus -= Status.defLossPerMove(c.statuses)
     if (!c.isAlive()) events.push(...this.destroyCreature(c, null))
@@ -1117,6 +1132,9 @@ export class MatchManager {
       events.push(...this.absorbFx(defender))
       if (dealt > 0) events.push(event(Ev.CREATURE_DAMAGED, { creature_id: defender.instanceId, amount: dealt, current_def: defender.currentDef, source: 'condition' }))
     }
+    this.noteStatusLoss(defender, Status.atkLossWhenAttacked, 'atk')
+    this.noteStatusLoss(defender, Status.defLossWhenAttacked, 'def')
+    this.noteStatusLoss(attacker, Status.atkLossPerAttack, 'atk')
     defender.atkBonus -= Status.atkLossWhenAttacked(defender.statuses)
     defender.defBonus -= Status.defLossWhenAttacked(defender.statuses)
     attacker.atkBonus -= Status.atkLossPerAttack(attacker.statuses)
@@ -1158,7 +1176,7 @@ export class MatchManager {
   }
 
   /** Sobe o combo do elemento um nível (com `duration` turnos), até o teto da escada. */
-  advanceElementCombo(target: CreatureInstance, element: number, duration: number, sourceCreatureId: number, sourcePlayer: number, origin: Cell, source = 'combo'): MatchEvent[] {
+  advanceElementCombo(target: CreatureInstance, element: number, duration: number, sourceCreatureId: number, sourcePlayer: number, origin: Cell, source = 'combo', sourceCardId = ''): MatchEvent[] {
     // objetos não têm condições (nem combo)
     if (target.isObject) return []
     const ladder = ELEMENT_STATUS_LADDER[element]
@@ -1175,6 +1193,7 @@ export class MatchManager {
     const s = new StatusEffect(id, duration)
     s.sourceCreatureId = sourceCreatureId
     s.sourcePlayer = sourcePlayer
+    s.sourceCardId = sourceCardId || (this.state.getCreature(sourceCreatureId)?.card.id ?? '')
     target.addStatus(s)
     return [
       event(Ev.STATUS_APPLIED, { creature_id: target.instanceId, status: id, label: statusLabel(id), duration, stacks: 1, combo_level: level + 1, element, source }),
@@ -1200,6 +1219,7 @@ export class MatchManager {
         const moved = new StatusEffect(ladder[at + i], s.duration, 1)
         moved.sourceCreatureId = s.sourceCreatureId
         moved.sourcePlayer = s.sourcePlayer
+        moved.sourceCardId = s.sourceCardId
         c.addStatus(moved)
       })
     }
@@ -1232,7 +1252,7 @@ export class MatchManager {
     this.state.getPlayer(sourcePlayer).damageDealt += dealt
     events.push(event(Ev.CREATURE_DAMAGED, { creature_id: target.instanceId, amount: dealt, current_def: target.currentDef, source: 'magic', element, source_card_id: sourceCardId }))
     // dano de elemento sobe o combo dele um nível (RULE_CHANGES #17)
-    if (combo && element && target.isAlive()) events.push(...this.advanceElementCombo(target, element, CONFIG.combo_damage_duration, sourceCreatureId, sourcePlayer, isUnaimed(sourceCell) ? target.anchor : sourceCell))
+    if (combo && element && target.isAlive()) events.push(...this.advanceElementCombo(target, element, CONFIG.combo_damage_duration, sourceCreatureId, sourcePlayer, isUnaimed(sourceCell) ? target.anchor : sourceCell, 'combo', sourceCardId))
     events.push(...this.triggers.fire(TriggerType.DETERMINATION, MatchManager.reactionAim(target.instanceId, isUnaimed(sourceCell) ? target.anchor : sourceCell)))
     if (!target.isAlive()) events.push(...this.destroyCreature(target, null))
     return events

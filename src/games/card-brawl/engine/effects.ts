@@ -9,7 +9,7 @@ import * as Status from './statuses'
 import { StatusEffect, statusLabel } from './statuses'
 import { blastCells, directionTo, type EffectContext } from './targeting'
 import type { CardData, CardEffectData, CardRef, Cell, CreatureCardData, EffectDefinitionData } from './types'
-import type { CreatureInstance } from './creature'
+import type { ChangeSource, CreatureInstance } from './creature'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Fx = CardEffectData & Record<string, any>
@@ -44,6 +44,9 @@ function freeCell(ctx: EffectContext, extent: number, searchRadius: number): Cel
   }
   return { x: -1, y: -1 }
 }
+
+/** A origem de uma mudança feita por um efeito: a criatura, a carta e o invocador do contexto. */
+const sourceOf = (ctx: EffectContext): ChangeSource => ({ creatureId: ctx.sourceCreature?.instanceId ?? 0, cardId: ctx.sourceCard?.id ?? '', player: ctx.sourcePlayer })
 
 export const EFFECTS: Record<string, EffectImpl> = {
   DamageEffect: {
@@ -95,12 +98,13 @@ export const EFFECTS: Record<string, EffectImpl> = {
         // condição de elemento: sobe o combo um nível (com a duração deste efeito), até o teto de 3
         const comboElement = ctx.manager.comboElementOf(fx.status_id, t)
         if (comboElement !== null) {
-          events.push(...ctx.manager.advanceElementCombo(t, comboElement, fx.duration, ctx.sourceCreature?.instanceId ?? 0, ctx.sourcePlayer, ctx.originCell))
+          events.push(...ctx.manager.advanceElementCombo(t, comboElement, fx.duration, ctx.sourceCreature?.instanceId ?? 0, ctx.sourcePlayer, ctx.originCell, 'combo', ctx.sourceCard?.id ?? ''))
           continue
         }
         const s = new StatusEffect(fx.status_id, fx.duration, fx.stacks, fx.element)
         s.sourceCreatureId = ctx.sourceCreature?.instanceId ?? 0
         s.sourcePlayer = ctx.sourcePlayer
+        s.sourceCardId = ctx.sourceCard?.id ?? ''
         t.addStatus(s)
         events.push(event(Ev.STATUS_APPLIED, { creature_id: t.instanceId, status: fx.status_id, label: statusLabel(fx.status_id), duration: fx.duration, stacks: fx.stacks }))
         events.push(...ctx.manager.applyStatusSideEffects(t, fx.status_id, ctx.originCell))
@@ -122,6 +126,7 @@ export const EFFECTS: Record<string, EffectImpl> = {
         t.atkBonus += fx.atk_delta
         t.velBonus += fx.vel_delta
         t.rangeBonus += fx.range_delta
+        t.noteChange({ kind: 'stat', atk: fx.atk_delta, def: fx.def_delta, vel: fx.vel_delta, range: fx.range_delta, source: sourceOf(ctx) })
         if (fx.def_delta !== 0) {
           t.defBonus += fx.def_delta
           if (fx.def_delta > 0 && fx.def_delta_heals !== false) t.currentDef += fx.def_delta
@@ -157,6 +162,7 @@ export const EFFECTS: Record<string, EffectImpl> = {
           t.revokedEffects = t.revokedEffects.filter(x => x !== e)
           if (!t.grantedEffects.includes(e)) t.grantedEffects.push(e)
         }
+        t.noteChange({ kind: fx.revoke ? 'revoke' : 'grant', effect: e, source: sourceOf(ctx) })
         if (!fx.revoke && e === ClassEffect.PROTECTION) t.protectionCharges = Math.max(t.protectionCharges, 1)
         events.push(event(Ev.EFFECT_RESOLVED, { effect: fx.revoke ? 'class_effect_revoked' : 'class_effect_granted', creature_id: t.instanceId, class_effect: e }))
       }
@@ -220,6 +226,7 @@ export const EFFECTS: Record<string, EffectImpl> = {
     apply(fx, ctx) {
       return ctx.targets.map(t => {
         t.elementOverride = fx.element
+        t.noteChange({ kind: 'element', element: fx.element, source: sourceOf(ctx) })
         return event(Ev.STATUS_APPLIED, { creature_id: t.instanceId, status: StatusId.NONE, label: EFFECTS.ElementChangeEffect.describe(fx, () => null) })
       })
     },
@@ -235,6 +242,7 @@ export const EFFECTS: Record<string, EffectImpl> = {
         t.attackElement = fx.element
         t.attackElementTurns = fromEquipment ? 0 : Number(fx.duration ?? 2)
         t.attackElementFrom = fromEquipment ? ctx.sourceCard!.id : ''
+        t.noteChange({ kind: 'attack_element', element: fx.element, source: sourceOf(ctx) })
         return event(Ev.STATUS_APPLIED, { creature_id: t.instanceId, status: StatusId.NONE, label: EFFECTS.ElementalAttackEffect.describe(fx, () => null) })
       })
     },
@@ -254,6 +262,7 @@ export const EFFECTS: Record<string, EffectImpl> = {
         ctx.state.board.move(t.instanceId, t.anchor, extent)
         if (!fx.keeps_modifiers) {
           t.atkBonus = 0; t.defBonus = 0; t.velBonus = 0; t.rangeBonus = 0
+          t.changes = t.changes.filter(x => x.kind !== 'stat')
           t.dropEquipment()
         }
         t.currentDef = fx.heals_on_change !== false ? t.getMaxDef() : Math.min(t.currentDef, t.getMaxDef())

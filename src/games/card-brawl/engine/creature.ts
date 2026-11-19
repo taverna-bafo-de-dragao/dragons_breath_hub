@@ -10,6 +10,24 @@ import type { AbilityCardData, Cell, CreatureCardData, EquipmentCardData } from 
 
 export const NO_OVERRIDE = -1
 
+/** De onde veio uma mudança: a criatura que a causou, a carta (magia, equipamento, habilidade, cenário…) e o invocador. */
+export interface ChangeSource { creatureId: number; cardId: string; player: number }
+
+/** Uma mudança na criatura com a origem (o inspetor mostra cada uma num bloco, abaixo da carta impressa). */
+export interface CreatureChange {
+  kind: 'stat' | 'grant' | 'revoke' | 'element' | 'attack_element'
+  atk: number; def: number; vel: number; range: number
+  /** Efeito de classe ganho ou perdido. */
+  effect: number
+  /** Elemento novo (da criatura ou do ataque). */
+  element: number
+  /** A condição que causou a perda (por turno, por movimento, por golpe); -1 = nenhuma. */
+  status: number
+  source: ChangeSource
+}
+export const NO_SOURCE: ChangeSource = { creatureId: 0, cardId: '', player: -1 }
+const sameSource = (a: ChangeSource, b: ChangeSource) => a.creatureId === b.creatureId && a.cardId === b.cardId && a.player === b.player
+
 export class CreatureInstance {
   anchor: Cell = { x: 0, y: 0 }
   currentDef = 1
@@ -53,6 +71,10 @@ export class CreatureInstance {
   isObject = false
   /** Regiões do Ambiente em que está agora (para saber quando entra numa). */
   regions = new Set<number>()
+  /** Mudanças que ficam (efeitos, condições), com a origem. */
+  changes: CreatureChange[] = []
+  /** Mudanças das auras que a atingem agora (refeitas a cada ação), com a origem. */
+  auraChanges: CreatureChange[] = []
 
   constructor(public instanceId: number, public card: CreatureCardData, public ownerIndex: number) {
     this.currentDef = card.def
@@ -264,8 +286,32 @@ export class CreatureInstance {
     return expired
   }
 
+  /**
+   * Anota uma mudança com a origem. Atributos da mesma origem (e da mesma condição) somam numa linha
+   * só; ganhar um efeito de classe apaga a perda dele (e vice-versa); um elemento novo troca o anterior.
+   */
+  noteChange(partial: Partial<CreatureChange> & { kind: CreatureChange['kind'] }, list: CreatureChange[] = this.changes): void {
+    const ch: CreatureChange = { atk: 0, def: 0, vel: 0, range: 0, effect: -1, element: -1, status: -1, source: NO_SOURCE, ...partial }
+    if (ch.kind === 'stat') {
+      if (!ch.atk && !ch.def && !ch.vel && !ch.range) return
+      const same = list.find(x => x.kind === 'stat' && x.status === ch.status && sameSource(x.source, ch.source))
+      if (same) {
+        same.atk += ch.atk; same.def += ch.def; same.vel += ch.vel; same.range += ch.range
+        if (!same.atk && !same.def && !same.vel && !same.range) list.splice(list.indexOf(same), 1)
+        return
+      }
+    } else if (ch.kind === 'grant' || ch.kind === 'revoke') {
+      for (let i = list.length - 1; i >= 0; i--) if ((list[i].kind === 'grant' || list[i].kind === 'revoke') && list[i].effect === ch.effect) list.splice(i, 1)
+    } else {
+      for (let i = list.length - 1; i >= 0; i--) if (list[i].kind === ch.kind) list.splice(i, 1)
+    }
+    list.push(ch)
+  }
+
   clone(): CreatureInstance {
     const c = new CreatureInstance(this.instanceId, this.card, this.ownerIndex)
+    c.changes = this.changes.map(x => ({ ...x, source: { ...x.source } }))
+    c.auraChanges = this.auraChanges.map(x => ({ ...x, source: { ...x.source } }))
     c.anchor = { ...this.anchor }
     c.currentDef = this.currentDef
     c.atkBonus = this.atkBonus; c.defBonus = this.defBonus; c.velBonus = this.velBonus; c.rangeBonus = this.rangeBonus
