@@ -56,7 +56,7 @@ export const CONFIG_DEFAULTS = {
   anim_sheet_scale: 1.5,
   anim_pixelfx_size: 2,
   anim_pixelfx_speed: 1,
-  anim_projectile_speed: 18,
+  anim_projectile_speed: 9,
   anim_weather_alpha: 0.55,
   anim_token_move: 90,
   anim_lunge: 260,
@@ -88,7 +88,7 @@ export const CONFIG_DEFAULTS = {
   anim_target_scale: 1,
   anim_attack_per_target: 1,
   anim_attack_parallel: 1,
-  anim_attack_rotate: 1,
+  anim_attack_rotate: 0,
   anim_attack_flip: 1,
   anim_attack_shrink: 1,
   anim_attack_scale: 1,
@@ -119,6 +119,7 @@ export const CONFIG_DEFAULTS = {
   ui_card_present_summon: 1,
   ui_card_present_effect: 1,
   ui_toast: 2600,
+  ui_foe_hand_peek: 30,
   ui_log_peek: 3500,
   ui_auto_draw_delay: 350,
   ui_opening_draw_delay: 180,
@@ -265,6 +266,12 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
       ms('ui_versus_after', 'Pausa antes da partida', 'depois do resultado da Iniciativa'),
       ms('ui_result_delay', 'Pausa antes do resultado', 'depois da última animação, antes da tela de vitória ou derrota'),
       ms('ui_result_count', 'Contagem dos números', 'quanto os números do resultado giram antes de parar'),
+    ],
+  },
+  {
+    id: 'table', title: 'Mesa', note: 'Onde ficam as coisas na tela da partida.',
+    specs: [
+      s('ui_foe_hand_peek', 'Mão do oponente à mostra', 'quanto de cada carta da mão do oponente aparece no topo da tela, em % da altura da carta (0 = escondida, 100 = inteira)', 0, 100, 1, '%'),
     ],
   },
   {

@@ -9,9 +9,9 @@
 .hud-corner { top: var(--edge); left: var(--edge); display: flex; gap: 6px; }
 .hud-icon { width: 36px; height: 36px; display: grid; place-items: center; background: rgba(11, 13, 17, .7); color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 4px; cursor: pointer; }
 .hud-icon:hover { color: var(--cb); border-color: var(--cb); }
-.hud-hint { top: calc(var(--card-h) / 2 + var(--edge)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 2 * var(--side) - 60px); padding: 6px 14px; background: rgba(7, 8, 11, .72); border-radius: 4px; font: 600 15px var(--font-ui); letter-spacing: .4px; color: var(--ink-3); text-align: center; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-hint { top: calc(var(--card-h) * var(--peek, 0) + var(--edge)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 2 * var(--side) - 60px); padding: 6px 14px; background: rgba(7, 8, 11, .72); border-radius: 4px; font: 600 15px var(--font-ui); letter-spacing: .4px; color: var(--ink-3); text-align: center; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-hint.mine { color: var(--cb); }
-.hud-picks { position: absolute; top: calc(var(--card-h) / 2 + var(--edge) + 40px); left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: auto; }
+.hud-picks { position: absolute; top: calc(var(--card-h) * var(--peek, 0) + var(--edge) + 40px); left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: auto; }
 
 /* direita: oponente no canto superior, registro logo abaixo */
 .hud-right { top: var(--edge); right: var(--edge); bottom: calc(var(--card-h) + var(--actions-h) + 16px); width: max(var(--side), var(--piles)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
@@ -27,14 +27,23 @@
 .hud-ins > * { pointer-events: auto; }
 .hud-ins.open { align-items: stretch; justify-content: flex-start; }
 .hud-ins .ins { flex: 1; }
-.hud-me { display: flex; flex-direction: column; gap: 6px; }
+/* a HUD do jogador com o cemitério ao lado; a do oponente com o dele (de cabeça para baixo) à esquerda */
+.hud-me, .hud-foe-row { position: relative; }
+.hud-me > .sp, .hud-foe-row > .sp { width: 100%; }
+/* o cemitério fica fora da coluna, colado ao painel: o do jogador à direita, o do oponente à esquerda */
+.cbm .hud-me > .grave-wrap { position: absolute; left: calc(100% + 8px); bottom: 0; }
+.cbm .hud-foe-row > .grave-wrap { position: absolute; right: calc(100% + 8px); top: 0; }
 .cbm-actions .cbm-auto { padding: 2px 6px; background: rgba(7, 8, 11, .6); border-radius: 3px; }
 /* mão do oponente: no topo, com as mesmas margens da mão do jogador (centradas no mesmo eixo); do
    tamanho de uma carta da mão, metade para fora da tela */
-.hud-foe { top: 0; left: calc(max(var(--side), var(--piles)) + 2 * var(--edge)); right: calc(max(var(--side), var(--piles)) + 2 * var(--edge)); display: flex; justify-content: center; pointer-events: none; }
-.foe-hand { display: flex; align-items: flex-start; margin-top: calc(var(--card-h) / -2); }
-.foe-hand > .cback { box-shadow: 3px 3px 0 #000; }
-.foe-hand > .cback + .cback { margin-left: var(--overlap, 6px); }
+.hud-foe { top: 0; left: calc(max(var(--side), var(--piles)) + var(--card-w) + 3 * var(--edge)); right: calc(max(var(--side), var(--piles)) + var(--card-w) + 3 * var(--edge)); display: flex; justify-content: center; pointer-events: none; }
+.hud-tray .cbm-hand, .hud-foe .cbm-hand { flex: none; }
+/* só `--peek` (fração da altura) fica à mostra; o resto sobe para fora da tela */
+.foe-hand { align-items: flex-start; margin-top: calc(var(--card-h) * (var(--peek, .3) - 1)); }
+.foe-hand .foe-card { cursor: default; }
+.foe-hand .foe-card .cback { transform: rotate(180deg); box-shadow: -3px -3px 0 #000; }
+/* a carta do oponente desce (em vez de subir) ao passar o mouse */
+.foe-hand .foe-card:hover, .foe-hand .foe-card:focus-visible { transform: translateY(6px); }
 
 /* abas que recolhem e abrem os painéis */
 .hud-tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; background: rgba(11, 13, 17, .8); color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 4px; cursor: pointer; font: 700 11px var(--font-ui); letter-spacing: 1.2px; text-transform: uppercase; }
@@ -49,7 +58,7 @@
 .cbm .sp-hp b { font-size: 26px; }
 
 /* embaixo, no centro: ações, e baralho | mão | cemitério */
-.hud-bottom { left: calc(max(var(--side), var(--piles)) + 2 * var(--edge)); right: calc(max(var(--side), var(--piles)) + 2 * var(--edge)); bottom: 0; display: flex; justify-content: center; pointer-events: none; }
+.hud-bottom { left: calc(max(var(--side), var(--piles)) + var(--card-w) + 3 * var(--edge)); right: calc(max(var(--side), var(--piles)) + var(--card-w) + 3 * var(--edge)); bottom: 0; display: flex; justify-content: center; pointer-events: none; }
 /* baralho e cemitério lado a lado no canto inferior direito, na linha da mão */
 .hud-piles { right: var(--edge); bottom: 8px; display: flex; gap: 10px; align-items: flex-end; }
 .hud-bottom > * { pointer-events: auto; }
@@ -65,11 +74,6 @@
 .pile > small { position: relative; font: 700 11px var(--font-ui); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
 .pile.deck.due { box-shadow: 3px 3px 0 #000, 0 0 0 2px var(--cb), 0 0 18px rgba(139, 224, 78, .45); animation: pile-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes pile-pulse { to { transform: translateY(-4px); } }
-.pile-face { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 50px; color: #6b7280; background: linear-gradient(160deg, #1b1414, #0b0d11); border-top: 3px solid #6b7280; }
-.pile-wrap { position: relative; flex: none; }
-.grave-list { position: absolute; right: 0; bottom: calc(100% + 4px); width: 220px; max-height: 280px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; background: var(--panel); border: 1px solid var(--line-2); border-radius: 4px; box-shadow: 4px 4px 0 #000; }
-.grave-list button { width: 100%; text-align: left; padding: 4px 6px; background: none; border: 0; color: var(--ink-2); font: 500 13px var(--font-ui); cursor: pointer; border-radius: 3px; }
-.grave-list button:hover { background: #0b0d11; color: var(--ink); }
 
 /* atributos da criatura sob o cursor, em volta do token (sem fundo) */
 .tt { position: absolute; inset: 0; pointer-events: none; z-index: 4 !important; --own: #8be04e; }
@@ -92,9 +96,6 @@
 /* avisos e entrada de carta por cima de tudo */
 .cbm .cbm-toast { bottom: calc(var(--card-h) + 30px); z-index: 5; }
 /* cemitério: a última carta descartada, apagada, com a contagem por cima */
-.pile-top { position: absolute; inset: 0; opacity: .45; filter: grayscale(.6); pointer-events: none; }
-.pile-top .gc { height: 100%; width: 100%; border-radius: 4px; box-shadow: none; }
-.pile.grave > b, .pile.grave > small { z-index: 1; }
 .cbm .cbm-entrance { inset: 0; border-radius: 0; z-index: 6; }
 .cbm .cbm-end { z-index: 7; }
 

@@ -12,6 +12,7 @@ import { BoardScene, type SpriteInfo } from './BoardScene'
 import { img, wiki } from '../data.js'
 import GameCard from './GameCard.vue'
 import CardBack from './CardBack.vue'
+import GravePile from './GravePile.vue'
 import SummonerPanel from './SummonerPanel.vue'
 import Inspector from './Inspector.vue'
 import ResultPanel from './ResultPanel.vue'
@@ -89,10 +90,8 @@ const hand = computed(() => {
   return ctl.me().hand.map((id, i) => ({ id, i, playable: !!ctl.card(id) && ctl.canPlay(ctl.card(id)!) }))
 })
 const deckCount = computed(() => { void ctl.version.value; return ctl.me().deck.length })
-const grave = computed(() => { void ctl.version.value; return [...ctl.me().graveyard].reverse() })
 /** Quantas cartas o oponente tem na mão (o verso de cada uma aparece abaixo do painel dele). */
 const foeHand = computed(() => { void ctl.version.value; return ctl.state.getPlayer(ctl.opponent).hand.length })
-const graveOpen = ref(false)
 // cartas da mão se sobrepõem só quando não cabem lado a lado. O espaço é medido na faixa de
 // baixo inteira (largura fixa entre os painéis), não na mão: medir a mão realimentava a
 // sobreposição e juntava todas as cartas.
@@ -235,7 +234,7 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
 </script>
 
 <template>
-  <div class="cbm" @contextmenu.prevent :style="{ '--hud': hud }">
+  <div class="cbm" @contextmenu.prevent :style="{ '--hud': hud, '--peek': foeHand ? CONFIG.ui_foe_hand_peek / 100 : 0 }">
     <div ref="host" class="cbm-board"></div>
 
     <!-- topo: navegação e dica -->
@@ -245,10 +244,14 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
         <Minimize v-if="fullscreen" :size="18" /><Maximize v-else :size="18" />
       </button>
     </div>
-    <!-- a mão do oponente: no topo, centrada como a do jogador, do mesmo tamanho, só a metade de baixo do verso -->
+    <!-- a mão do oponente: no topo, fora do tabuleiro como a do jogador, centrada no mesmo eixo, do mesmo
+         tamanho, de cabeça para baixo e só uma parte à mostra (Mestre › Configurações › Mesa). Cada
+         carta é um botão, para os efeitos que escolhem uma carta da mão do oponente (revelar). -->
     <div v-if="foeHand" class="hud-foe" :title="`${foeHand} carta${foeHand === 1 ? '' : 's'} na mão do oponente`">
-      <div class="foe-hand" :style="{ '--overlap': foeOverlap + 'px' }">
-        <CardBack v-for="i in foeHand" :key="i" :width="CARD_W" />
+      <div class="cbm-hand foe-hand" :style="{ '--overlap': foeOverlap + 'px'}">
+        <button v-for="i in foeHand" :key="i" type="button" class="cbm-hand-card foe-card" :data-index="i - 1" :aria-label="`Carta ${i} da mão do oponente`">
+          <CardBack :width="CARD_W" />
+        </button>
       </div>
     </div>
     <div class="hud-hint" :class="{ mine: myTurn }"><GameIcon v-for="n in hintIcons" :key="n" :name="n" :size="16" />{{ hint }}</div>
@@ -256,7 +259,10 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
 
     <!-- oponente e registro (direita) -->
     <div class="hud-right">
-      <SummonerPanel :ctl="ctl" :seat="ctl.opponent" />
+      <div class="hud-foe-row">
+        <GravePile :ctl="ctl" :seat="ctl.opponent" />
+        <SummonerPanel :ctl="ctl" :seat="ctl.opponent" />
+      </div>
       <div class="hud-log" :class="{ open: logVisible }">
         <button class="hud-tab" :title="logVisible ? 'Recolher o registro' : 'Abrir o registro'" @click="toggleLog">
           <ScrollText :size="15" /><span>Registro</span><ChevronRight :size="15" class="hud-chev" />
@@ -278,6 +284,7 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
       </div>
       <div class="hud-me">
         <SummonerPanel :ctl="ctl" :seat="ctl.human" />
+        <GravePile :ctl="ctl" :seat="ctl.human" />
       </div>
     </div>
 
@@ -293,15 +300,6 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
       <button class="pile deck" :class="{ due: mustDraw }" :disabled="!mustDraw" :title="mustDraw ? 'Comprar (D)' : 'Baralho'" @click="ctl.draw()">
           <CardBack /><b>{{ deckCount }}</b><small>Baralho</small>
         </button>
-        <div class="pile-wrap">
-          <button class="pile grave" :title="grave.length ? 'Ver o cemitério' : 'Cemitério vazio'" :disabled="!grave.length" @click="graveOpen = !graveOpen">
-            <span v-if="grave.length" class="pile-top"><GameCard :id="grave[0]" /></span>
-            <span v-else class="pile-face"><GameIcon name="Cemitério" :size="44" /></span><b>{{ grave.length }}</b><small>Cemitério</small>
-          </button>
-          <ul v-if="graveOpen && grave.length" class="grave-list">
-            <li v-for="(id, i) in grave" :key="i"><button @click="ctl.ui.inspect = { kind: 'card', id }">{{ ctl.card(id)?.display_name ?? id }}</button></li>
-          </ul>
-        </div>
     </div>
     <div ref="trayEl" class="hud-bottom">
       <div class="hud-tray">
