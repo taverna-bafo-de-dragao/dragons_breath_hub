@@ -9,9 +9,9 @@
 .hud-corner { top: var(--edge); left: var(--edge); display: flex; gap: 6px; }
 .hud-icon { width: 36px; height: 36px; display: grid; place-items: center; background: rgba(11, 13, 17, .7); color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 4px; cursor: pointer; }
 .hud-icon:hover { color: var(--cb); border-color: var(--cb); }
-.hud-hint { top: var(--edge); left: 50%; transform: translateX(-50%); max-width: calc(100% - 2 * var(--side) - 60px); padding: 6px 14px; background: rgba(7, 8, 11, .72); border-radius: 4px; font: 600 15px var(--font-ui); letter-spacing: .4px; color: var(--ink-3); text-align: center; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-hint { top: calc(var(--card-h) / 2 + var(--edge)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 2 * var(--side) - 60px); padding: 6px 14px; background: rgba(7, 8, 11, .72); border-radius: 4px; font: 600 15px var(--font-ui); letter-spacing: .4px; color: var(--ink-3); text-align: center; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-hint.mine { color: var(--cb); }
-.hud-picks { position: absolute; top: calc(var(--edge) + 40px); left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: auto; }
+.hud-picks { position: absolute; top: calc(var(--card-h) / 2 + var(--edge) + 40px); left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: auto; }
 
 /* direita: oponente no canto superior, registro logo abaixo */
 .hud-right { top: var(--edge); right: var(--edge); bottom: calc(var(--card-h) + var(--actions-h) + 16px); width: max(var(--side), var(--piles)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
@@ -28,7 +28,13 @@
 .hud-ins.open { align-items: stretch; justify-content: flex-start; }
 .hud-ins .ins { flex: 1; }
 .hud-me { display: flex; flex-direction: column; gap: 6px; }
-.hud-me .cbm-auto { padding: 2px 6px; background: rgba(7, 8, 11, .6); border-radius: 3px; align-self: flex-start; }
+.cbm-actions .cbm-auto { padding: 2px 6px; background: rgba(7, 8, 11, .6); border-radius: 3px; }
+/* mão do oponente: no topo, com as mesmas margens da mão do jogador (centradas no mesmo eixo); do
+   tamanho de uma carta da mão, metade para fora da tela */
+.hud-foe { top: 0; left: calc(max(var(--side), var(--piles)) + 2 * var(--edge)); right: calc(max(var(--side), var(--piles)) + 2 * var(--edge)); display: flex; justify-content: center; pointer-events: none; }
+.foe-hand { display: flex; align-items: flex-start; margin-top: calc(var(--card-h) / -2); }
+.foe-hand > .cback { box-shadow: 3px 3px 0 #000; }
+.foe-hand > .cback + .cback { margin-left: var(--overlap, 6px); }
 
 /* abas que recolhem e abrem os painéis */
 .hud-tab { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; background: rgba(11, 13, 17, .8); color: var(--ink-2); border: 1px solid var(--line-2); border-radius: 4px; cursor: pointer; font: 700 11px var(--font-ui); letter-spacing: 1.2px; text-transform: uppercase; }
@@ -49,15 +55,14 @@
 .hud-bottom > * { pointer-events: auto; }
 /* ações no canto inferior direito, fora do caminho da mão e da grade */
 .hud-actions { right: var(--edge); bottom: calc(var(--card-h) + 16px); width: var(--piles); max-height: var(--actions-h); display: flex; align-items: flex-end; }
-.hud-actions .cbm-actions { flex-direction: row-reverse; flex-wrap: wrap-reverse; justify-content: flex-start; gap: 6px; }
+.hud-actions .cbm-actions { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; justify-content: flex-end; gap: 6px; }
 .hud-actions .cb-btn { justify-content: center; }
 .hud-tray { display: flex; align-items: flex-end; gap: 10px; max-width: 100%; padding-bottom: 8px; }
 .hud-tray .cbm-hand { flex: none; }
 .pile { position: relative; width: var(--card-w); height: var(--card-h); flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding: 0 0 6px; border: 2px solid #000; border-radius: 6px; box-shadow: 3px 3px 0 #000; cursor: pointer; overflow: hidden; color: #fff; font: inherit; background: #10141b; }
 .pile:disabled { cursor: default; }
-.pile b { position: relative; font: 40px/1 var(--font-display); text-shadow: 2px 2px 0 #000; }
-.pile small { position: relative; font: 700 11px var(--font-ui); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
-.pile-back { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #121a0c 0 8px, #0b0d11 8px 16px); border-top: 3px solid var(--cb); }
+.pile > b { position: relative; font: 40px/1 var(--font-display); text-shadow: 2px 2px 0 #000; }
+.pile > small { position: relative; font: 700 11px var(--font-ui); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
 .pile.deck.due { box-shadow: 3px 3px 0 #000, 0 0 0 2px var(--cb), 0 0 18px rgba(139, 224, 78, .45); animation: pile-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes pile-pulse { to { transform: translateY(-4px); } }
 .pile-face { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 50px; color: #6b7280; background: linear-gradient(160deg, #1b1414, #0b0d11); border-top: 3px solid #6b7280; }
@@ -89,7 +94,7 @@
 /* cemitério: a última carta descartada, apagada, com a contagem por cima */
 .pile-top { position: absolute; inset: 0; opacity: .45; filter: grayscale(.6); pointer-events: none; }
 .pile-top .gc { height: 100%; width: 100%; border-radius: 4px; box-shadow: none; }
-.pile.grave b, .pile.grave small { z-index: 1; }
+.pile.grave > b, .pile.grave > small { z-index: 1; }
 .cbm .cbm-entrance { inset: 0; border-radius: 0; z-index: 6; }
 .cbm .cbm-end { z-index: 7; }
 
@@ -108,7 +113,7 @@
   .hud-left .hud-ins { order: 2; flex: none; }
   .hud-left .hud-ins.open { position: fixed; inset: 60px 6px 140px; z-index: 6; }
   .hud-me { order: 1; }
-  .hud-me .cbm-auto { display: none; }
+  .cbm-actions .cbm-auto { display: none; }
   .hud-right { bottom: auto; }
   .hud-log.open { position: fixed; inset: 60px 6px 140px; width: auto; z-index: 6; }
   .cbm .sp { padding: 5px 7px; gap: 3px; }
@@ -119,14 +124,13 @@
   .hud-bottom { left: 84px; right: calc(var(--piles) + 20px); }
   .hud-piles { right: 6px; }
   .hud-actions { width: auto; max-height: none; bottom: 146px; }
-  .hud-actions .cbm-actions { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
+  .hud-actions .cbm-actions { flex-direction: column; align-items: flex-end; }
   .hud-tray { width: 100%; }
   .hud-tray .cbm-hand { overflow-x: auto; justify-content: flex-start; }
   .hud-actions .cb-btn { height: 30px; padding: 0 8px; font-size: 11px; }
   .hud-actions kbd { display: none; }
 }
 .hud-hint .gi { margin-right: 6px; vertical-align: -3px; }
-.pile-icon { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 50px; color: var(--cb); opacity: .85; }
 
 /* menu do botão direito (carta da mão ou token) */
 .ctx { position: fixed !important; z-index: 20 !important; min-width: 190px; padding: 6px; display: flex; flex-direction: column; gap: 2px; background: rgba(11, 13, 17, .96); border: 1px solid var(--line-2); border-top: 2px solid var(--cb); border-radius: 4px; box-shadow: 4px 4px 0 #000; }

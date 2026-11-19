@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import PickupFx from './dungeon/PickupFx.vue'
 import GameCard from './GameCard.vue'
 import CountUp from './CountUp.vue'
+import CardBack from './CardBack.vue'
 
 const props = withDefaults(defineProps<{ coins: number; exp: number; spoils?: string | null; foe: string; delay?: number }>(), { spoils: null, delay: 0 })
 
@@ -15,8 +16,10 @@ const SLIDE_MS = 1900
 const XP_BLUE = '#4aa3ff'
 /** Pixels de tela por pixel do efeito: os pickups são pequenos dentro do quadro deles. */
 const PICKUP_SCALE = 3
+// o baú é largo (176 px): numa escala menor, para caber na caixa do resultado sem cortar
+const CHEST_SCALE = 2
 // o baú (quadro de 176×112) e o orbe ocupam o quadro na largura; PickupFx desenha num quadrado
-const CHEST_PX = 176 * PICKUP_SCALE
+const CHEST_PX = 176 * CHEST_SCALE
 const XP_PX = 72 * PICKUP_SCALE
 
 type Slide = { key: 'coins' | 'exp' | 'card' }
@@ -72,7 +75,7 @@ onBeforeUnmount(() => { window.clearTimeout(timer); window.clearTimeout(startTim
           </div>
           <div v-else key="card" class="res-loot-item">
             <div class="res-loot-flip">
-              <div class="res-loot-back"><img :src="'./games/card-brawl-web/emblem-pixel.png'" alt="" /></div>
+              <div class="res-loot-back"><CardBack /></div>
               <div class="res-loot-front"><GameCard :id="spoils!" :playable="true" /></div>
             </div>
             <span>Espólio: uma carta do baralho de {{ foe }}</span>
@@ -89,7 +92,7 @@ onBeforeUnmount(() => { window.clearTimeout(timer); window.clearTimeout(startTim
 
 <style scoped>
 .res-loot { margin-top: 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 250px; justify-content: center; }
-.res-loot-chest { width: 528px; height: 336px; margin: 0 -60px; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+.res-loot-chest { width: 352px; max-width: 100%; height: 224px; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
 .res-loot-stage { display: flex; align-items: center; gap: 14px; }
 .res-loot-item { width: 240px; min-height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 14px var(--font-ui); color: var(--ink-2); text-align: center; }
 .res-loot-item b { font: 40px/1 var(--font-display); color: var(--ink); }
@@ -103,8 +106,7 @@ onBeforeUnmount(() => { window.clearTimeout(timer); window.clearTimeout(startTim
 /* a carta vencida: começa de costas e vira */
 .res-loot-flip { position: relative; perspective: 900px; transform-style: preserve-3d; animation: loot-flip .9s .25s cubic-bezier(.3, .7, .3, 1) both; }
 .res-loot-back, .res-loot-front { backface-visibility: hidden; }
-.res-loot-back { position: absolute; inset: 0; display: grid; place-items: center; background: repeating-linear-gradient(45deg, #1a1f29 0 8px, #141821 8px 16px); border: 2px solid var(--line-2); border-radius: 6px; transform: rotateY(180deg); }
-.res-loot-back img { width: 56%; image-rendering: pixelated; }
+.res-loot-back { position: absolute; inset: 0; transform: rotateY(180deg); }
 @keyframes loot-flip { from { transform: rotateY(180deg) scale(.9); } to { transform: rotateY(0) scale(1); } }
 
 .loot-next-enter-active, .loot-next-leave-active, .loot-prev-enter-active, .loot-prev-leave-active { transition: transform .28s ease, opacity .28s ease; }

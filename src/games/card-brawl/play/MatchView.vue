@@ -11,6 +11,7 @@ import { playMusic } from './audio'
 import { BoardScene, type SpriteInfo } from './BoardScene'
 import { img, wiki } from '../data.js'
 import GameCard from './GameCard.vue'
+import CardBack from './CardBack.vue'
 import SummonerPanel from './SummonerPanel.vue'
 import Inspector from './Inspector.vue'
 import ResultPanel from './ResultPanel.vue'
@@ -89,6 +90,8 @@ const hand = computed(() => {
 })
 const deckCount = computed(() => { void ctl.version.value; return ctl.me().deck.length })
 const grave = computed(() => { void ctl.version.value; return [...ctl.me().graveyard].reverse() })
+/** Quantas cartas o oponente tem na mão (o verso de cada uma aparece abaixo do painel dele). */
+const foeHand = computed(() => { void ctl.version.value; return ctl.state.getPlayer(ctl.opponent).hand.length })
 const graveOpen = ref(false)
 // cartas da mão se sobrepõem só quando não cabem lado a lado. O espaço é medido na faixa de
 // baixo inteira (largura fixa entre os painéis), não na mão: medir a mão realimentava a
@@ -104,6 +107,12 @@ const overlap = computed(() => {
   // baralho e cemitério ficam fora dela, na coluna da direita
   const room = trayWidth.value
   return Math.min(6, Math.floor((room - n * CARD_W) / (n - 1)))
+})
+/** A mão do oponente se sobrepõe como a do jogador, na mesma largura. */
+const foeOverlap = computed(() => {
+  const n = foeHand.value
+  if (n < 2 || !trayWidth.value) return 6
+  return Math.min(6, Math.floor((trayWidth.value - n * CARD_W) / (n - 1)))
 })
 onMounted(() => {
   handObserver = new ResizeObserver(() => { trayWidth.value = trayEl.value?.clientWidth ?? 0 })
@@ -236,6 +245,12 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
         <Minimize v-if="fullscreen" :size="18" /><Maximize v-else :size="18" />
       </button>
     </div>
+    <!-- a mão do oponente: no topo, centrada como a do jogador, do mesmo tamanho, só a metade de baixo do verso -->
+    <div v-if="foeHand" class="hud-foe" :title="`${foeHand} carta${foeHand === 1 ? '' : 's'} na mão do oponente`">
+      <div class="foe-hand" :style="{ '--overlap': foeOverlap + 'px' }">
+        <CardBack v-for="i in foeHand" :key="i" :width="CARD_W" />
+      </div>
+    </div>
     <div class="hud-hint" :class="{ mine: myTurn }"><GameIcon v-for="n in hintIcons" :key="n" :name="n" :size="16" />{{ hint }}</div>
     <button v-if="pickCount" class="hud-picks cb-btn primary" @click="ctl.confirmPicks()">Confirmar {{ pickCount }} {{ ctl.pickCumulative() ? 'golpe' : 'alvo' }}{{ pickCount === 1 ? '' : 's' }}</button>
 
@@ -263,7 +278,6 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
       </div>
       <div class="hud-me">
         <SummonerPanel :ctl="ctl" :seat="ctl.human" />
-        <label class="cbm-auto"><input type="checkbox" v-model="ctl.ui.autoDraw" @change="settings.autoDraw = ctl.ui.autoDraw" /> Comprar automaticamente</label>
       </div>
     </div>
 
@@ -271,12 +285,13 @@ const lastLine = computed(() => ctl.log[0]?.text ?? '')
     <div class="hud-actions">
       <div class="cbm-actions">
         <button class="cb-btn primary" :disabled="!myTurn || mustDraw || ctl.ui.animating" @click="ctl.endTurn()"><SkipForward :size="16" /> Passar a vez <kbd>Espaço</kbd></button>
+        <label class="cbm-auto"><input type="checkbox" v-model="ctl.ui.autoDraw" @change="settings.autoDraw = ctl.ui.autoDraw" /> Comprar automaticamente</label>
       </div>
     </div>
     <!-- baralho e cemitério: lado a lado, à direita da mão, abaixo do registro -->
     <div class="hud-piles">
       <button class="pile deck" :class="{ due: mustDraw }" :disabled="!mustDraw" :title="mustDraw ? 'Comprar (D)' : 'Baralho'" @click="ctl.draw()">
-          <span class="pile-back"></span><span class="pile-icon"><GameIcon name="Baralho" :size="44" /></span><b>{{ deckCount }}</b><small>Baralho</small>
+          <CardBack /><b>{{ deckCount }}</b><small>Baralho</small>
         </button>
         <div class="pile-wrap">
           <button class="pile grave" :title="grave.length ? 'Ver o cemitério' : 'Cemitério vazio'" :disabled="!grave.length" @click="graveOpen = !graveOpen">
