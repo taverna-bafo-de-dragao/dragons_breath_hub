@@ -697,7 +697,7 @@ export class BoardScene {
       if (!step) continue
       const mode = step.mode ?? autoModeNow(step.animation)
       if (mode === null) { void autoMode(step.animation).then(() => this.refreshStatus(c.instanceId)); continue }
-      if (mode === 'status') want.set(st.id, step)
+      if (mode === 'status' && CONFIG.anim_status_loop >= 1) want.set(st.id, step)
     }
     for (const [id, live] of t.statusFx) {
       if (want.has(id)) continue
@@ -714,11 +714,11 @@ export class BoardScene {
         const s = WORLD * t.extent, native = sprite ? Math.max(sprite.w, sprite.h) : 16
         const look = sprite ? { sprite, fill: Math.min(1, (native * Math.max(1, Math.floor(s / native))) / s) } : null
         // espelhada como o token (virado para a esquerda)
-        const live = visual ? await this.makeLive(visual, { look, repeat: true, flip: t.facing < 0 }) : null
+        const live = visual ? await this.makeLive(visual, { look, repeat: true, flip: CONFIG.anim_status_flip >= 1 && t.facing < 0 }) : null
         // a condição pode ter acabado (ou o token sumido) enquanto carregava
         if (!live) { if (t.statusFx.get(id) === null) t.statusFx.delete(id); return }
         if (t.root.destroyed || t.statusFx.get(id) !== null) { live.destroy(); return }
-        this.placeOnSpot(live, local, step.aim ?? null)
+        this.placeOnSpot(live, local, step.aim ?? null, { fit: CONFIG.anim_status_fit_actor >= 1, scale: CONFIG.anim_status_scale })
         t.root.addChild(live.node)
         t.statusFx.set(id, live)
         playSound(step.sound)
@@ -1151,7 +1151,8 @@ export class BoardScene {
         const step = d.status ? effectAnim('statuses', d.status) : null
         const at = this.where(d.creature_id)
         // Status: a animação fica no token enquanto a condição durar (syncStatusFx); outro tipo toca uma vez
-        const continuous = !!step && (step.mode ?? await autoMode(step.animation)) === 'status'
+        // (Tipos › Status › Repetir desligado: toca uma vez, como Alvo)
+        const continuous = !!step && CONFIG.anim_status_loop >= 1 && (step.mode ?? await autoMode(step.animation)) === 'status'
         if (continuous) this.refreshStatus(d.creature_id)
         else if (step && at && !this.tokenMap.get(d.creature_id)?.hidden) await this.playStep(step, [at])
         if (d.status) await this.badge(d.creature_id, [{ icon: d.label, text: d.stacks > 1 ? `×${d.stacks}` : '', color: BADGE_NEUTRAL }])
@@ -1486,10 +1487,12 @@ export class BoardScene {
     // do tamanho dela); sem a área, sobre o alvo (vários: no meio deles). O Local não vale aqui
     if (mode === 'area' && (area || targets.length)) {
       const c = area ? null : this.centroid(targets)
-      const at: Spot = area ?? (targets.length === 1 ? targets[0] : { x: c!.x - WORLD / 2, y: c!.y - WORLD / 2, extent: 1 })
-      const live = await this.makeLive(v, { look: this.creatureLookAt(at), flip: this.facesLeftAt(at) })
+      let at: Spot = area ?? (targets.length === 1 ? targets[0] : { x: c!.x - WORLD / 2, y: c!.y - WORLD / 2, extent: 1 })
+      // Tipos › Área: do tamanho da área, ou de uma casa no centro dela
+      if (CONFIG.anim_area_fit < 1 && at.extent > 1) { const m = this.centerOf(at); at = { x: m.x - WORLD / 2, y: m.y - WORLD / 2, extent: 1 } }
+      const live = await this.makeLive(v, { look: this.creatureLookAt(at), flip: CONFIG.anim_area_flip >= 1 && this.facesLeftAt(at) })
       if (!live) { onMid?.(); return }
-      this.placeOnSpot(live, at, null)
+      this.placeOnSpot(live, at, null, { scale: CONFIG.anim_area_scale })
       this.fx.addChild(live.node)
       await this.runLive(live, { midAt, onMid })
       return
@@ -1509,30 +1512,35 @@ export class BoardScene {
       // Ataque: um para cada alvo (sem alvo atingido: uma vez só, virada para o meio da área)
       // o ponto atingido em cada alvo (centro, ou uma borda do token)
       const points = targets.map(t => this.hitPoint(t, side))
-      const aims = perTarget ? points : [{ x: points.reduce((n, p) => n + p.x, 0) / points.length, y: points.reduce((n, p) => n + p.y, 0) / points.length }]
-      await Promise.all(aims.map(async (to, j) => {
+      const each = perTarget && CONFIG.anim_attack_per_target >= 1
+      const aims = each ? points : [{ x: points.reduce((n, p) => n + p.x, 0) / points.length, y: points.reduce((n, p) => n + p.y, 0) / points.length }]
+      const rotate = CONFIG.anim_attack_rotate >= 1
+      await this.forEachTarget(aims, CONFIG.anim_attack_parallel >= 1, async (to, j) => {
         if (Math.hypot(to.x - origin.point.x, to.y - origin.point.y) < 1) return
-        const aim = this.aimFrom(origin.point, to)
+        const aim = this.aimFor(origin.point, to, rotate, CONFIG.anim_attack_flip >= 1)
         const live = await this.makeLive(v, { ...aim, look: origin.spot ? this.creatureLookAt(origin.spot) : null })
         if (!live) { if (j === 0) onMid?.(); return }
         // o golpe não passa da casa do alvo: no máximo até a borda de lá dela (alvo colado encolhe o efeito)
-        const reach = 'pixel' in v ? await effectReach(v.pixel.id) : 0
-        const extent = perTarget ? targets[j]?.extent ?? 1 : 1
-        this.placeAtOrigin(live, origin, to, aim.angle, reach, Math.hypot(to.x - origin.point.x, to.y - origin.point.y) + (WORLD * extent) / 2)
+        const reach = 'pixel' in v && CONFIG.anim_attack_shrink >= 1 ? await effectReach(v.pixel.id) : 0
+        const extent = each ? targets[j]?.extent ?? 1 : 1
+        this.placeAtOrigin(live, origin, to, aim.angle ?? 0, reach, Math.hypot(to.x - origin.point.x, to.y - origin.point.y) + (WORLD * extent) / 2, rotate)
+        live.node.scale.set(live.node.scale.x * CONFIG.anim_attack_scale, live.node.scale.y * CONFIG.anim_attack_scale)
         this.fx.addChild(live.node)
         await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined })
-      }))
+      })
       return
     }
     if (origin && targets.length && mode === 'projectile') {
-      await Promise.all(targets.map(async (at, j) => {
-        const to = this.hitPoint(at, side)
+      // Tipos › Projétil: um por alvo, ou um só até o meio dos alvos
+      const ends = CONFIG.anim_projectile_per_target >= 1 || targets.length === 1 ? targets.map(t => this.hitPoint(t, side)) : [this.centroid(targets)]
+      const rotate = CONFIG.anim_projectile_rotate >= 1
+      await this.forEachTarget(ends, CONFIG.anim_projectile_parallel >= 1, async (to, j) => {
         if (Math.hypot(to.x - origin.point.x, to.y - origin.point.y) < 1) return
-        const aim = this.aimFrom(origin.point, to)
+        const aim = this.aimFor(origin.point, to, rotate, CONFIG.anim_projectile_flip >= 1)
         const live = await this.makeLive(v, aim)
         if (!live) { if (j === 0) onMid?.(); return }
         const size = WORLD * (origin.spot?.extent ?? 1)
-        const k = live.pixel ? size / (live.actorSize ?? PIXELFX_BODY) : (size * CONFIG.anim_sheet_scale) / FX_FRAME
+        const k = (live.pixel ? size / (live.actorSize ?? PIXELFX_BODY) : (size * CONFIG.anim_sheet_scale) / FX_FRAME) * CONFIG.anim_projectile_scale
         live.node.scale.set(k)
         if (!live.pixel && aim.flip) live.node.scale.x *= -1
         live.node.position.set(origin.point.x, origin.point.y)
@@ -1543,16 +1551,31 @@ export class BoardScene {
         const end = { x: to.x - ((to.x - origin.point.x) / dist) * tip, y: to.y - ((to.y - origin.point.y) / dist) * tip }
         const time = Math.max(0.18, Math.hypot(end.x - origin.point.x, end.y - origin.point.y) / (WORLD * Math.max(0.5, CONFIG.anim_projectile_speed)))
         await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined, move: { from: origin.point, to: end, time } })
-      }))
+      })
       return
     }
-    await Promise.all(spots.map(async (at, j) => {
-      const live = await this.makeLive(v, { look: this.creatureLookAt(at), flip: this.facesLeftAt(at) })
+    // Alvo (e o que cai aqui sem origem): Tipos › Alvo
+    let on: Spot[] = spots
+    if (CONFIG.anim_target_per_target < 1 && spots.length > 1) { const c = this.centroid(spots); on = [{ x: c.x - WORLD / 2, y: c.y - WORLD / 2, extent: 1 }] }
+    await this.forEachTarget(on, CONFIG.anim_target_parallel >= 1, async (at, j) => {
+      const live = await this.makeLive(v, { look: this.creatureLookAt(at), flip: CONFIG.anim_target_flip >= 1 && this.facesLeftAt(at) })
       if (!live) { if (j === 0) onMid?.(); return }
-      this.placeOnSpot(live, at, side)
+      this.placeOnSpot(live, at, side, { fit: CONFIG.anim_target_fit_actor >= 1, scale: CONFIG.anim_target_scale })
       this.fx.addChild(live.node)
       await this.runLive(live, { midAt, onMid: j === 0 ? onMid : undefined })
-    }))
+    })
+  }
+
+  /** Toca para cada alvo: todos juntos ou um depois do outro (Mestre › Animações › Tipos). */
+  private async forEachTarget<T>(list: T[], parallel: boolean, play: (item: T, j: number) => Promise<void>): Promise<void> {
+    if (parallel) { await Promise.all(list.map(play)); return }
+    for (const [j, item] of list.entries()) await play(item, j)
+  }
+
+  /** Giro e espelho para apontar de `from` para `to`: sem girar, só espelha para o lado do alvo. */
+  private aimFor(from: Point, to: Point, rotate: boolean, flip: boolean): { angle?: number; flip: boolean } {
+    if (rotate) { const a = this.aimFrom(from, to); return flip ? a : { angle: Math.atan2(to.y - from.y, to.x - from.x), flip: false } }
+    return { flip: flip && to.x < from.x - 1e-6 }
   }
 
   /**
@@ -1687,19 +1710,20 @@ export class BoardScene {
   }
 
   /** Sobre um alvo: um efeito com personagem cobre o token (a criatura dele); o resto fica centrado. */
-  private placeOnSpot(live: Live, at: Spot, side: AnimAim | null = null): void {
+  private placeOnSpot(live: Live, at: Spot, side: AnimAim | null = null, opts: { fit?: boolean; scale?: number } = {}): void {
     const size = WORLD * at.extent
     const n = live.node
     const o = aimOffset(side)
-    if (live.pixel && live.actorSize) {
-      n.scale.set(size / live.actorSize)
+    const k = opts.scale ?? 1
+    if (live.pixel && live.actorSize && opts.fit !== false) {
+      n.scale.set((size / live.actorSize) * k)
       n.position.set(at.x + size / 2, at.y + size)
     } else if (live.pixel) {
       n.anchor.set(0.5)
-      n.scale.set((size * CONFIG.anim_sheet_scale * CONFIG.anim_pixelfx_size) / Math.max(n.texture.width, n.texture.height))
+      n.scale.set(((size * CONFIG.anim_sheet_scale * CONFIG.anim_pixelfx_size) / Math.max(n.texture.width, n.texture.height)) * k)
       n.position.set(at.x + size / 2, at.y + size / 2)
     } else {
-      n.scale.set((size * CONFIG.anim_sheet_scale) / FX_FRAME)
+      n.scale.set(((size * CONFIG.anim_sheet_scale) / FX_FRAME) * k)
       n.position.set(at.x + size / 2, at.y + size / 2)
     }
     if (live.mirror) n.scale.x = -Math.abs(n.scale.x)
@@ -1711,7 +1735,7 @@ export class BoardScene {
    * Na origem, virado para o alvo: o personagem do efeito (golpe) fica sobre a criatura de origem;
    * sem personagem (sopro, jato), o efeito sai da borda dela. Na escala do personagem do pixelfx.
    */
-  private placeAtOrigin(live: Live, origin: Origin, to: Point, angle: number, reach = 0, limit = 0): void {
+  private placeAtOrigin(live: Live, origin: Origin, to: Point, angle: number, reach = 0, limit = 0, rotate = true): void {
     const size = WORLD * (origin.spot?.extent ?? 1)
     const n = live.node, from = origin.point
     const len = Math.hypot(to.x - from.x, to.y - from.y) || 1
@@ -1726,7 +1750,8 @@ export class BoardScene {
       else n.position.set(from.x + ux * size * 0.4, from.y + uy * size * 0.4)
     } else {
       n.scale.set((size * CONFIG.anim_sheet_scale) / FX_FRAME)
-      n.rotation = Math.atan2(uy, ux)
+      n.rotation = rotate ? Math.atan2(uy, ux) : 0
+      if (!rotate && live.mirror) n.scale.x = -Math.abs(n.scale.x)
       void angle
       n.position.set(from.x + ux * size * 0.6, from.y + uy * size * 0.6)
     }

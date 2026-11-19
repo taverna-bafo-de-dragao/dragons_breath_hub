@@ -80,6 +80,30 @@ export const CONFIG_DEFAULTS = {
   anim_targets_parallel: 1,
   anim_all_parallel: 1,
   anim_badge_dim: 0.6,
+  // tipos de animação (Mestre › Animações › Tipos); 1 = sim, 0 = não
+  anim_target_per_target: 1,
+  anim_target_parallel: 1,
+  anim_target_flip: 1,
+  anim_target_fit_actor: 1,
+  anim_target_scale: 1,
+  anim_attack_per_target: 1,
+  anim_attack_parallel: 1,
+  anim_attack_rotate: 1,
+  anim_attack_flip: 1,
+  anim_attack_shrink: 1,
+  anim_attack_scale: 1,
+  anim_area_fit: 1,
+  anim_area_flip: 1,
+  anim_area_scale: 1,
+  anim_projectile_per_target: 1,
+  anim_projectile_parallel: 1,
+  anim_projectile_rotate: 1,
+  anim_projectile_flip: 1,
+  anim_projectile_scale: 1,
+  anim_status_loop: 1,
+  anim_status_flip: 1,
+  anim_status_fit_actor: 1,
+  anim_status_scale: 1,
   ui_entrance: 900,
   ui_card_present: 1300,
   ui_versus_step: 260,
@@ -113,11 +137,13 @@ export function applyConfig(values: Partial<Record<string, number>>): void {
 }
 export const configSnapshot = (): EngineConfig => ({ ...CONFIG })
 
-export interface ConfigSpec { key: ConfigKey; label: string; hint: string; min: number; max: number; step: number; unit?: string }
+export interface ConfigSpec { key: ConfigKey; label: string; hint: string; min: number; max: number; step: number; unit?: string; /** Liga/desliga (0 ou 1). */ toggle?: boolean }
 export interface ConfigGroup { id: string; title: string; note: string; specs: ConfigSpec[] }
 
 const s = (key: ConfigKey, label: string, hint: string, min: number, max: number, step = 1, unit?: string): ConfigSpec => ({ key, label, hint, min, max, step, unit })
 const ms = (key: ConfigKey, label: string, hint: string, max = 5000): ConfigSpec => s(key, label, hint, 0, max, 10, 'ms')
+const on = (key: ConfigKey, label: string, hint: string): ConfigSpec => ({ ...s(key, label, hint, 0, 1), toggle: true })
+const size = (key: ConfigKey, hint: string): ConfigSpec => s(key, 'Tamanho', hint, 0.25, 4, 0.05, '×')
 
 export const CONFIG_GROUPS: ConfigGroup[] = [
   {
@@ -193,7 +219,6 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
       s('anim_sheet_scale', 'Tamanho das animações', 'em relação à casa', 0.5, 4, 0.1),
       s('anim_pixelfx_size', 'Tamanho dos efeitos pixelfx', 'sobre o tamanho das animações', 0.5, 4, 0.1),
       s('anim_pixelfx_speed', 'Velocidade dos efeitos pixelfx', '1 = a do efeito; 2 = metade do tempo', 0.5, 4, 0.1),
-      s('anim_projectile_speed', 'Velocidade dos projéteis', 'casas por segundo, da origem ao alvo', 2, 30, 0.5),
       s('anim_weather_alpha', 'Clima do cenário', 'opacidade do clima no fundo do tabuleiro', 0, 1, 0.05),
       ms('anim_token_move', 'Deslocamento do token', 'suavização do movimento', 1000),
       ms('anim_lunge', 'Investida do ataque', 'avanço do token ao atacar', 2000),
@@ -254,4 +279,60 @@ export const CONFIG_GROUPS: ConfigGroup[] = [
     ],
   },
 ]
-export const CONFIG_SPECS: ConfigSpec[] = CONFIG_GROUPS.flatMap(g => g.specs)
+
+/**
+ * Os parâmetros de cada tipo de animação (Mestre › Animações › Tipos). Os ids são os tipos de
+ * animChain (target, attack, area, projectile, status). Os padrões são o comportamento de sempre.
+ */
+export const ANIM_MODE_GROUPS: ConfigGroup[] = [
+  {
+    id: 'target', title: 'Alvo', note: 'Toca sobre o alvo.',
+    specs: [
+      on('anim_target_per_target', 'Replicar em cada alvo', 'uma animação por alvo; desligado = uma só, no meio dos alvos'),
+      on('anim_target_parallel', 'Alvos ao mesmo tempo', 'desligado = um alvo depois do outro'),
+      on('anim_target_flip', 'Espelhar (flip H)', 'vira para o lado em que a criatura do alvo olha'),
+      on('anim_target_fit_actor', 'Cobrir o token', 'efeito com personagem é redimensionado para cobrir a criatura; desligado = tamanho padrão'),
+      size('anim_target_scale', 'multiplica o tamanho da animação'),
+    ],
+  },
+  {
+    id: 'attack', title: 'Ataque', note: 'Presa à criatura de origem, virada para o alvo.',
+    specs: [
+      on('anim_attack_per_target', 'Replicar em cada alvo', 'um golpe por alvo; desligado = um golpe só, virado para o meio dos alvos'),
+      on('anim_attack_parallel', 'Alvos ao mesmo tempo', 'desligado = um golpe depois do outro'),
+      on('anim_attack_rotate', 'Girar para o alvo', 'desligado = só espelha para o lado do alvo'),
+      on('anim_attack_flip', 'Espelhar (flip H)', 'alvo à esquerda: espelha em vez de virar de cabeça para baixo'),
+      on('anim_attack_shrink', 'Encolher até o alvo', 'redimensiona para o golpe não passar da casa do alvo'),
+      size('anim_attack_scale', 'multiplica o tamanho do golpe'),
+    ],
+  },
+  {
+    id: 'area', title: 'Área', note: 'Toca uma vez sobre a área escolhida, centrada nela.',
+    specs: [
+      on('anim_area_fit', 'Do tamanho da área', 'redimensiona para cobrir a área; desligado = o tamanho de uma casa, no centro'),
+      on('anim_area_flip', 'Espelhar (flip H)', 'vira para o lado em que a criatura no centro olha'),
+      size('anim_area_scale', 'multiplica o tamanho da animação'),
+    ],
+  },
+  {
+    id: 'projectile', title: 'Projétil', note: 'Voa da origem até o alvo.',
+    specs: [
+      on('anim_projectile_per_target', 'Replicar em cada alvo', 'um projétil por alvo; desligado = um só, até o meio dos alvos'),
+      on('anim_projectile_parallel', 'Alvos ao mesmo tempo', 'desligado = um projétil depois do outro'),
+      on('anim_projectile_rotate', 'Girar para o alvo', 'desligado = só espelha para o lado do alvo'),
+      on('anim_projectile_flip', 'Espelhar (flip H)', 'alvo à esquerda: espelha em vez de virar de cabeça para baixo'),
+      size('anim_projectile_scale', 'multiplica o tamanho do projétil'),
+      s('anim_projectile_speed', 'Velocidade', 'casas por segundo, da origem ao alvo', 2, 30, 0.5),
+    ],
+  },
+  {
+    id: 'status', title: 'Status', note: 'Presa ao alvo enquanto a condição durar.',
+    specs: [
+      on('anim_status_loop', 'Repetir enquanto durar', 'desligado = toca uma vez quando a condição é aplicada'),
+      on('anim_status_flip', 'Espelhar (flip H)', 'vira como o token'),
+      on('anim_status_fit_actor', 'Cobrir o token', 'efeito com personagem é redimensionado para cobrir a criatura'),
+      size('anim_status_scale', 'multiplica o tamanho da animação'),
+    ],
+  },
+]
+export const CONFIG_SPECS: ConfigSpec[] = [...CONFIG_GROUPS, ...ANIM_MODE_GROUPS].flatMap(g => g.specs)
