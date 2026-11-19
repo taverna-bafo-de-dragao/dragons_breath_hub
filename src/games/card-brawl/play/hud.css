@@ -29,7 +29,8 @@
 .hud-ins .ins { flex: 1; }
 /* a HUD do jogador com o cemitério ao lado; a do oponente com o dele (de cabeça para baixo) à esquerda */
 .hud-me, .hud-foe-row { position: relative; }
-.hud-me > .sp, .hud-foe-row > .sp { width: 100%; }
+/* as HUDs têm sempre a altura de uma carta da mão (o que passar rola por dentro) */
+.hud-me > .sp, .hud-foe-row > .sp { width: 100%; height: var(--card-h); box-sizing: border-box; overflow-y: auto; }
 /* o cemitério fica fora da coluna, colado ao painel: o do jogador à direita, o do oponente à esquerda */
 .cbm .hud-me > .grave-wrap { position: absolute; left: calc(100% + 8px); bottom: 0; }
 .cbm .hud-foe-row > .grave-wrap { position: absolute; right: calc(100% + 8px); top: 0; }
