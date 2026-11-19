@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // O cemitério de um invocador, ao lado da HUD dele: a carta do topo (pequena, apagada) e quantas
-// cartas há. O do oponente fica de cabeça para baixo, como a mão dele. Clicar abre a lista (a mais
-// recente primeiro); cada nome abre a carta no inspetor.
+// cartas há. Clicar abre a lista (a mais
+// recente primeiro); cada nome abre a carta no inspetor. O do oponente é igual, só a lista abre para baixo.
 import { computed, ref } from 'vue'
 import GameCard from './GameCard.vue'
 import GameIcon from '../GameIcon.vue'
@@ -37,8 +37,6 @@ const open = ref(false)
 .grave-top :deep(.gc) { width: var(--card-w, 136px); height: var(--card-h, 216px); }
 .grave-empty { position: absolute; inset: 0; display: grid; place-items: center; color: #6b7280; }
 .grave-pile > b { position: absolute; left: 0; right: 0; bottom: 6px; font: 40px/1 var(--font-display); color: var(--ink); text-shadow: 2px 2px 0 #000; text-align: center; }
-/* o do oponente: de cabeça para baixo (a lista não vira) */
-.grave-wrap.foe .grave-pile { transform: rotate(180deg); box-shadow: -3px -3px 0 #000; }
 
 .grave-list { position: absolute; left: 0; bottom: calc(100% + 4px); z-index: 6; width: 220px; max-height: 280px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; background: var(--panel); border: 1px solid var(--line-2); border-radius: 4px; box-shadow: 4px 4px 0 #000; }
 .grave-wrap.foe .grave-list { left: auto; right: 0; bottom: auto; top: calc(100% + 4px); }
