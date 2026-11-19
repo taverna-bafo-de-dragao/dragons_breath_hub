@@ -1867,32 +1867,37 @@ export class BoardScene {
     const beyond = player === 0 ? HEIGHT : -1
     const attacker = attackerId ? this.tokenMap.get(attackerId) : null
     const c = attackerId ? this.ctl.state.getCreature(attackerId) : null
-    // o ataque padrão do elemento de quem bate (Mestre > Animações), tocado no avatar
-    const step = defaultAnim('attack', c ? c.getAttackElement() : 0)
-    const row = step.color ?? RED_ROW
+    const card = c?.card as any
+    // a sequência de ataque da criatura tem prioridade; sem folha própria, o ataque padrão do
+    // elemento de quem bate (Mestre > Animações), como no ataque a outra criatura
+    const el = c ? c.getAttackElement() : 0
+    const defaults = defaultChain('attack', el)
+    const steps = card?.attack_animation_enabled === false ? [] : card ? this.chainSteps(card, 'attack', defaults) : defaults
+    const fallbackRow = defaultAnim('attack', el).color ?? RED_ROW
     if (attacker) this.lungeAt(attackerId!, { x: attacker.target.x, y: beyond * s, extent: 1 })
-    const rows = step.animation && !isPixelFx(step.animation) ? await this.sheetByPath(step.animation) : null
-    const frames = rows?.[row]?.length ?? 0
-    const fps = Math.max(1, step.fps ?? CONFIG.anim_fps)
-    // projétil: voa do atacante até o avatar; o avatar só mostra o golpe (o selo)
-    const mode = step.animation ? step.mode ?? await autoMode(step.animation) : 'target'
-    playSound(step.sound)
-    if (mode === 'projectile' && attacker && step.animation) {
-      // o projétil voa por cima do tabuleiro e dos painéis até o avatar
-      const from = this.creatureOrigin(attackerId!)
-      if (from) await this.screen.fly(step, this.screenPoint(from.point), this.avatarScreen(player, step.aim), this.cellOnScreen())
-      await this.avatarDamage(player, amount, hp)
-      return
-    }
-    const pixel = isPixelFx(step.animation) ? { id: pixelFxId(step.animation!), color: step.color } : undefined
-    const name = pixel ? undefined : step.animation?.split('/').pop()?.replace(/\.png$/i, '')
-    const tinted = tintNumber(step.tint) !== null
-    if (step.animation) {
-      // o golpe no avatar; depois dele, o Dano (e só então a vida cai)
+    let waited = false
+    for (const step of steps) {
+      if (!step.animation) continue
+      const mode = step.mode ?? await autoMode(step.animation)
+      playSound(step.sound)
+      // projétil: voa do atacante até o avatar; os outros tipos tocam sobre o avatar
+      if (mode === 'projectile' && attacker) {
+        const from = this.creatureOrigin(attackerId!)
+        if (from) await this.screen.fly(step, this.screenPoint(from.point), this.avatarScreen(player, step.aim), this.cellOnScreen())
+        waited = true
+        continue
+      }
+      const pixel = isPixelFx(step.animation) ? { id: pixelFxId(step.animation), color: step.color } : undefined
+      const name = pixel ? undefined : step.animation.split('/').pop()?.replace(/\.png$/i, '')
+      const tinted = tintNumber(step.tint) !== null
+      const row = step.color ?? fallbackRow
+      const fps = Math.max(1, step.fps ?? CONFIG.anim_fps)
       this.ctl.ui.summonerFx[player] = { key: ++this.fxKey, src: name ? `${FX_BASE}all/${name}.webp` : undefined, pixel, tint: step.tint ?? null, row: tinted ? WHITE_ROW : row, fps }
-      let ms = frames ? (frames / fps) * 1000 : 0
+      let ms = 0
       if (pixel) ms = (((await loadPixelFx(pixel.id))?.meta?.duration ?? 1) / Math.max(0.1, CONFIG.anim_pixelfx_speed)) * 1000
-      await this.wait(Math.max(CONFIG.anim_summoner_hit, ms))
+      else ms = (((await this.sheetByPath(step.animation))?.[row]?.length ?? 0) / fps) * 1000
+      await this.wait(waited ? ms : Math.max(CONFIG.anim_summoner_hit, ms))
+      waited = true
     }
     await this.avatarDamage(player, amount, hp)
   }

@@ -63,7 +63,7 @@ const typeIcon = (s: BlockSource) => { const card = CARDS.get(s.cardId); return 
             <span>{{ b.text }}</span>
           </div>
           <div v-if="b.source" class="ins-mod-src" :class="{ mine: b.source.mine === true, theirs: b.source.mine === false }" :title="'Origem: ' + b.source.name">
-            <SpriteAnim v-if="sprite(b.source)" :sprite="sprite(b.source)!" :scale="fitAvatar(sprite(b.source)!, 64)" />
+            <SpriteAnim v-if="sprite(b.source)" :sprite="sprite(b.source)!" :scale="fitAvatar(sprite(b.source)!, 32)" />
             <UserRound v-else-if="b.source.kind === 'player'" :size="20" />
             <GameIcon v-else :name="typeIcon(b.source)" :size="20" />
             <small>{{ b.source.name }}</small>
@@ -89,7 +89,7 @@ const typeIcon = (s: BlockSource) => { const card = CARDS.get(s.cardId); return 
 .ins-mod.up .ins-mod-body b { color: var(--cb, #8be04e); }
 .ins-mod.down .ins-mod-body b { color: #ff6b5e; }
 .ins-mod-tag { font: 700 9px var(--font-ui); letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-3); }
-.ins-mod-src { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 80px; text-align: center; color: var(--ink-2); }
+.ins-mod-src { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: 74px; text-align: center; color: var(--ink-2); }
 .ins-mod-src small { font: 600 9px/1.2 var(--font-ui); color: var(--ink-3); overflow-wrap: anywhere; }
 .ins-mod-src.mine small { color: var(--cb, #8be04e); }
 .ins-mod-src.theirs small { color: var(--foe, #ff5a4f); }
