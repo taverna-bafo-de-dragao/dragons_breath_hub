@@ -3,7 +3,7 @@
 // o texto e a origem (a criatura ou a carta que causou). A carta impressa fica intacta acima.
 import { CARD_TYPE_LABELS, ELEMENT_LABELS } from '../engine/enums'
 import { cardType, isCreature, isEquipment } from '../engine/cards'
-import { classEffectDescription, classEffectLabel } from '../engine/classEffects'
+import { attackRange, classEffectDescription, classEffectLabel } from '../engine/classEffects'
 import { statusDescription, statusLabel } from '../engine/statuses'
 import { describeEffect } from '../engine/effects'
 import type { ChangeSource, CreatureChange, CreatureInstance } from '../engine/creature'
@@ -58,19 +58,50 @@ const STATS = [
   { key: 'range', icon: 'Alcance', name: 'Alcance' },
 ] as const
 
-/** Um bloco por atributo alterado (só os que mudaram). */
-function statBlocks(ch: CreatureChange, tag: string): (BlockBody & { stat: string })[] {
-  const by = ch.status >= 0 ? ` por ${statusLabel(ch.status)}` : ''
-  return STATS.filter(s => ch[s.key]).map(s => {
-    const n = ch[s.key]
-    return { stat: s.key, icon: s.icon, tag, tone: n > 0 ? 'up' : 'down', title: `${s.name} ${signed(n)}`, text: `${n > 0 ? 'Bônus' : 'Penalidade'}${by}.` }
-  })
+type StatKey = typeof STATS[number]['key']
+
+/**
+ * Um bloco por atributo que mudou, com a diferença real entre o valor de agora e o impresso (ATK 2 que
+ * virou 5: ATK +3). A origem é quem mais contribuiu; o texto lista cada contribuição.
+ */
+function attributeBlocks(c: CreatureInstance, src: (s: ChangeSource) => BlockSource | null): ChangeBlock[] {
+  const now: Record<StatKey, number> = {
+    atk: c.getAtk() - c.card.atk,
+    def: c.getMaxDef() - c.card.def,
+    vel: c.getMoveBudget() - c.card.vel,
+    // o alcance que vem de efeitos de classe (Alcance, por exemplo) aparece no bloco do efeito
+    range: c.getAttackRange() - Math.max(1, attackRange(c.getClassEffects())),
+  }
+  const out: ChangeBlock[] = []
+  for (const s of STATS) {
+    const delta = now[s.key]
+    if (!delta) continue
+    const parts: { name: string; n: number; source: BlockSource | null }[] = []
+    for (const ch of [...c.changes, ...c.auraChanges]) {
+      if (ch.kind !== 'stat' || !ch[s.key]) continue
+      const from = src(ch.source)
+      const by = ch.status >= 0 ? statusLabel(ch.status) : from?.name ?? 'Efeito'
+      parts.push({ name: by, n: ch[s.key], source: from })
+    }
+    for (const card of c.equipment) {
+      const n = isEquipment(card) ? (card[`${s.key}_bonus` as 'atk_bonus'] ?? 0) : 0
+      if (n) parts.push({ name: card.display_name, n, source: { kind: 'card', cardId: card.id, name: card.display_name, mine: null } })
+    }
+    const main = [...parts].sort((x, y) => Math.abs(y.n) - Math.abs(x.n))[0]
+    out.push({
+      key: `stat-${s.key}`, icon: s.icon, tag: 'Atributo', tone: delta > 0 ? 'up' : 'down',
+      title: `${s.name} ${signed(delta)}`,
+      text: parts.length ? parts.map(p => `${p.name} ${signed(p.n)}`).join(' · ') : (delta > 0 ? 'Bônus.' : 'Penalidade.'),
+      source: main?.source ?? null,
+    })
+  }
+  return out
 }
 
-/** Bloco de uma mudança que não é de atributo (os de atributo saem de statBlocks). */
+/** Bloco de uma mudança que não é de atributo (os de atributo saem de attributeBlocks). */
 function changeBlock(ch: CreatureChange, tag: string): BlockBody {
   switch (ch.kind) {
-    case 'stat': return statBlocks(ch, tag)[0]
+    case 'stat': return { icon: 'DEF', title: '', text: '', tone: '', tag }
     case 'grant': { const n = classEffectLabel(ch.effect); return { icon: n, title: `Ganhou ${n}`, text: classEffectDescription(ch.effect), tone: 'up', tag } }
     case 'revoke': { const n = classEffectLabel(ch.effect); return { icon: n, title: `Perdeu ${n}`, text: classEffectDescription(ch.effect), tone: 'down', tag } }
     case 'element': { const n = ELEMENT_LABELS[ch.element] ?? '?'; return { icon: n, title: `Elemento: ${n}`, text: `A criatura passa a ser de ${n} (energia e filtros).`, tone: '', tag } }
@@ -91,7 +122,7 @@ function gearText(card: CardData, lookup: (id: string) => CardData | null | unde
   return [...parts, ...fx].join(' · ') || CARD_TYPE_LABELS[cardType(card)]
 }
 
-/** Os blocos de mudança de uma criatura em campo, na ordem: dano, condições, mudanças, auras, equipamentos, habilidades. */
+/** Os blocos de mudança de uma criatura em campo, na ordem: dano, condições, atributos, mudanças, auras, equipamentos, habilidades. */
 export function creatureChanges(c: CreatureInstance, state: MatchState, human: number, lookup: (id: string) => CardData | null | undefined): ChangeBlock[] {
   const out: ChangeBlock[] = []
   const src = (s: ChangeSource) => sourceBlock(s, c, state, human, lookup)
@@ -108,9 +139,9 @@ export function creatureChanges(c: CreatureInstance, state: MatchState, human: n
       source: src({ creatureId: s.sourceCreatureId, cardId: s.sourceCardId, player: s.sourcePlayer }),
     })
   })
+  out.push(...attributeBlocks(c, src))
   const push = (ch: CreatureChange, key: string, tag: string) => {
-    if (ch.kind === 'stat') for (const b of statBlocks(ch, tag)) out.push({ key: `${key}-${b.stat}`, icon: b.icon, title: b.title, text: b.text, tone: b.tone, tag: b.tag, source: src(ch.source) })
-    else out.push({ key, ...changeBlock(ch, tag), source: src(ch.source) })
+    if (ch.kind !== 'stat') out.push({ key, ...changeBlock(ch, tag), source: src(ch.source) })
   }
   c.changes.forEach((ch, i) => push(ch, `c${i}`, 'Efeito'))
   c.auraChanges.forEach((ch, i) => push(ch, `a${i}`, 'Aura'))

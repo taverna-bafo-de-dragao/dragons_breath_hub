@@ -97,7 +97,7 @@ describe('origem das mudanças', () => {
     ctx.targets = [target]
     applyEffect(fx('StatModifierEffect', { atk_delta: -1 }), ctx)
     const blocks = creatureChanges(target, m.state, 0, id => CARDS.get(id))
-    const stat = blocks.find(b => b.tag === 'Efeito')!
+    const stat = blocks.find(b => b.tag === 'Atributo')!
     expect(stat.tone).toBe('down')
     expect(stat.source).toMatchObject({ kind: 'creature', cardId: giver.card.id, mine: false })
     // a penalidade aparece uma vez só (no bloco do efeito), sem linha de atributo repetida
@@ -111,9 +111,28 @@ describe('origem das mudanças', () => {
     const ctx = context(m, 0)
     ctx.targets = [target]
     applyEffect(fx('StatModifierEffect', { atk_delta: 2, vel_delta: -1 }), ctx)
-    const effects = creatureChanges(target, m.state, 0, id => CARDS.get(id)).filter(b => b.tag === 'Efeito')
+    const effects = creatureChanges(target, m.state, 0, id => CARDS.get(id)).filter(b => b.tag === 'Atributo')
     expect(effects.map(b => [b.title, b.tone])).toEqual([['ATK +2', 'up'], ['VEL −1', 'down']])
     expect(new Set(effects.map(b => b.key)).size).toBe(2)
+  })
+
+  it('o atributo mostra a diferença real, somando as origens (ATK 2 → 5: ATK +3)', () => {
+    const m = match()
+    const target = place(m, 'goblin_archer', 0, at(4, 9))
+    const giver = place(m, 'goblin_fighter', 0, at(5, 9))
+    const a = context(m, 0)
+    a.targets = [target]
+    applyEffect(fx('StatModifierEffect', { atk_delta: 1 }), a)
+    const b = context(m, 0)
+    b.sourceCreature = giver
+    b.sourceCard = giver.card
+    b.targets = [target]
+    applyEffect(fx('StatModifierEffect', { atk_delta: 2 }), b)
+    const atk = creatureChanges(target, m.state, 0, id => CARDS.get(id)).filter(x => x.icon === 'ATK corpo a corpo')
+    expect(atk).toHaveLength(1)
+    expect(atk[0].title).toBe(`ATK +${target.getAtk() - target.card.atk}`)
+    expect(atk[0].title).toBe('ATK +3')
+    expect(atk[0].source).toMatchObject({ cardId: giver.card.id })
   })
 
   it('penalidade de DEF aparece uma vez; o dano sofrido tem a linha própria', () => {

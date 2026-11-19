@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // Resultado da partida: placar detalhado (porte de match_score.gd) e o que entrou no progresso:
-// moedas, EXP de conta, níveis, maestria da habilidade e o espólio da vitória.
+// o baú com moedas, EXP de conta e o espólio da vitória (ResultLoot), níveis e maestria.
 import { CONFIG } from '../engine/config'
 import { computed } from 'vue'
-import { Coins, Sparkles, Gift, TrendingUp, Star } from 'lucide-vue-next'
+import { TrendingUp, Star } from 'lucide-vue-next'
 
 import { skillById } from '../engine/economy/levels'
-import GameCard from './GameCard.vue'
 import CountUp from './CountUp.vue'
+import ResultLoot from './ResultLoot.vue'
 import type { MatchController } from './controller'
 
 const props = defineProps<{ ctl: MatchController }>()
@@ -43,17 +43,10 @@ const mastery = computed(() => {
         <tr v-if="!s.won" class="res-cut"><th>Derrota</th><td>fica com {{ CONFIG.score_defeat_share * 100 }}% do total</td><td class="res-pts">×{{ CONFIG.score_defeat_share }}</td></tr>
         <tr class="res-total"><th>Total</th><td></td><td class="res-pts"><CountUp :value="s.total" :delay="(rows.length + 1) * STAGGER" /></td></tr>
       </tbody></table>
-      <div class="res-gain">
-        <span><Coins :size="18" /> <b><CountUp :value="s.coins" prefix="+" :delay="(rows.length + 2) * STAGGER" /></b> moedas</span>
-        <span><Sparkles :size="18" /> <b><CountUp :value="s.accountExp" prefix="+" :delay="(rows.length + 3) * STAGGER" /></b> EXP de conta</span>
-      </div>
+      <ResultLoot :coins="s.coins" :exp="s.accountExp" :spoils="r?.spoils ?? null" :foe="foe" :delay="(rows.length + 2) * STAGGER" />
       <div v-if="level || mastery" class="res-news">
         <span v-if="level"><TrendingUp :size="16" /> Nível de conta {{ level }}!</span>
         <span v-if="mastery"><Star :size="16" /> {{ mastery }}</span>
-      </div>
-      <div v-if="r?.spoils" class="res-spoils">
-        <span class="res-spoils-label"><Gift :size="16" /> Espólio: uma carta do baralho de {{ foe }}</span>
-        <div class="res-spoils-card"><GameCard :id="r.spoils" :playable="true" /></div>
       </div>
       <div v-if="ctl.setup.rewardRules" class="cbm-end-actions">
         <button class="cb-btn primary" @click="emit('exit')">Continuar</button>

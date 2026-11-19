@@ -185,9 +185,6 @@
 .res-cut .res-pts { color: var(--foe); }
 .res-total th, .res-total td { border-bottom: 0; }
 .res-total .res-pts { font-size: 34px; color: var(--cb); }
-.res-gain { display: flex; justify-content: center; gap: 22px; font: 600 15px var(--font-ui); color: var(--ink-2); }
-.res-gain span { display: inline-flex; align-items: center; gap: 6px; }
-.res-gain b { font: 26px/1 var(--font-display); color: var(--ink); }
 .res-note { font-size: 13px !important; color: var(--ink-3) !important; margin: 10px 0 0; }
 .gc-art.has-splash { background-size: cover; background-position: center 30%; image-rendering: auto; }
 
