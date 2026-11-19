@@ -100,6 +100,18 @@ describe('origem das mudanças', () => {
     const stat = blocks.find(b => b.tag === 'Efeito')!
     expect(stat.tone).toBe('down')
     expect(stat.source).toMatchObject({ kind: 'creature', cardId: giver.card.id, mine: false })
-    expect(blocks.find(b => b.tag === 'Atributos')).toBeTruthy()
+    const now = blocks.filter(b => b.tag === 'Atributo')
+    expect(now.map(b => b.title)).toEqual([`ATK ${target.card.atk - 1}`])
+  })
+
+  it('cada atributo alterado vira um bloco próprio; os que não mudaram não aparecem', () => {
+    const m = match()
+    const target = place(m, 'goblin_archer', 0, at(4, 9))
+    const ctx = context(m, 0)
+    ctx.targets = [target]
+    applyEffect(fx('StatModifierEffect', { atk_delta: 2, vel_delta: -1 }), ctx)
+    const effects = creatureChanges(target, m.state, 0, id => CARDS.get(id)).filter(b => b.tag === 'Efeito')
+    expect(effects.map(b => [b.title, b.tone])).toEqual([['ATK +2', 'up'], ['VEL −1', 'down']])
+    expect(new Set(effects.map(b => b.key)).size).toBe(2)
   })
 })

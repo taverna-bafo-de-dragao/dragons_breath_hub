@@ -3,7 +3,7 @@
 // o texto e a origem (a criatura ou a carta que causou). A carta impressa fica intacta acima.
 import { CARD_TYPE_LABELS, ELEMENT_LABELS } from '../engine/enums'
 import { cardType, isCreature, isEquipment } from '../engine/cards'
-import { classEffectDescription, classEffectLabel } from '../engine/classEffects'
+import { attackRange, classEffectDescription, classEffectLabel } from '../engine/classEffects'
 import { statusDescription, statusLabel } from '../engine/statuses'
 import { describeEffect } from '../engine/effects'
 import type { ChangeSource, CreatureChange, CreatureInstance } from '../engine/creature'
@@ -48,22 +48,29 @@ export function sourceBlock(src: ChangeSource, self: CreatureInstance, state: Ma
   return null
 }
 
-function statBlock(ch: CreatureChange, tag: string): Pick<ChangeBlock, 'icon' | 'title' | 'text' | 'tone' | 'tag'> {
-  const parts: [string, number][] = [['ATK', ch.atk], ['DEF', ch.def], ['VEL', ch.vel], ['Alcance', ch.range]]
-  const shown = parts.filter(([, n]) => n)
-  const total = shown.reduce((n, [, v]) => n + v, 0)
-  const icon = ch.atk ? 'ATK corpo a corpo' : ch.def ? 'DEF' : ch.vel ? 'VEL' : 'Alcance'
+type BlockBody = Pick<ChangeBlock, 'icon' | 'title' | 'text' | 'tone' | 'tag'>
+
+/** Ícone e nome de cada atributo. */
+const STATS = [
+  { key: 'atk', icon: 'ATK corpo a corpo', name: 'ATK' },
+  { key: 'def', icon: 'DEF', name: 'DEF' },
+  { key: 'vel', icon: 'VEL', name: 'VEL' },
+  { key: 'range', icon: 'Alcance', name: 'Alcance' },
+] as const
+
+/** Um bloco por atributo alterado (só os que mudaram). */
+function statBlocks(ch: CreatureChange, tag: string): (BlockBody & { stat: string })[] {
   const by = ch.status >= 0 ? ` por ${statusLabel(ch.status)}` : ''
-  return {
-    icon, tag, tone: total > 0 ? 'up' : total < 0 ? 'down' : '',
-    title: shown.map(([k, n]) => `${k} ${signed(n)}`).join(' · '),
-    text: `${total >= 0 ? 'Bônus' : 'Penalidade'}${by}.`,
-  }
+  return STATS.filter(s => ch[s.key]).map(s => {
+    const n = ch[s.key]
+    return { stat: s.key, icon: s.icon, tag, tone: n > 0 ? 'up' : 'down', title: `${s.name} ${signed(n)}`, text: `${n > 0 ? 'Bônus' : 'Penalidade'}${by}.` }
+  })
 }
 
-function changeBlock(ch: CreatureChange, tag: string): Pick<ChangeBlock, 'icon' | 'title' | 'text' | 'tone' | 'tag'> {
+/** Bloco de uma mudança que não é de atributo (os de atributo saem de statBlocks). */
+function changeBlock(ch: CreatureChange, tag: string): BlockBody {
   switch (ch.kind) {
-    case 'stat': return statBlock(ch, tag)
+    case 'stat': return statBlocks(ch, tag)[0]
     case 'grant': { const n = classEffectLabel(ch.effect); return { icon: n, title: `Ganhou ${n}`, text: classEffectDescription(ch.effect), tone: 'up', tag } }
     case 'revoke': { const n = classEffectLabel(ch.effect); return { icon: n, title: `Perdeu ${n}`, text: classEffectDescription(ch.effect), tone: 'down', tag } }
     case 'element': { const n = ELEMENT_LABELS[ch.element] ?? '?'; return { icon: n, title: `Elemento: ${n}`, text: `A criatura passa a ser de ${n} (energia e filtros).`, tone: '', tag } }
@@ -89,13 +96,17 @@ export function creatureChanges(c: CreatureInstance, state: MatchState, human: n
   const out: ChangeBlock[] = []
   const src = (s: ChangeSource) => sourceBlock(s, c, state, human, lookup)
 
-  // atributos agora, quando diferem do impresso (ou a criatura está ferida)
-  const atk = c.getAtk(), vel = c.getMoveBudget(), max = c.getMaxDef(), def = c.currentDef, range = c.getAttackRange()
-  if (atk !== c.card.atk || vel !== c.card.vel || max !== c.card.def || def !== max) {
-    const bits = [`ATK ${atk}`, `DEF ${def}/${max}`, `VEL ${vel}`]
-    if (range > 1) bits.push(`Alcance ${range}`)
-    out.push({ key: 'now', icon: 'DEF', title: 'Agora', text: bits.join(' · ') + (def < max ? ` · ${max - def} de dano` : ''), tone: def < max ? 'down' : '', tag: 'Atributos', source: null })
-  }
+  // atributos agora: uma linha por atributo que difere do impresso (e a DEF, se ferida)
+  const now = (stat: string, icon: string, title: string, text: string, tone: ChangeBlock['tone']) =>
+    out.push({ key: `now-${stat}`, icon, title, text, tone, tag: 'Atributo', source: null })
+  const atk = c.getAtk(), vel = c.getMoveBudget(), max = c.getMaxDef(), def = c.currentDef
+  const range = c.getAttackRange(), baseRange = Math.max(1, attackRange(c.card.class_effects ?? []))
+  const diff = (n: number, printed: number): ChangeBlock['tone'] => (n > printed ? 'up' : n < printed ? 'down' : '')
+  if (atk !== c.card.atk) now('atk', 'ATK corpo a corpo', `ATK ${atk}`, `Impresso: ${c.card.atk}.`, diff(atk, c.card.atk))
+  if (max !== c.card.def) now('defmax', 'DEF', `DEF máxima ${max}`, `Impressa: ${c.card.def}.`, diff(max, c.card.def))
+  if (def < max) now('def', 'DEF', `DEF ${def}/${max}`, `${max - def} de dano.`, 'down')
+  if (vel !== c.card.vel) now('vel', 'VEL', `VEL ${vel}`, `Impressa: ${c.card.vel}.`, diff(vel, c.card.vel))
+  if (range !== baseRange) now('range', 'Alcance', `Alcance ${range}`, `Impresso: ${baseRange}.`, diff(range, baseRange))
 
   c.statuses.forEach((s, i) => {
     const name = statusLabel(s.id)
@@ -105,8 +116,12 @@ export function creatureChanges(c: CreatureInstance, state: MatchState, human: n
       source: src({ creatureId: s.sourceCreatureId, cardId: s.sourceCardId, player: s.sourcePlayer }),
     })
   })
-  c.changes.forEach((ch, i) => out.push({ key: `c${i}`, ...changeBlock(ch, 'Efeito'), source: src(ch.source) }))
-  c.auraChanges.forEach((ch, i) => out.push({ key: `a${i}`, ...changeBlock(ch, 'Aura'), source: src(ch.source) }))
+  const push = (ch: CreatureChange, key: string, tag: string) => {
+    if (ch.kind === 'stat') for (const b of statBlocks(ch, tag)) out.push({ key: `${key}-${b.stat}`, icon: b.icon, title: b.title, text: b.text, tone: b.tone, tag: b.tag, source: src(ch.source) })
+    else out.push({ key, ...changeBlock(ch, tag), source: src(ch.source) })
+  }
+  c.changes.forEach((ch, i) => push(ch, `c${i}`, 'Efeito'))
+  c.auraChanges.forEach((ch, i) => push(ch, `a${i}`, 'Aura'))
   c.equipment.forEach((card, i) => out.push({
     key: `e${i}`, icon: CARD_TYPE_LABELS[cardType(card)], title: card.display_name, text: gearText(card, lookup), tone: 'up', tag: 'Equipamento',
     source: { kind: 'card', cardId: card.id, name: card.display_name, mine: c.ownerIndex === human },
