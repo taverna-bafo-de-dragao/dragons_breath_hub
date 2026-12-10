@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "ultracode": true,
+  "extraKnownMarketplaces": {
+    "dragons-breath": {
+      "source": {
+        "source": "github",
+        "repo": "domini-crusader/dragons_breath_brand"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "taverna@dragons-breath": true,
+    "creative-writing-skills@cw": false,
+    "gamedev@awesome-gamedev-agent-skills": true
+  },
+  "permissions": {
+    "additionalDirectories": [
+      "C:/Projetos/dragons_breath_lore"
+    ]
+  }
+}
