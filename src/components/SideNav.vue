@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { store } from '../core/store.js'
-import { U, up } from '../core/universe.js'
+import { U, up } from '../core/sistema.js'
 import MdiIcon from './MdiIcon.vue'
 import { chapterIcon, headingIcon, pageIcon as uPageIcon } from '../core/iconmap.js'
 
@@ -53,7 +53,7 @@ function isActivePage(ch, pg) {
         </template>
       </div>
     </div>
-    <RouterLink to="/" class="sn-hub" title="Outros universos"><MdiIcon name="earth" :size="18" /> <span class="sn-lbl">Outros universos</span></RouterLink>
+    <RouterLink to="/" class="sn-hub" title="Outros sistemas"><MdiIcon name="earth" :size="18" /> <span class="sn-lbl">Outros sistemas</span></RouterLink>
     <div class="sn-foot">Ícones: <a href="https://pictogrammers.com/library/mdi/" target="_blank" rel="noopener">Material Design Icons</a> (Apache 2.0) e <a href="https://fontawesome.com" target="_blank" rel="noopener">Font Awesome Free</a> (CC BY 4.0)</div>
   </nav>
 </template>

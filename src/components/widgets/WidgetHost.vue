@@ -1,8 +1,8 @@
 <script setup>
 // Ferramentas de mesa embutidas no texto (:::widget nome). As genéricas (d20) ficam aqui;
-// cada universo acrescenta as suas em `widgets` (veja universes/*/index.js).
+// cada sistema acrescenta as suas em `widgets` (veja systems/*/index.js).
 import { computed } from 'vue'
-import { U } from '../../core/universe.js'
+import { U } from '../../core/sistema.js'
 import Vantagem from './WVantagem.vue'
 import Modificador from './WModificador.vue'
 import Salto from './WSalto.vue'

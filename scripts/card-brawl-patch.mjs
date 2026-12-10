@@ -5,7 +5,7 @@
 //   npm run patch -- --dry             mostra o que mudaria, sem gravar nada
 //
 // Entrada: public/games/card-brawl-web/patch/ e patches/card-brawl/ (fora de public, não vai para o site).
-// Depois de aplicado, o .md vai para patches/card-brawl/aplicados/ — fora de public/, para não
+// Depois de aplicado, o .md vai para patches/card-brawl/applied/ — fora de public/, para não
 // ser publicado junto com o site.
 //
 // O botão "Aplicar patch" do Mestre faz o mesmo pelo servidor de desenvolvimento (npm run dev).
@@ -18,7 +18,7 @@ import { applyPatches } from './card-brawl-patch-core.mjs'
 
 const ROOT = process.cwd()
 const INBOX = [join(ROOT, 'public/games/card-brawl-web/patch'), join(ROOT, 'patches/card-brawl')]
-const DONE = join(ROOT, 'patches/card-brawl/aplicados')
+const DONE = join(ROOT, 'patches/card-brawl/applied')
 
 const args = process.argv.slice(2)
 const dry = args.includes('--dry')

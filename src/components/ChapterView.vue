@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import Blocks from './Blocks.vue'
 import { renderTree } from '../core/render.js'
 import { store } from '../core/store.js'
-import { U, up, asset } from '../core/universe.js'
+import { U, up, asset } from '../core/sistema.js'
 import MdiIcon from './MdiIcon.vue'
 import { chapterIcon, pageIcon } from '../core/iconmap.js'
 
@@ -19,7 +19,7 @@ const arch = computed(() => isArch.value ? U()?.archetype?.find(page.value.id) :
 const levelBar = computed(() => isArch.value ? U()?.archetype?.levelBar : null)
 const wide = computed(() => page.value?.id === 'lista')
 
-// nível do herói por arquétipo (persistido), quando o universo tem seletor de nível
+// nível do herói por arquétipo (persistido), quando o sistema tem seletor de nível
 const heroLevel = computed({
   get: () => levelBar.value ? (store.heroLevel[page.value.id] ?? 1) : null,
   set: v => { if (levelBar.value) store.heroLevel[page.value.id] = v }

@@ -1,0 +1,104 @@
+{
+  "subclasses:wizard:abjuration": {
+    "Abjuration Savant": "O custo em ouro e o tempo para copiar uma magia de abjuração no seu grimório caem pela metade.",
+    "Arcane Ward": "Quando conjura uma magia de abjuração de 1º nível ou superior, você pode criar uma proteção mágica em si mesmo, que dura até você terminar um descanso longo; só pode criá-la uma vez por descanso longo. Ela tem pontos de vida iguais ao dobro do seu nível de mago + seu modificador de Inteligência e absorve o dano que você sofreria; o excedente passa para você. Com 0 pontos de vida ela continua ativa, e cada magia de abjuração de 1º nível ou superior que você conjura recupera nela o dobro do nível da magia.",
+    "Projected Ward": "Quando uma criatura que você vê a até 9 m sofre dano, use sua reação para que sua Proteção Arcana absorva esse dano; o que sobrar depois que a proteção chega a 0 vai para a criatura.",
+    "Improved Abjuration": "Você soma seu bônus de proficiência aos testes de habilidade feitos como parte de uma magia de abjuração (como Contramágica e Dissipar Magia).",
+    "Spell Resistance": "Você tem vantagem em testes de resistência contra magias e resistência ao dano causado por magias."
+  },
+  "subclasses:wizard:bladesinging": {
+    "Training in War and Song": "Você ganha proficiência com armaduras leves, com uma arma corpo a corpo de uma mão à sua escolha e na perícia Atuação.",
+    "Bladesong": "Sem armadura média ou pesada e sem escudo, você ativa a Lâmina Cantante como ação bônus por 1 minuto. Enquanto dura, você soma seu modificador de Inteligência (mínimo +1) à CA e aos testes de Constituição para manter concentração, ganha +3 m de deslocamento e tem vantagem em testes de Destreza (Acrobacia). Termina se você ficar incapacitado, vestir armadura média ou pesada ou escudo, ou atacar com uma arma usando as duas mãos; você também pode encerrá-la a qualquer momento. Usos iguais ao bônus de proficiência por descanso longo.",
+    "Extra Attack": "Ao usar a ação de Ataque, você ataca duas vezes; um desses ataques pode ser trocado por um truque.",
+    "Song of Defense": "Com a Lâmina Cantante ativa, quando sofrer dano, use sua reação e gaste um espaço de magia para reduzir esse dano em 5 vezes o nível do espaço.",
+    "Song of Victory": "Com a Lâmina Cantante ativa, você soma seu modificador de Inteligência (mínimo +1) ao dano dos seus ataques corpo a corpo com arma."
+  },
+  "subclasses:wizard:chronurgy": {
+    "Chronal Shift": "Depois de ver o resultado de uma jogada de ataque, teste de habilidade ou teste de resistência feito por você ou por uma criatura que você vê a até 9 m, use sua reação para obrigar a refazer a rolagem; vale o novo resultado. 2 usos por descanso longo.",
+    "Temporal Awareness": "Você soma seu modificador de Inteligência às jogadas de iniciativa.",
+    "Momentary Stasis": "Como ação, escolha uma criatura Grande ou menor que você vê a até 18 m; ela faz um teste de resistência de Constituição contra sua CD de magia. Se falhar, fica incapacitada e com deslocamento 0 até o fim do seu próximo turno ou até sofrer dano. Usos iguais ao seu modificador de Inteligência (mínimo 1) por descanso longo.",
+    "Arcane Abeyance": "Ao conjurar uma magia de 4º nível ou inferior usando um espaço, você pode guardá-la numa conta minúscula (CA 15, 1 ponto de vida, imune a dano psíquico e de veneno) por 1 hora. Quem segura a conta pode liberar a magia como ação, usando seu bônus de ataque e sua CD de magia. Se a conta for destruída ou o tempo acabar, a magia se perde. Uma vez por descanso curto ou longo.",
+    "Convergent Future": "Quando você ou uma criatura que você vê a até 18 m fizer uma jogada de ataque, teste de habilidade ou teste de resistência, use sua reação para ignorar o dado e definir o resultado como o mínimo necessário para sucesso ou um a menos. Cada uso lhe dá um nível de exaustão, que só sai com descanso longo."
+  },
+  "subclasses:wizard:conjuration": {
+    "Conjuration Savant": "O custo em ouro e o tempo para copiar uma magia de conjuração no seu grimório caem pela metade.",
+    "Minor Conjuration": "Como ação, você cria um objeto inanimado e não mágico que já viu, com até 90 cm de lado e 5 kg, na sua mão ou num espaço livre a até 3 m. Ele emite penumbra num raio de 1,5 m e some após 1 hora, se você usar o traço de novo ou se causar ou sofrer dano.",
+    "Benign Transportation": "Como ação, você se teleporta até 9 m para um espaço livre que veja, ou troca de lugar com uma criatura voluntária Pequena ou Média nesse alcance. Recupera o uso ao terminar um descanso longo ou ao conjurar uma magia de conjuração de 1º nível ou superior.",
+    "Focused Conjuration": "Enquanto você se concentra numa magia de conjuração, sofrer dano não quebra sua concentração.",
+    "Durable Summons": "Criaturas que você invoca ou cria com magias de conjuração recebem 30 pontos de vida temporários."
+  },
+  "subclasses:wizard:divination": {
+    "Divination Savant": "O custo em ouro e o tempo para copiar uma magia de adivinhação no seu grimório caem pela metade.",
+    "Portent": "Ao terminar um descanso longo, role dois d20 e anote os resultados. Você pode substituir qualquer jogada de ataque, teste de resistência ou teste de habilidade feito por você ou por uma criatura que você vê por um desses valores, decidindo antes da rolagem. Cada valor é usado uma vez, no máximo um por turno, e os que sobrarem se perdem no próximo descanso longo.",
+    "Expert Divination": "Ao conjurar uma magia de adivinhação de 2º nível ou superior com um espaço, você recupera um espaço de magia gasto de nível menor que o da magia e no máximo de 5º nível.",
+    "The Third Eye": "Como ação, escolha um benefício até ficar incapacitado ou fazer um descanso: visão no escuro de 18 m, ver o Plano Etéreo a até 18 m, ler qualquer idioma, ou ver criaturas e objetos invisíveis a até 3 m na sua linha de visão. Uma vez por descanso curto ou longo.",
+    "Greater Portent": "Você passa a rolar três d20 para o Presságio, em vez de dois."
+  },
+  "subclasses:wizard:enchantment": {
+    "Enchantment Savant": "O custo em ouro e o tempo para copiar uma magia de encantamento no seu grimório caem pela metade.",
+    "Hypnotic Gaze": "Como ação, escolha uma criatura a até 1,5 m que possa vê-lo ou ouvi-lo; ela faz um teste de resistência de Sabedoria contra sua CD de magia. Se falhar, fica enfeitiçada até o fim do seu próximo turno, com deslocamento 0 e incapacitada; você pode gastar a ação nos turnos seguintes para prolongar. Termina se você se afastar mais de 1,5 m, se ela não puder vê-lo nem ouvi-lo, ou se sofrer dano. Depois que o efeito termina (ou se ela passar), você não pode usá-lo nela de novo até um descanso longo.",
+    "Instinctive Charm": "Quando uma criatura que você vê a até 9 m faz uma jogada de ataque contra você, use sua reação antes de saber o resultado: ela faz um teste de resistência de Sabedoria contra sua CD de magia e, se falhar, deve atacar a criatura mais próxima dela (exceto você e ela mesma) dentro do alcance. Se passar, fica imune a este traço até você terminar um descanso longo. Criaturas imunes a enfeitiçamento não são afetadas.",
+    "Split Enchantment": "Ao conjurar uma magia de encantamento de 1º nível ou superior que afeta só uma criatura, você pode fazê-la afetar uma segunda criatura.",
+    "Alter Memories": "Ao enfeitiçar criaturas com uma magia de encantamento, você pode fazer uma delas não perceber que foi enfeitiçada. Uma vez antes de a magia acabar, como ação, faça essa criatura realizar um teste de resistência de Inteligência contra sua CD de magia; se falhar, ela esquece até 1 + seu modificador de Carisma (mínimo 1) horas, limitado à duração da magia."
+  },
+  "subclasses:wizard:graviturgy": {
+    "Adjust Density": "Como ação, escolha uma criatura ou objeto Grande ou menor (Enorme ou menor no 10º nível) a até 9 m e dobre ou reduza à metade seu peso por até 1 minuto, exigindo concentração. Peso reduzido: +3 m de deslocamento, salto dobrado e desvantagem em testes de Força e testes de resistência de Força. Peso dobrado: -3 m de deslocamento e vantagem em testes de Força e testes de resistência de Força.",
+    "Gravity Well": "Ao conjurar uma magia numa criatura, você pode movê-la 1,5 m para um espaço livre à sua escolha se ela for voluntária, se a magia a acertar com um ataque ou se ela falhar no teste de resistência da magia.",
+    "Violent Attraction": "Quando uma criatura que você vê a até 18 m acerta um ataque com arma, use sua reação para somar {{damage info|1d10|weapon}} ao dano. Ou, quando uma criatura a até 18 m sofre dano de queda, use sua reação para somar {{damage info|2d10|bludgeoning}}. Usos iguais ao seu modificador de Inteligência (mínimo 1) por descanso longo.",
+    "Event Horizon": "Como ação, você emite um campo gravitacional por até 1 minuto, com concentração. Cada criatura hostil que começar o turno a até 9 m de você sofre {{damage info|2d10|force|save = Força|save effect = half}}; se falhar, fica com deslocamento 0 até o início do próximo turno; se passar, cada 30 cm de movimento nesse turno custam 60 cm extras. Uma vez por descanso longo, ou gaste um espaço de magia de 3º nível ou superior para usar de novo."
+  },
+  "subclasses:wizard:illusion": {
+    "Illusion Savant": "O custo em ouro e o tempo para copiar uma magia de ilusão no seu grimório caem pela metade.",
+    "Improved Minor Illusion": "Você aprende o truque Ilusão Menor (ou outro truque de mago, se já o souber), sem contar no seu limite. Ao conjurá-lo, você cria som e imagem ao mesmo tempo.",
+    "Malleable Illusions": "Ao conjurar uma magia de ilusão com duração de 1 minuto ou mais, você pode usar sua ação para mudar a natureza da ilusão, dentro das regras da magia, desde que consiga vê-la.",
+    "Illusory Self": "Quando uma criatura faz uma jogada de ataque contra você, use sua reação para interpor uma duplicata ilusória: o ataque erra automaticamente. Uma vez por descanso curto ou longo.",
+    "Illusory Reality": "Enquanto uma magia de ilusão de 1º nível ou superior sua estiver ativa, como ação bônus no seu turno você torna real por 1 minuto um objeto inanimado e não mágico que faça parte da ilusão. O objeto não pode causar dano nem ferir diretamente ninguém."
+  },
+  "subclasses:wizard:necromancy": {
+    "Necromancy Savant": "O custo em ouro e o tempo para copiar uma magia de necromancia no seu grimório caem pela metade.",
+    "Grim Harvest": "Uma vez por turno, ao matar uma ou mais criaturas com uma magia de 1º nível ou superior, você recupera pontos de vida iguais ao dobro do nível da magia (o triplo se for de necromancia). Matar constructos ou mortos-vivos não conta.",
+    "Undead Thralls": "Você adiciona Animar Mortos ao grimório. Ao conjurá-la, pode afetar um cadáver ou pilha de ossos extra. Mortos-vivos que você cria com magias de necromancia ganham pontos de vida máximos extras iguais ao seu nível de mago e somam seu bônus de proficiência às jogadas de dano com armas.",
+    "Inured to Undeath": "Você tem resistência a dano necrótico, e seus pontos de vida máximos não podem ser reduzidos.",
+    "Command Undead": "Como ação, escolha um morto-vivo que você vê a até 18 m; ele faz um teste de resistência de Carisma contra sua CD de magia. Se falhar, fica amistoso e obedece você até você usar este traço de novo; se passar, fica imune a ele para sempre. Com Inteligência 8 ou mais, o alvo tem vantagem no teste; com 12 ou mais, repete o teste a cada hora até se libertar."
+  },
+  "subclasses:wizard:order-of-scribes": {
+    "Wizardly Quill": "Como ação bônus, você cria uma pena mágica Minúscula na mão livre, que escreve sem tinta na cor que quiser. Com ela, copiar uma magia no grimório leva 2 minutos por nível da magia. Como ação bônus, você pode apagar com ela um texto a até 1,5 m.",
+    "Awakened Spellbook": "Segurando o grimório, você pode usá-lo como foco de conjuração de mago. Ao conjurar uma magia de mago com espaço, pode trocar o tipo de dano pelo de outra magia do grimório do mesmo nível do espaço. Uma vez por descanso longo, pode conjurar uma magia como ritual no tempo normal, sem os 10 minutos extras. Num descanso curto, pode transferir o grimório para um livro vazio ou mágico.",
+    "Manifest Mind": "Como ação bônus, com o grimório consigo, você manifesta a mente dele como um objeto espectral Minúsculo e intangível a até 18 m, que emite penumbra de 3 m e tem visão no escuro de 18 m; você percebe o que ela vê e ouve. Como ação bônus, você a move até 9 m. Você pode conjurar magias de mago a partir do espaço dela um número de vezes igual ao bônus de proficiência por descanso longo. Ela some se ficar a mais de 90 m, sofrer Dissipar Magia ou o livro for destruído; manifestar é uma vez por descanso longo ou gastando um espaço de magia.",
+    "Master Scriviner": "Ao terminar um descanso longo, você cria um pergaminho com uma magia de 1º ou 2º nível do seu grimório com tempo de conjuração de 1 ação. A magia do pergaminho conta como um nível acima, só você consegue lê-la (como ação) e ela some ao ser usada ou no próximo descanso longo. Com a pena, criar pergaminhos de magia custa metade do ouro e do tempo.",
+    "One with the Word": "Com o grimório consigo, você tem vantagem em testes de Inteligência (Arcanismo). Uma vez por descanso longo, com a mente manifestada, use sua reação ao sofrer dano para dispensá-la e anular todo o dano; depois role 3d6 e perca magias do grimório cujo nível somado seja igual ou maior ao resultado (se não houver o bastante, você cai a 0 pontos de vida). As magias perdidas voltam após 1d6 descansos longos."
+  },
+  "subclasses:wizard:transmutation": {
+    "Transmutation Savant": "O custo em ouro e o tempo para copiar uma magia de transmutação no seu grimório caem pela metade.",
+    "Minor Alchemy": "Gastando 10 minutos por 30 cm cúbicos, você transforma um objeto não mágico feito só de madeira, pedra (não gema), ferro, cobre ou prata em outro desses materiais. Dura 1 hora ou até você perder a concentração.",
+    "Transmuter's Stone": "Em 8 horas, você cria uma pedra que dá a quem a carrega um benefício escolhido: visão no escuro de 18 m; +3 m de deslocamento sem estar sobrecarregado; proficiência em testes de resistência de Constituição; ou resistência a ácido, frio, fogo, elétrico ou trovão. Ao conjurar uma magia de transmutação de 1º nível ou superior com a pedra consigo, você pode trocar o benefício. Criar outra pedra desfaz a anterior.",
+    "Shapechanger": "Você adiciona Metamorfose ao grimório. Uma vez por descanso curto ou longo, pode conjurá-la sem espaço de magia só em si mesmo, virando uma fera de ND 1 ou menor.",
+    "Master Transmuter": "Como ação, você consome a pedra do transmutador (só pode refazê-la após um descanso longo) para um efeito: transformar um objeto não mágico de até 1,5 m de lado em outro de tamanho e massa parecidos e valor igual ou menor (10 minutos de manuseio); remover maldições, doenças e venenos de uma criatura tocada e restaurar todos os seus pontos de vida; conjurar Reviver os Mortos sem espaço de magia; ou reduzir em 3d10 anos (mínimo 13) a idade aparente de uma criatura voluntária."
+  },
+  "subclasses:wizard:war-magic": {
+    "Arcane Deflection": "Ao ser atingido por um ataque ou falhar num teste de resistência, use sua reação para ganhar +2 de CA contra esse ataque ou +4 nesse teste. Até o fim do seu próximo turno, você só pode conjurar truques.",
+    "Tactical Wit": "Você soma seu modificador de Inteligência às jogadas de iniciativa.",
+    "Power Surge": "Você acumula surtos de poder até um máximo igual ao seu modificador de Inteligência (mínimo 1); começa com 1 após um descanso longo, ganha 1 ao encerrar uma magia com Dissipar Magia ou Contramágica e 1 ao terminar um descanso curto sem nenhum. Uma vez por turno, ao causar dano com uma magia de mago, gaste um surto para causar dano de energia extra igual à metade do seu nível de mago.",
+    "Durable Magic": "Enquanto se concentra numa magia, você ganha +2 de CA e +2 em todos os testes de resistência.",
+    "Deflecting Shroud": "Ao usar a Deflexão Arcana, até três criaturas à sua escolha a até 18 m sofrem dano de energia igual à metade do seu nível de mago."
+  },
+  "subclasses:monk:four-elements:disciplines": {
+    "Breath of Winter": "Requer monge de 17º nível. Gaste 6 pontos de ki para conjurar Cone de Frio.",
+    "Clench of the North Wind": "Requer monge de 6º nível. Gaste 3 pontos de ki para conjurar Imobilizar Pessoa.",
+    "Elemental Attunement": "Disponível desde o 3º nível, sem custo de ki. Como ação, a até 9 m, você cria um efeito sensorial inofensivo de um elemento; acende ou apaga uma vela, tocha ou pequena fogueira; esfria ou aquece até 0,5 kg de material não vivo por 1 hora; ou molda terra, fogo, água ou névoa num cubo de 30 cm numa forma simples por 1 minuto.",
+    "Eternal Mountain Defense": "Requer monge de 17º nível. Gaste 5 pontos de ki para conjurar Pele de Pedra em si mesmo.",
+    "Fangs of the Fire Snake": "Disponível desde o 3º nível. Ao usar a ação de Ataque, gaste 1 ponto de ki: seus ataques desarmados ganham 3 m de alcance extra até o fim do turno e causam dano de fogo em vez de concussão. Ao acertar, gaste mais 1 ponto de ki para causar {{damage info|1d10|fire}} extra.",
+    "Fist of Four Thunders": "Disponível desde o 3º nível. Gaste 2 pontos de ki para conjurar Onda Trovejante.",
+    "Fist of Unbroken Air": "Disponível desde o 3º nível. Como ação, gaste 2 pontos de ki e escolha uma criatura a até 9 m: ela sofre {{damage info|3d10|bludgeoning|save = Força|save effect = half}}, mais 1d10 por ponto de ki extra gasto. Se falhar, também é empurrada até 6 m e fica caída.",
+    "Flames of the Phoenix": "Requer monge de 11º nível. Gaste 4 pontos de ki para conjurar Bola de Fogo.",
+    "Gong of the Summit": "Requer monge de 6º nível. Gaste 3 pontos de ki para conjurar Despedaçar.",
+    "Mist Stance": "Requer monge de 11º nível. Gaste 4 pontos de ki para conjurar Forma Gasosa em si mesmo.",
+    "Ride the Wind": "Requer monge de 11º nível. Gaste 4 pontos de ki para conjurar Voo em si mesmo.",
+    "River of Hungry Flame": "Requer monge de 17º nível. Gaste 5 pontos de ki para conjurar Muralha de Fogo.",
+    "Rush of the Gale Spirits": "Disponível desde o 3º nível. Gaste 2 pontos de ki para conjurar Lufada de Vento.",
+    "Shape the Flowing River": "Disponível desde o 3º nível. Como ação, gaste 1 ponto de ki e escolha uma área de gelo ou água de até 9 m de lado a até 36 m: você converte água em gelo e vice-versa e pode elevar, rebaixar, abrir valas ou erguer muros e pilares, alterando até metade da maior dimensão da área. Não pode prender nem ferir criaturas.",
+    "Sweeping Cinder Strike": "Disponível desde o 3º nível. Gaste 2 pontos de ki para conjurar Mãos Flamejantes.",
+    "Water Whip": "Disponível desde o 3º nível. Como ação, gaste 2 pontos de ki e escolha uma criatura que você vê a até 9 m: ela sofre {{damage info|3d10|bludgeoning|save = Destreza|save effect = half}}, mais 1d10 por ponto de ki extra gasto. Se falhar, você também a derruba (caída) ou a puxa até 7,5 m para perto de você.",
+    "Wave of Rolling Earth": "Requer monge de 17º nível. Gaste 6 pontos de ki para conjurar Muralha de Pedra."
+  }
+}

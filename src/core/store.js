@@ -1,6 +1,6 @@
-// Estado global da interface (bandeja de dados, painéis, tooltips, preferências), comum a todos os universos.
+// Estado global da interface (bandeja de dados, painéis, tooltips, preferências), comum a todos os sistemas.
 import { reactive, watch } from 'vue'
-import { roll } from './dice.js'
+import { roll, critExpr } from './dice.js'
 
 function load(key, fallback) {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback } catch { return fallback }
@@ -20,7 +20,7 @@ export const store = reactive({
   theme: load('vg.tema', 'escuro'),
   cart: load('vg.carrinho', []),
   heroLevel: load('vg.nivel', {}), // por arquétipo
-  lastRead: (v => v && !v.path ? v : {})(load('vg.ultimo', {})) // por universo: { id: { path, title, cap } }
+  lastRead: (v => v && !v.path ? v : {})(load('vg.ultimo', {})) // por sistema: { id: { path, title, cap } }
 })
 
 watch(() => store.favorites, v => save('vg.favoritos', v), { deep: true })
@@ -35,6 +35,20 @@ export function doRoll(expr, opts = {}) {
   const r = roll(expr, { adv: opts.adv ?? store.dice.adv })
   if (!r) return null
   r.label = opts.label || null
+  // tipo do dado (a cor do ícone na bandeja: Fire, Physical, Healing…)
+  r.type = opts.type || null
+  // ataque: o dano rola logo abaixo; no 20 natural (crítico), com os dados em dobro
+  if (opts.damage?.length) {
+    const crit = r.natural === 20
+    r.crit = crit
+    r.damage = opts.damage.map(d => {
+      const x = roll(crit ? critExpr(d.expr) : d.expr, { adv: 0 })
+      if (!x) return null
+      x.label = d.label || null
+      x.type = d.type || null
+      return x
+    }).filter(Boolean)
+  }
   store.dice.last = r
   store.dice.history.unshift(r)
   if (store.dice.history.length > 30) store.dice.history.length = 30

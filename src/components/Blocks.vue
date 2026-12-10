@@ -6,7 +6,7 @@ import TabsBox from './TabsBox.vue'
 import CardsBox from './CardsBox.vue'
 import StepsBox from './StepsBox.vue'
 import WidgetHost from './widgets/WidgetHost.vue'
-import { U } from '../core/universe.js'
+import { U } from '../core/sistema.js'
 import { stripTags } from '../core/render.js'
 
 defineProps({ nodes: { type: Array, required: true } })
@@ -21,7 +21,7 @@ const fichaItems = n => {
   for (const c of n.children) if (c.t === 'ul') for (const it of c.items) {
     const m = it.html.match(/^<strong>([^<:]+):<\/strong>\s*(.*)$/)
     if (!m) continue
-    // campos que o universo pede como lista: texto puro, um item por linha, sem ícones
+    // campos que o sistema pede como lista: texto puro, um item por linha, sem ícones
     const list = U().archetype?.fichaLists?.includes(m[1]) && stripTags(it.md.replace(/^\*\*[^*]+\*\*\s*/, '').replace(/\*\*/g, '')).split(/,\s*|\s+e\s+/).filter(Boolean)
     out.push([m[1], m[2], list])
   }

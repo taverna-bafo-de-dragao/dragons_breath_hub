@@ -1,11 +1,11 @@
-// Fábrica de livros: transforma os capítulos em Markdown de um universo em páginas navegáveis,
-// sumário, resolução de rotas e índice de busca. Cada universo chama createBook com seu conteúdo.
+// Fábrica de livros: transforma os capítulos em Markdown de um sistema em páginas navegáveis,
+// sumário, resolução de rotas e índice de busca. Cada sistema chama createBook com seu conteúdo.
 import { parseChapter, tocOf, walk, slugify } from './markdown.js'
 import { plainText } from './inline.js'
 
 // raw: [{ id, num, title, short?, subtitle, md, soon? }]
-// opts: { universe, accents: {capId: cor}, kinds: { tabs, cards } (rótulo de busca dos blocos) }
-export function createBook(raw, { universe, accents = {}, kinds = {} } = {}) {
+// opts: { sistema, accents: {capId: cor}, kinds: { tabs, cards } (rótulo de busca dos blocos) }
+export function createBook(raw, { sistema, accents = {}, kinds = {} } = {}) {
   const chapters = raw.map(c => {
     const pages = parseChapter(c.md || '').map(p => ({ ...p, toc: tocOf(p.blocks) }))
     return {
@@ -35,7 +35,7 @@ export function createBook(raw, { universe, accents = {}, kinds = {} } = {}) {
   }
 
   function pageHref(chapter, page, section) {
-    let h = `/${universe}/${chapter.id}`
+    let h = `/${sistema}/${chapter.id}`
     if (!chapter.single && page?.id) h += `/${page.id}`
     if (section) h += `/${section}`
     return h
@@ -48,7 +48,7 @@ export function createBook(raw, { universe, accents = {}, kinds = {} } = {}) {
       let cur = pg.id ? { title: pg.title, kind: ch.short, href: pageHref(ch, pg), text: [] } : null
       if (cur) searchIndex.push(cur)
       walk(pg.blocks, (b, ctx) => {
-        // blocos com nome próprio (ex.: :::criatura Nome) viram entradas de busca quando o universo pede
+        // blocos com nome próprio (ex.: :::criatura Nome) viram entradas de busca quando o sistema pede
         if (b.t === 'box' && b.arg && kinds['box:' + b.name]) {
           cur = { title: b.arg, kind: kinds['box:' + b.name], context: pg.title || ch.title, href: pageHref(ch, pg, slugify(b.arg)), text: [] }
           searchIndex.push(cur)
@@ -66,5 +66,5 @@ export function createBook(raw, { universe, accents = {}, kinds = {} } = {}) {
   }
   for (const e of searchIndex) e.text = e.text.join(' ').slice(0, 1200)
 
-  return { universe, chapters, chapterById, resolve, pageHref, searchIndex }
+  return { sistema, chapters, chapterById, resolve, pageHref, searchIndex }
 }

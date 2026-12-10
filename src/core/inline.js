@@ -1,8 +1,8 @@
 // Renderização inline: Markdown simples → HTML, com enriquecimento interativo.
-// Dados roláveis valem para todo universo; links de poderes, condições e termos
-// com ícone vêm da configuração `inline` do universo ativo (veja universes/*/lib/terms.js).
+// Dados roláveis valem para todo sistema; links de poderes, condições e termos
+// com ícone vêm da configuração `inline` do sistema ativo (veja systems/*/lib/terms.js).
 import { svg } from './iconmap.js'
-import { U, active, getUniverse } from './universe.js'
+import { U, active, getSistema } from './sistema.js'
 import { slugify } from './markdown.js'
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -14,11 +14,11 @@ export function chBadge(v) {
   return `<span class="ch" title="Carga Heroica${val ? ': custo ' + esc(val) : ''}">${svg('flash', { cls: 'mi' })}${val ? `<b>${esc(val)}</b>` : ''}</span>`
 }
 
-// Links internos do conteúdo (#/regras/...) ganham o prefixo do universo ativo.
+// Links internos do conteúdo (#/regras/...) ganham o prefixo do sistema ativo.
 function localHref(h) {
   if (!h.startsWith('#/')) return h
   const first = h.slice(2).split(/[/?#]/)[0]
-  if (!active.id || getUniverse(first)) return h
+  if (!active.id || getSistema(first)) return h
   return `#/${active.id}${h.slice(1)}`
 }
 
@@ -65,9 +65,9 @@ export function renderInline(md, ctx = {}) {
   if (!md) return ''
   let html = basic(md)
   const cfg = U()?.inline
-  // marcadores próprios do universo (ex.: {$5} → custo em Orçamento): [{ re, fn }]
+  // marcadores próprios do sistema (ex.: {$5} → custo em Orçamento): [{ re, fn }]
   if (cfg?.tokens) for (const tk of cfg.tokens) html = html.replace(tk.re, tk.fn)
-  // dados (o universo pode trocar "d6" pelo ícone do dado: inline.diceIcons); títulos pedem noDice
+  // dados (o sistema pode trocar "d6" pelo ícone do dado: inline.diceIcons); títulos pedem noDice
   if (!ctx.noDice) html = mapText(html, t => t.replace(DICE_RE, (m, n, f, mod) => {
     const expr = `${n || 1}d${f}${(mod || '').replace(/\s+/g, '').replace('−', '-')}`
     return `<button type="button" class="dice" data-roll="${expr}" title="Rolar ${expr}">${cfg?.diceIcons ? cfg.diceIcons(m) : m}</button>`

@@ -601,7 +601,7 @@ export const PATCH_RESULT_KEY = 'card-brawl/patch-result'
 
 /**
  * "Aplicar patch": no servidor local (npm run dev), manda o patch para ser gravado em
- * patches/card-brawl/aplicados/ e aplicado aos dados (o mesmo que npm run patch); a página volta
+ * patches/card-brawl/applied/ e aplicado aos dados (o mesmo que npm run patch); a página volta
  * ao início do Mestre já com a base nova e mostra o relatório. Sem o servidor (o site publicado),
  * baixa o .md para aplicar depois com npm run patch.
  */

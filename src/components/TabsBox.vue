@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import Blocks from './Blocks.vue'
 import { splitByH3 } from '../core/render.js'
 import { svg } from '../core/iconmap.js'
-import { asset } from '../core/universe.js'
+import { asset } from '../core/sistema.js'
 
 const props = defineProps({ node: { type: Object, required: true } })
 const route = useRoute()

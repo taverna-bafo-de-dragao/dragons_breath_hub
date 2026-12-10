@@ -25,12 +25,12 @@
   --radius: 4px;
   --font-display: 'Bebas Neue', 'Impact', sans-serif;
   --font-ui: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
+  --font-body: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --halftone: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .055) 1px, transparent 1.4px);
   --topbar: 58px;
   --side: 290px;
   --side-mini: 64px;
-  --gutter: 32px;        /* margem lateral única do HUB (páginas, cabeçalhos e heróis de todos os universos) */
+  --gutter: 32px;        /* margem lateral única do HUB (páginas, cabeçalhos e heróis de todos os sistemas) */
   --toc: 220px;
   color-scheme: dark;
 }
@@ -457,6 +457,28 @@ input[type="number"] { width: 80px; }
 .history { list-style: none; padding: 0; margin: 0; }
 .history li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); }
 .history li b { color: var(--ink); font: 700 16px var(--font-ui); }
+/* ícone do dado (D4–D20, na cor do tipo de dano) como fundo do total, das faces e dos botões rápidos */
+.has-die { position: relative; isolation: isolate; }
+.has-die::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--die-bg) center / contain no-repeat; opacity: .55; pointer-events: none; }
+.result .total.has-die { display: inline-grid; place-items: center; min-width: 90px; height: 90px; padding: 0 6px; font-size: 64px; }
+.result .total.has-die::before { opacity: .45; }
+.result .total.sm { font-size: 34px; text-shadow: 2px 2px 0 #000; min-width: 60px; height: 60px; }
+.result .total.sm:not(.has-die) { min-width: 0; }
+.result .breakdown { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; }
+.result .breakdown .op, .result .breakdown .flat { font: 700 15px var(--font-ui); color: var(--ink-2); padding: 0 2px; }
+.die-face.has-die { min-width: 30px; height: 30px; padding: 0; border: 0; background: none; font: 700 13px var(--font-ui); color: #fff; text-shadow: 0 0 3px #000, 1px 1px 0 #000; }
+.die-face.has-die::before { opacity: .9; }
+.die-face.has-die.drop { opacity: .3; }
+.dice-quick button.has-die { display: grid; place-items: center; }
+.dice-quick button.has-die::before { inset: 3px; opacity: .5; }
+.dice-quick button.has-die span { color: var(--ink); text-shadow: 0 0 3px var(--bg), 0 0 6px var(--bg); }
+.adv-row .chip img { width: 20px; height: 20px; object-fit: contain; margin-right: 4px; vertical-align: middle; }
+.dmg-rolls { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); display: grid; gap: 8px; }
+.dmg-roll { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.dmg-roll .expr { font-size: 13.5px; }
+.history-toggle { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 0; cursor: pointer; font: 700 13px var(--font-ui); letter-spacing: 1.5px; color: var(--ink-3); }
+.history-toggle svg { transition: transform .15s; transform: rotate(-90deg); }
+.history-toggle svg.open { transform: none; }
 
 /* busca */
 .palette-wrap { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; align-items: flex-start; padding: 10vh 16px 16px; background: rgba(0, 0, 0, .6); backdrop-filter: blur(3px); }

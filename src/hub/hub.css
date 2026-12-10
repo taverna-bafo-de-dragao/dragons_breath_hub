@@ -1,5 +1,5 @@
-/* ---------- HUB: seletor de universos ---------- */
-:root[data-universe="hub"] {
+/* ---------- HUB: seletor de sistemas ---------- */
+:root[data-sistema="hub"] {
   --bg: #08090c;
   --bg-2: #0e1015;
   --panel: #13161d;
@@ -10,7 +10,7 @@
   --ink-3: #7f8797;
   --brand: #f2f2f2;
 }
-:root[data-universe="hub"][data-theme="light"] {
+:root[data-sistema="hub"][data-theme="light"] {
   --bg: #f1eee8; --bg-2: #e8e3da; --panel: #fff; --line: #d8d1c4; --line-2: #bcb3a3; --ink: #15171c; --ink-2: #3d434f; --ink-3: #6b7280; --brand: #15171c;
 }
 .in-hub .main { width: 100%; }
@@ -83,7 +83,7 @@
 .u-hipoteticos .u-enter { background: #f2c230; color: #111; border: 2px solid #000; font-family: 'Barlow Condensed', sans-serif; }
 .u-hipoteticos::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; z-index: 3; background: linear-gradient(90deg, #d8342c 0 33.3%, #f2c230 33.3% 66.6%, #3f86c4 66.6%); border-bottom: 2px solid #000; pointer-events: none; }
 
-/* próximo universo */
+/* próximo sistema */
 .u-soon { background: var(--panel); border-style: dashed; border-color: var(--line-2); box-shadow: none; justify-content: center; min-height: 260px; }
 .u-soon:hover { transform: none; box-shadow: none; }
 .u-soon .u-body { color: var(--ink-2); }
@@ -93,7 +93,7 @@
 
 .hub-foot { margin-top: 48px; padding-top: 18px; border-top: 1px dashed var(--line); font: 500 12px var(--font-ui); letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-3); }
 
-/* itens comuns aos universos */
+/* itens comuns aos sistemas */
 .sn-hub { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; padding: 8px 10px; border: 1px dashed var(--line-2); border-radius: var(--radius); color: var(--ink-3); font: 600 15px var(--font-ui); letter-spacing: .5px; text-decoration: none !important; }
 .sn-hub:hover { color: var(--ink); border-color: var(--accent); }
 .sn-chapter.soon .sn-cap { opacity: .55; }
@@ -129,7 +129,7 @@
 .g-name { display: flex; align-items: center; gap: 10px; }
 .g-icon { width: 1.6em; height: 1.6em; object-fit: contain; flex: none; }
 
-/* ---------- Histórias (carrossel de wikis em breve) ---------- */
+/* ---------- Campanhas (carrossel de wikis em breve) ---------- */
 .hub-brand { display: block; margin-bottom: 18px; }
 .hub-sub p { font: 500 17px/1.5 var(--font-ui); color: var(--ink-2); margin: 10px 0 0; }
 .hub-stories { margin-bottom: 56px; }
@@ -146,6 +146,11 @@
 @keyframes s-fade { 0% { opacity: 0; } 6% { opacity: 1; } 25% { opacity: 1; } 31% { opacity: 0; } 100% { opacity: 0; } }
 .s-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .s-soon { font: 700 11px var(--font-ui); letter-spacing: 2px; text-transform: uppercase; color: #15171c; background: #f2c14e; padding: 3px 8px; box-shadow: 3px 3px 0 #000; }
+.s-live { display: block; color: inherit; text-decoration: none !important; transition: transform .2s, box-shadow .2s; }
+.s-live:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 #000; }
+.s-open { display: inline-flex; align-items: center; gap: 5px; background: var(--accent); }
 .s-name { margin: 0; font: 34px/1 var(--font-display); letter-spacing: 1px; color: #fff; text-shadow: 3px 3px 0 #000; }
 @media (prefers-reduced-motion: reduce) { .s-cover img { animation: none; } }
 @media (max-width: 900px) { .s-nav { display: none; } .s-card { height: 300px; } }
+
+/* ---------- sistema-modelo (D&D 5E): capa com os ícones das classes ---------- */

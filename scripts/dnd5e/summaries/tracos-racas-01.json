@@ -1,0 +1,114 @@
+{
+  "races:aarakocra": {
+    "Flight": "Deslocamento de voo igual ao de caminhada (9 m). Não funciona usando armadura média ou pesada.",
+    "Talons": "Seus ataques desarmados com as garras causam {{damage info|1d6|slashing|modifier = melee}} em vez do dano de concussão normal.",
+    "Wind Caller": "A partir do 3º nível, você conjura Lufada de Vento com este traço, sem componente material, uma vez por descanso longo (ou com espaços de 2º nível ou mais). Atributo: Inteligência, Sabedoria ou Carisma, escolhido ao criar o personagem."
+  },
+  "races:aasimar": {
+    "Darkvision": "Você enxerga na penumbra a até 18 m como se fosse luz plena, e no escuro como se fosse penumbra (só em tons de cinza).",
+    "Celestial Resistance": "Resistência a dano necrótico e radiante.",
+    "Healing Hands": "Como ação, toque uma criatura e role uma quantidade de d4 igual ao seu bônus de proficiência: ela recupera esse total em pontos de vida. Uma vez por descanso longo.",
+    "Light Bearer": "Você conhece o truque Luz; Carisma é o atributo.",
+    "Celestial Revelation": "No 3º nível, escolha uma revelação (Mortalha Necrótica, Consumo Radiante ou Alma Radiante). Como ação bônus, você se transforma por 1 minuto (ou até encerrar como ação bônus). Uma vez por descanso longo. Durante a transformação, uma vez por turno, um alvo de ataque ou magia sua sofre dano extra igual ao bônus de proficiência (necrótico na Mortalha, radiante nas outras).",
+    "Necrotic Shroud": "Ao se transformar, cada criatura que não seja aliada a até 3 m e que o veja faz um teste de resistência de Carisma (CD 8 + bônus de proficiência + modificador de Carisma) ou fica amedrontada até o fim do seu próximo turno. O dano extra é necrótico; suas asas não voam.",
+    "Radiant Consumption": "Você emite luz plena em 3 m e penumbra por mais 3 m. No fim de cada turno seu, cada criatura a até 3 m (você incluído) sofre dano radiante igual ao seu bônus de proficiência. O dano extra é radiante.",
+    "Radiant Soul": "Durante a transformação, você ganha deslocamento de voo igual ao de caminhada. O dano extra é radiante."
+  },
+  "races:changeling": {
+    "Changeling Instincts": "Proficiência em duas perícias entre Enganação, Intuição, Intimidação, Atuação e Persuasão.",
+    "Shapechanger": "Como ação, você muda aparência e voz (altura, peso, traços e tamanho entre Médio e Pequeno), sem copiar quem nunca viu e mantendo a mesma estrutura de membros. Dura até você voltar à forma natural com uma ação ou morrer."
+  },
+  "races:deep-gnome": {
+    "Darkvision": "Visão no escuro de 36 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Gift of the Svirfneblin": "No 3º nível, você conjura Disfarçar-se com este traço; no 5º, também Indetectável (sem componente material). Cada uma uma vez por descanso longo (ou com espaços). Atributo: Inteligência, Sabedoria ou Carisma.",
+    "Gnomish Magic Resistance": "Vantagem nos testes de resistência de Inteligência, Sabedoria e Carisma contra magias.",
+    "Svirfneblin Camouflage": "Você pode fazer um teste de Destreza (Furtividade) com vantagem um número de vezes igual ao bônus de proficiência por descanso longo."
+  },
+  "races:duergar": {
+    "Darkvision": "Visão no escuro de 36 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Duergar Magic": "No 3º nível, você conjura Aumentar/Reduzir em si mesmo com este traço; no 5º, também Invisibilidade em si mesmo (ambas sem componente material). Cada uma uma vez por descanso longo (ou com espaços). Atributo: Inteligência, Sabedoria ou Carisma.",
+    "Dwarven Resilience": "Vantagem nos testes de resistência para evitar ou encerrar a condição envenenado, e resistência a dano de veneno.",
+    "Psionic Fortitude": "Vantagem nos testes de resistência para evitar ou encerrar as condições enfeitiçado e atordoado."
+  },
+  "races:eladrin": {
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Fey Ancestry": "Vantagem nos testes de resistência contra ser enfeitiçado; magia não pode fazê-lo dormir.",
+    "Fey Step": "Como ação bônus, teleporte-se até 9 m para um espaço desocupado que possa ver. Usos iguais ao bônus de proficiência por descanso longo. No 3º nível, o passo ganha o efeito da sua estação (CD 8 + bônus de proficiência + modificador de Inteligência, Sabedoria ou Carisma).",
+    "Autumn": "Outono: logo depois do passo, até duas criaturas que você veja a até 3 m fazem um teste de resistência de Sabedoria ou ficam enfeitiçadas por você por 1 minuto (ou até você ou aliados as ferirem).",
+    "Winter": "Inverno: antes do teleporte, uma criatura que você veja a até 1,5 m faz um teste de resistência de Sabedoria ou fica amedrontada até o fim do seu próximo turno.",
+    "Spring": "Primavera: em vez de você, uma criatura voluntária que você toque a até 1,5 m é teleportada para um espaço que você veja a até 9 m.",
+    "Summer": "Verão: logo depois do passo, cada criatura à sua escolha que você veja a até 1,5 m sofre dano de fogo igual ao seu bônus de proficiência.",
+    "Keen Senses": "Proficiência em Percepção.",
+    "Trance": "Você não precisa dormir e magia não o faz dormir; termina um descanso longo em 4 horas de meditação consciente. Ao terminar, pode trocar de estação e ganhar duas proficiências (armas ou ferramentas) até o próximo descanso longo."
+  },
+  "races:fairy": {
+    "Fairy Magic": "Você conhece o truque Druidismo. No 3º nível, conjura Fogo das Fadas com este traço; no 5º, também Aumentar/Reduzir. Cada uma uma vez por descanso longo (ou com espaços). Atributo: Inteligência, Sabedoria ou Carisma.",
+    "Flight": "Deslocamento de voo igual ao de caminhada. Não funciona usando armadura média ou pesada."
+  },
+  "races:firbolg": {
+    "Firbolg Magic": "Você conjura Detectar Magia e Disfarçar-se com este traço (no disfarce, pode parecer até 90 cm mais baixo ou mais alto). Cada uma uma vez por descanso longo (ou com espaços). Atributo: Inteligência, Sabedoria ou Carisma.",
+    "Hidden Step": "Como ação bônus, você fica invisível até o início do seu próximo turno ou até atacar, causar dano ou forçar um teste de resistência. Usos iguais ao bônus de proficiência por descanso longo.",
+    "Powerful Build": "Você conta como um tamanho maior para capacidade de carga e para empurrar, arrastar ou erguer peso.",
+    "Speech of Beast and Leaf": "Você se comunica de forma limitada com feras e plantas, e tem vantagem nos testes de Carisma para influenciá-las."
+  },
+  "races:genasi": {},
+  "races:genasi-air": {
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Unending Breath": "Você pode prender a respiração indefinidamente enquanto não estiver incapacitado.",
+    "Lightning Resistance": "Resistência a dano elétrico.",
+    "Mingle with the Wind": "Você conhece o truque Toque Chocante. No 3º nível, conjura Queda Suave com este traço; no 5º, também Levitação (ambas sem componente material). Cada uma uma vez por descanso longo (ou com espaços). Atributo: Inteligência, Sabedoria ou Carisma."
+  },
+  "races:genasi-earth": {
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Earth Walk": "Terreno difícil de terra ou pedra não custa movimento extra quando você usa o deslocamento de caminhada.",
+    "Merge with Stone": "Você conhece o truque Proteção contra Lâminas e pode conjurá-lo como ação bônus um número de vezes igual ao bônus de proficiência por descanso longo. No 5º nível, conjura Passos sem Pegadas com este traço, sem componente material, uma vez por descanso longo (ou com espaços). Atributo: Inteligência, Sabedoria ou Carisma."
+  },
+  "races:genasi-fire": {
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Fire Resistance": "Resistência a dano de fogo.",
+    "Reach to the Blaze": "Você conhece o truque Produzir Chamas. No 3º nível, conjura Mãos Flamejantes com este traço; no 5º, também Lâmina Flamejante (sem componente material). Cada uma uma vez por descanso longo (ou com espaços). Atributo: Inteligência, Sabedoria ou Carisma."
+  },
+  "races:genasi-water": {
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Acid Resistance": "Resistência a dano ácido.",
+    "Amphibious": "Você respira ar e água.",
+    "Call to the Wave": "Você conhece o truque Respingo Ácido. No 3º nível, conjura Criar ou Destruir Água com este traço; no 5º, também Caminhar na Água (sem componente material). Cada uma uma vez por descanso longo (ou com espaços). Atributo: Inteligência, Sabedoria ou Carisma."
+  },
+  "races:githyanki": {
+    "Astral Knowledge": "Ao terminar um descanso longo, você ganha proficiência numa perícia e numa arma ou ferramenta à sua escolha, até o fim do próximo descanso longo.",
+    "Githyanki Psionics": "Você conhece o truque Mão Mágica (a mão é invisível). No 3º nível, conjura Salto com este traço; no 5º, também Passo Nebuloso. Cada uma uma vez por descanso longo (ou com espaços), sem componentes. Atributo: Inteligência, Sabedoria ou Carisma.",
+    "Psychic Resilience": "Resistência a dano psíquico."
+  },
+  "races:githzerai": {
+    "Githzerai Psionics": "Você conhece o truque Mão Mágica (a mão é invisível). No 3º nível, conjura Escudo Arcano com este traço; no 5º, também Detectar Pensamentos. Cada uma uma vez por descanso longo (ou com espaços), sem componentes. Atributo: Inteligência, Sabedoria ou Carisma.",
+    "Mental Discipline": "Vantagem nos testes de resistência para evitar ou encerrar as condições enfeitiçado e amedrontado.",
+    "Psychic Resilience": "Resistência a dano psíquico."
+  },
+  "races:goliath": {
+    "Little Giant": "Proficiência em Atletismo; você conta como um tamanho maior para capacidade de carga e para empurrar, arrastar ou erguer peso.",
+    "Mountain Born": "Resistência a dano de frio; você se adapta naturalmente a grandes altitudes.",
+    "Stone's Endurance": "Ao sofrer dano, use sua reação: role 1d12 + o seu modificador de Constituição e reduza o dano nesse total. Usos iguais ao bônus de proficiência por descanso longo."
+  },
+  "races:harengon": {
+    "Hare-Trigger": "Some o seu bônus de proficiência às jogadas de iniciativa.",
+    "Leporine Senses": "Proficiência em Percepção.",
+    "Lucky Footwork": "Quando falhar num teste de resistência de Destreza, use sua reação para rolar 1d4 e somar ao resultado. Não funciona caído ou com deslocamento 0.",
+    "Rabbit Hop": "Como ação bônus, salte uma distância em metros igual a 1,5 × o seu bônus de proficiência sem provocar ataques de oportunidade (exige deslocamento acima de 0). Usos iguais ao bônus de proficiência por descanso longo."
+  },
+  "races:kenku": {
+    "Expert Duplication": "Vantagem nos testes de atributo para copiar com exatidão escrita ou trabalhos manuais.",
+    "Kenku Recall": "Proficiência em duas perícias à sua escolha. Antes de rolar um teste de perícia em que seja proficiente, você pode se dar vantagem; usos iguais ao bônus de proficiência por descanso longo.",
+    "Mimicry": "Você imita sons e vozes que ouviu. Quem ouvir percebe a imitação com um teste de Sabedoria (Intuição) contra CD 8 + bônus de proficiência + modificador de Carisma."
+  },
+  "races:locathah": {
+    "Natural Armor": "Sem armadura, sua CA é 12 + o modificador de Destreza (escudo vale). Você pode usá-la se a armadura der CA menor.",
+    "Observant and Athletic": "Proficiência em Atletismo e Percepção.",
+    "Leviathan Will": "Vantagem nos testes de resistência contra ficar enfeitiçado, amedrontado, paralisado, envenenado, atordoado ou adormecido.",
+    "Limited Amphibiousness": "Você respira ar e água, mas precisa submergir pelo menos uma vez a cada 4 horas ou começa a sufocar."
+  },
+  "races:owlin": {
+    "Darkvision": "Visão no escuro de 36 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Flight": "Deslocamento de voo igual ao de caminhada. Não funciona usando armadura média ou pesada.",
+    "Silent Feathers": "Proficiência em Furtividade."
+  }
+}

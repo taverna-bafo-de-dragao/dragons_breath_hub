@@ -1,0 +1,112 @@
+{
+  "subclasses:ranger:beast-master": {
+    "Ranger's Companion": "Você ganha uma fera companheira Média ou menor de ND 1/4 ou menos, que soma seu bônus de proficiência à CA, às jogadas de ataque e dano e aos testes de resistência e perícias em que é proficiente; seus PV máximos são o normal ou 4 × seu nível de patrulheiro, o que for maior. Ela se move sem custo, mas você gasta sua ação para mandá-la Atacar, Disparar, Desengajar ou Ajudar (sem ordem, ela usa Esquivar); com Ataque Extra, você ataca uma vez ao ordenar o ataque. Se morrer, você precisa de 8 horas para criar vínculo com outra fera.",
+    "Primal Companion (Optional)": "Substitui Companheiro do Patrulheiro: você invoca uma fera primal da Terra, do Mar ou do Céu com CA 13 + bônus de proficiência e PV de 5 + 5 × seu nível de patrulheiro (Céu: 4 + 4 × nível), cujos ataques são ataques mágicos corpo a corpo (Terra: {{damage info|1d8|slashing}} + 2 + bônus de proficiência, com investida que derruba; Mar: {{damage info|1d6|piercing}} + 2 + bônus de proficiência e agarra; Céu: {{damage info|1d4|slashing}} + 3 + bônus de proficiência, sem provocar ataques de oportunidade ao voar). Ela age no seu turno e só usa Esquivar, a menos que você a comande como ação bônus; você pode trocar um dos seus ataques para ela Atacar. Se ela morreu há até 1 hora, toque-a e gaste um espaço de magia de 1º nível ou maior para revivê-la com PV cheios após 1 minuto; num descanso longo você pode trocar de fera.",
+    "Exceptional Training": "Quando sua fera não atacar no seu turno, você pode, como ação bônus, mandá-la Disparar, Desengajar ou Ajudar. Os ataques dela passam a contar como mágicos para superar resistência e imunidade.",
+    "Bestial Fury": "Quando você manda a fera Atacar, ela faz dois ataques ou usa seu Ataques Múltiplos, se tiver.",
+    "Share Spells": "Ao conjurar uma magia que tem você como alvo, você pode afetar também sua fera, se ela estiver a até 9 m de você."
+  },
+  "subclasses:ranger:drakewarden": {
+    "Draconic Gift": "Você aprende o truque Taumaturgia (conta como magia de patrulheiro) e passa a falar, ler e escrever Dracônico ou outro idioma à sua escolha.",
+    "Drake Companion": "Como ação, você invoca um draco Pequeno a até 9 m, escolhendo ácido, frio, fogo, elétrico ou veneno como sua essência (imunidade e tipo de dano); ele tem CA 14 + bônus de proficiência, PV de 5 + 5 × seu nível de patrulheiro e mordida de {{damage info|1d6|piercing}} + bônus de proficiência. Age logo após você e só usa Esquivar, a menos que você o comande como ação bônus; com a reação dele, quando uma criatura a até 9 m dele acerta um ataque com arma, o alvo sofre {{damage info|1d6|magic}} extra do tipo da essência. Dura até cair a 0 PV, você invocá-lo de novo ou morrer; uma vez por descanso longo, ou gastando um espaço de magia de 1º nível ou maior.",
+    "Bond of Fang and Scale": "Seu draco ganha deslocamento de voo igual ao de caminhada e fica Médio, servindo de montaria se você for Médio ou menor (montado, ele não voa). A mordida causa {{damage info|1d6|magic}} extra do tipo da essência, e você ganha resistência a esse tipo de dano.",
+    "Drake’s Breath": "Como ação, você ou seu draco exalam um cone de 9 m de ácido, frio, fogo, elétrico ou veneno: {{damage info|8d6|magic|save = Destreza|save effect = half}} contra sua CD de magia, que vira 10d6 no 15º nível. Uma vez por descanso longo, ou gastando um espaço de magia de 3º nível ou maior.",
+    "Perfected Bond": "A mordida do draco passa a causar {{damage info|2d6|magic}} extra do tipo da essência, e ele fica Grande, podendo voar mesmo com você montado. Quando você ou o draco sofrem dano estando a até 9 m um do outro, use sua reação para dar resistência contra esse dano. Usos iguais ao bônus de proficiência por descanso longo."
+  },
+  "subclasses:ranger:fey-wanderer": {
+    "Dreadful Strikes": "Uma vez por turno, ao acertar uma criatura com uma arma, você causa {{damage info|1d4|psychic}} extra, que vira 1d6 no 11º nível.",
+    "Fey Wanderer Magic": "Magias sempre preparadas (não contam no limite de magias conhecidas): 3º nível: Enfeitiçar Pessoa; 5º: Passo Nebuloso; 9º: Dissipar Magia; 13º: Porta Dimensional; 17º: Enganar.",
+    "Otherworldly Glamour": "Você soma seu modificador de Sabedoria (mínimo +1) aos testes de Carisma e ganha proficiência em Enganação, Atuação ou Persuasão.",
+    "Beguiling Twist": "Você tem vantagem em testes de resistência contra ficar enfeitiçado ou amedrontado. Quando você ou uma criatura que você vê a até 36 m passa num desses testes, use sua reação para obrigar outra criatura visível a até 36 m a fazer um teste de resistência de Sabedoria contra sua CD de magia; se falhar, fica enfeitiçada ou amedrontada por você (à sua escolha) por 1 minuto, repetindo o teste no fim de cada turno dela.",
+    "Fey Reinforcements": "Você aprende Convocar Fada (não conta no limite) e a conjura sem componente material; uma vez por descanso longo, pode conjurá-la sem gastar espaço de magia. Ao conjurá-la, você pode dispensar a concentração, e então ela dura 1 minuto.",
+    "Misty Wanderer": "Você conjura Passo Nebuloso sem gastar espaço de magia um número de vezes igual ao seu modificador de Sabedoria (mínimo 1), recuperando os usos num descanso longo. Ao conjurá-lo, pode levar uma criatura voluntária que você vê a até 1,5 m, que surge num espaço a até 1,5 m do seu destino."
+  },
+  "subclasses:ranger:gloom-stalker": {
+    "Gloom Stalker Magic": "Magias sempre preparadas (não contam no limite de magias conhecidas): 3º nível: Disfarçar-se; 5º: Truque de Corda; 9º: Medo; 13º: Invisibilidade Maior; 17º: Semelhança.",
+    "Dread Ambusher": "Você soma seu modificador de Sabedoria à iniciativa. No primeiro turno de cada combate, seu deslocamento aumenta em 3 m e, se usar a ação de Ataque, você faz um ataque extra com arma que, se acertar, causa {{damage info|1d8|weapon}} extra.",
+    "Umbral Sight": "Você ganha visão no escuro de 18 m (ou +9 m se já tiver). Na escuridão, você fica invisível para criaturas que dependem de visão no escuro para enxergá-lo ali.",
+    "Iron Mind": "Você ganha proficiência em testes de resistência de Sabedoria; se já tiver, escolha Inteligência ou Carisma.",
+    "Stalker's Flurry": "Uma vez por turno, quando você erra um ataque com arma, pode fazer outro ataque com arma como parte da mesma ação.",
+    "Shadowy Dodge": "Quando uma criatura faz uma jogada de ataque contra você sem vantagem, use sua reação para impor desvantagem a ela, antes de saber o resultado."
+  },
+  "subclasses:ranger:horizon-walker": {
+    "Horizon Walker Magic": "Magias sempre preparadas (não contam no limite de magias conhecidas): 3º nível: Proteção contra o Bem e o Mal; 5º: Passo Nebuloso; 9º: Velocidade; 13º: Banimento; 17º: Círculo de Teletransporte.",
+    "Detect Portal": "Como ação, você descobre a distância e a direção do portal planar mais próximo a até 1,6 km. Uma vez por descanso curto ou longo.",
+    "Planar Warrior": "Como ação bônus, escolha uma criatura que você vê a até 9 m; no seu próximo acerto com arma contra ela neste turno, todo o dano vira energia e ela sofre {{damage info|1d8|force}} extra, que vira 2d8 no 11º nível.",
+    "Ethereal Step": "Como ação bônus, você conjura Forma Etérea sem gastar espaço de magia, mas a magia termina no fim do turno. Uma vez por descanso curto ou longo.",
+    "Distant Strike": "Ao usar a ação de Ataque, você pode se teletransportar até 3 m para um espaço desocupado que veja antes de cada ataque. Se atacar pelo menos duas criaturas diferentes com essa ação, ganha um ataque adicional contra uma terceira.",
+    "Spectral Defense": "Quando você sofre dano de um ataque, use sua reação para ganhar resistência a todo o dano desse ataque neste turno."
+  },
+  "subclasses:ranger:monster-slayer": {
+    "Monster Slayer Magic": "Magias sempre preparadas (não contam no limite de magias conhecidas): 3º nível: Proteção contra o Bem e o Mal; 5º: Zona da Verdade; 9º: Círculo Mágico; 13º: Banimento; 17º: Imobilizar Monstro.",
+    "Hunter's Sense": "Como ação, escolha uma criatura que você vê a até 18 m e descubra suas imunidades, resistências e vulnerabilidades a dano (se ela estiver protegida contra adivinhação, parecerá não ter nenhuma). Usos iguais ao seu modificador de Sabedoria (mínimo 1) por descanso longo.",
+    "Slayer's Prey": "Como ação bônus, marque uma criatura que você vê a até 18 m; na primeira vez em cada turno que a acertar com arma, ela sofre {{damage info|1d6|weapon}} extra. Dura até você terminar um descanso curto ou longo ou marcar outra criatura.",
+    "Supernatural Defense": "Sempre que o alvo de Presa do Matador o obrigar a um teste de resistência, ou quando você fizer um teste para escapar do agarrão dele, some 1d6 ao resultado.",
+    "Magic-User's Nemesis": "Quando você vê uma criatura a até 18 m conjurar uma magia ou se teletransportar, use sua reação para forçá-la a um teste de resistência de Sabedoria contra sua CD de magia; se falhar, a magia ou o teletransporte falha e é desperdiçado. Uma vez por descanso curto ou longo.",
+    "Slayer's Counter": "Quando o alvo de Presa do Matador o obriga a um teste de resistência, use sua reação para fazer um ataque com arma contra ele antes do teste; se acertar, você passa automaticamente no teste, além dos efeitos normais do ataque."
+  },
+  "subclasses:ranger:swarmkeeper": {
+    "Gathered Swarm": "Um enxame de espíritos da natureza ocupa seu espaço. Uma vez por turno, logo após acertar uma criatura com um ataque, escolha: o alvo sofre {{damage info|1d6|piercing}}; o alvo faz um teste de resistência de Força contra sua CD de magia ou é empurrado até 4,5 m na horizontal; ou você se move 1,5 m na horizontal.",
+    "Swarmkeeper Magic": "Você aprende o truque Mão Mágica (a mão tem a forma do enxame). Magias sempre preparadas (não contam no limite de magias conhecidas): 3º nível: Fogo das Fadas, Mão Mágica; 5º: Teia; 9º: Forma Gasosa; 13º: Olho Arcano; 17º: Praga de Insetos.",
+    "Writhing Tide": "Como ação bônus, você ganha deslocamento de voo de 3 m e pode pairar por 1 minuto ou até ficar incapacitado. Usos iguais ao bônus de proficiência por descanso longo.",
+    "Mighty Swarm": "O dano do Enxame Reunido vira {{damage info|1d8|piercing}}; a criatura que falhar no teste contra ser empurrada também pode ser derrubada (caída); e quando o enxame move você, você ganha meia cobertura até o início do seu próximo turno.",
+    "Swarming Dispersal": "Quando você sofre dano, use sua reação para ganhar resistência a esse dano e se teletransportar para um espaço desocupado que você vê a até 9 m. Usos iguais ao bônus de proficiência por descanso longo."
+  },
+  "subclasses:rogue:arcane-trickster": {
+    "Spellcasting": "Você conjura magias de mago usando Inteligência (CD de magia = 8 + bônus de proficiência + modificador de Inteligência). Conhece Mão Mágica e mais dois truques de mago (mais um no 10º nível), 3 magias de 1º nível no início (até 13 no 20º nível) e tem espaços de magia que recupera num descanso longo. As magias devem ser de encantamento ou ilusão, exceto as aprendidas no 3º, 8º, 14º e 20º níveis, que podem ser de qualquer escola.",
+    "Mage Hand Legerdemain": "Ao conjurar Mão Mágica, você pode deixá-la invisível e usá-la para guardar ou tirar objetos de recipientes que outra criatura veste ou carrega e para usar ferramentas de ladrão à distância. Fazer isso sem ser notado exige um teste de Prestidigitação contra a Percepção do alvo. Você controla a mão como ação bônus via Ação Ardilosa.",
+    "Magical Ambush": "Se você estiver escondido de uma criatura ao conjurar uma magia nela, ela tem desvantagem nos testes de resistência contra essa magia neste turno.",
+    "Versatile Trickster": "Como ação bônus, escolha uma criatura a até 1,5 m da sua Mão Mágica; você tem vantagem nas jogadas de ataque contra ela até o fim do turno.",
+    "Spell Thief": "Logo após uma criatura conjurar uma magia que tenha você como alvo ou o inclua na área, use sua reação para forçá-la a um teste de resistência com o modificador de conjuração dela contra sua CD de magia. Se falhar, a magia não tem efeito em você e, se for de 1º nível ou maior e de nível que você pode conjurar, você a rouba: por 8 horas, pode conjurá-la com seus espaços e o conjurador não pode. Uma vez por descanso longo."
+  },
+  "subclasses:rogue:assassin": {
+    "Bonus Proficiencies": "Você ganha proficiência com kit de disfarce e kit de venenos.",
+    "Assassinate": "Você tem vantagem em jogadas de ataque contra criaturas que ainda não agiram no combate, e todo acerto contra uma criatura surpresa é um acerto crítico.",
+    "Infiltration Expertise": "Gastando 7 dias e 25 po, você cria uma identidade falsa (histórico, profissão e afiliações), que não pode ser de alguém real. Disfarçado nela, os outros acreditam que você é essa pessoa até terem um motivo claro para duvidar.",
+    "Impostor": "Após estudar uma pessoa por pelo menos 3 horas, você imita com perfeição sua fala, caligrafia e trejeitos. Se alguém desconfiar, você tem vantagem em testes de Enganação para não ser descoberto.",
+    "Death Strike": "Ao acertar uma criatura surpresa, ela faz um teste de resistência de Constituição (CD 8 + modificador de Destreza + bônus de proficiência); se falhar, o dano do ataque é dobrado."
+  },
+  "subclasses:rogue:inquisitive": {
+    "Ear for Deceit": "Em testes de Intuição para saber se uma criatura está mentindo, trate um resultado de 7 ou menos no d20 como 8.",
+    "Eye for Detail": "Como ação bônus, você pode fazer um teste de Percepção para notar uma criatura ou objeto escondido, ou um teste de Investigação para encontrar ou decifrar pistas.",
+    "Insightful Fighting": "Como ação bônus, faça um teste de Intuição contestado pela Enganação de uma criatura que você vê e que não esteja incapacitada. Se vencer, você pode usar Ataque Furtivo contra ela mesmo sem vantagem (mas não com desvantagem), por 1 minuto ou até usar isto com sucesso em outro alvo.",
+    "Steady Eye": "Você tem vantagem em testes de Percepção e Investigação se tiver se movido no máximo metade do seu deslocamento no turno.",
+    "Unerring Eye": "Como ação, você percebe ilusões, metamorfos fora da forma original e outras magias de engano a até 9 m (sem estar cego ou surdo), sabendo que algo tenta enganá-lo, mas não o que é. Usos iguais ao seu modificador de Sabedoria (mínimo 1) por descanso longo.",
+    "Eye for Weakness": "Enquanto Luta Perspicaz estiver ativa contra uma criatura, seu Ataque Furtivo contra ela causa 3d6 de dano extra."
+  },
+  "subclasses:rogue:mastermind": {
+    "Master of Intrigue": "Você ganha proficiência com kit de disfarce, kit de falsificação e um tipo de jogo, além de dois idiomas. Após ouvir uma criatura falar por 1 minuto, você imita perfeitamente seu sotaque e jeito de falar.",
+    "Master of Tactics": "Você pode usar a ação de Ajudar como ação bônus. Ao ajudar um aliado a atacar, o alvo pode estar a até 9 m de você (em vez de 1,5 m), se puder vê-lo ou ouvi-lo.",
+    "Insightful Manipulator": "Observando ou interagindo com uma criatura por pelo menos 1 minuto fora de combate, você descobre se ela é igual, superior ou inferior a você em duas características à sua escolha: Inteligência, Sabedoria, Carisma ou níveis de classe. O mestre pode revelar também algo do passado ou da personalidade dela.",
+    "Misdirection": "Quando você é alvo de um ataque e uma criatura a até 1,5 m lhe dá cobertura contra ele, use sua reação para que o ataque mire essa criatura no seu lugar.",
+    "Soul of Deceit": "Telepatia e leitura de mentes não leem seus pensamentos sem sua permissão; você pode projetar pensamentos falsos com um teste de Enganação contestado pela Intuição do leitor. Magias que detectam mentiras indicam que você fala a verdade se quiser, e você não pode ser magicamente obrigado a dizer a verdade."
+  },
+  "subclasses:rogue:phantom": {
+    "Whispers of the Dead": "Ao terminar um descanso curto ou longo, você ganha proficiência em uma perícia ou ferramenta à sua escolha, que substitui a escolhida antes.",
+    "Wails from the Grave": "Logo após causar dano de Ataque Furtivo no seu turno, escolha outra criatura que você vê a até 9 m da primeira: ela sofre dano necrótico igual a metade dos seus dados de Ataque Furtivo (arredondado para cima). Usos iguais ao bônus de proficiência por descanso longo.",
+    "Tokens of the Departed": "Quando uma criatura que você vê morre a até 9 m, use sua reação para criar uma bugiganga de alma Miúda na mão livre (máximo igual ao bônus de proficiência). Carregando uma, você tem vantagem em testes de resistência contra a morte e de Constituição; você pode destruir uma ao causar Ataque Furtivo para usar Lamentos do Túmulo sem gastar uso; e, como ação, pode destruir uma para fazer uma pergunta ao espírito dela.",
+    "Ghost Walk": "Como ação bônus, você assume forma espectral por 10 minutos: ganha deslocamento de voo de 3 m e pode pairar, ataques contra você têm desvantagem e você atravessa criaturas e objetos como terreno difícil, sofrendo {{damage info|1d10|force}} se terminar o turno dentro de um. Uma vez por descanso longo, ou destruindo uma bugiganga de alma.",
+    "Death's Friend": "Lamentos do Túmulo passa a causar o dano necrótico também à primeira criatura, e ao terminar um descanso longo uma bugiganga de alma aparece na sua mão se você não tiver nenhuma."
+  },
+  "subclasses:rogue:scout": {
+    "Skirmisher": "Quando um inimigo termina o turno a até 1,5 m de você, use sua reação para se mover até metade do seu deslocamento sem provocar ataques de oportunidade.",
+    "Survivalist": "Você ganha proficiência em Natureza e Sobrevivência e dobra o bônus de proficiência nos testes com elas.",
+    "Superior Mobility": "Seu deslocamento de caminhada aumenta em 3 m, assim como seus deslocamentos de escalada e natação, se tiver.",
+    "Ambush Master": "Você tem vantagem em iniciativa. No primeiro turno do primeiro round de combate, a primeira criatura que você acertar faz com que você e seus aliados tenham vantagem nas jogadas de ataque contra ela até o início do seu próximo turno.",
+    "Sudden Strike": "Ao usar a ação de Ataque, você pode fazer um ataque adicional como ação bônus, que pode usar Ataque Furtivo mesmo que você já o tenha usado no turno, mas não contra o mesmo alvo duas vezes no turno."
+  },
+  "subclasses:rogue:soulknife": {
+    "Psionic Power": "Você tem dados de energia psiônica (d6) iguais ao dobro do seu bônus de proficiência, que viram d8 no 5º nível, d10 no 11º e d12 no 17º; recupera todos num descanso longo e, como ação bônus, recupera um uma vez por descanso curto ou longo. Ao falhar num teste com perícia ou ferramenta em que é proficiente, role um dado e some, gastando-o só se virar sucesso. Como ação, cria um elo telepático com criaturas que você vê (até o bônus de proficiência) por horas iguais ao valor de um dado, a até 1,6 km; o primeiro uso após cada descanso longo é grátis, os seguintes gastam um dado.",
+    "Psychic Blades": "Ao usar a ação de Ataque, você pode criar uma lâmina psíquica na mão livre e atacar com ela: arma simples corpo a corpo com acuidade e arremesso (alcance 18 m), que causa {{damage info|1d6|psychic|modifier = finesse}} e some após o ataque. Depois, você pode atacar com uma segunda lâmina como ação bônus se a outra mão estiver livre, causando {{damage info|1d4|psychic|modifier = finesse}}.",
+    "Soul Blades": "Se errar um ataque com Lâminas Psíquicas, role um dado psiônico e some à jogada, gastando-o só se o ataque passar a acertar. Como ação bônus, você pode gastar e rolar um dado para arremessar uma lâmina a um espaço visível a até 3 m × o valor rolado e se teletransportar para lá.",
+    "Psychic Veil": "Como ação, você e o que veste ou carrega ficam invisíveis por 1 hora ou até você dispensar; termina se você causar dano ou forçar um teste de resistência em uma criatura. Uma vez por descanso longo, ou gastando um dado psiônico.",
+    "Rend Mind": "Ao causar dano de Ataque Furtivo com Lâminas Psíquicas, o alvo faz um teste de resistência de Sabedoria (CD 8 + bônus de proficiência + modificador de Destreza); se falhar, fica atordoado por 1 minuto, repetindo o teste no fim de cada turno dele. Uma vez por descanso longo, ou gastando três dados psiônicos."
+  },
+  "subclasses:rogue:swashbuckler": {
+    "Fancy Footwork": "No seu turno, se você fizer um ataque corpo a corpo contra uma criatura, ela não pode fazer ataques de oportunidade contra você pelo resto do turno.",
+    "Rakish Audacity": "Você soma seu modificador de Carisma à iniciativa. Você pode usar Ataque Furtivo sem vantagem se estiver a até 1,5 m do alvo, nenhuma outra criatura estiver a até 1,5 m de você e você não tiver desvantagem.",
+    "Panache": "Como ação, faça um teste de Persuasão contestado pela Intuição de uma criatura que o ouve e entende. Se vencer e ela for hostil, por 1 minuto ela tem desvantagem em ataques contra outros que não você e só pode fazer ataques de oportunidade contra você (termina se um aliado seu a atacar ou afetar com magia, ou se ficarem a mais de 18 m). Se ela não for hostil, fica enfeitiçada por você por 1 minuto, até ser prejudicada.",
+    "Elegant Maneuver": "Como ação bônus, uma vez por turno, você ganha vantagem no próximo teste de Acrobacia ou Atletismo neste turno.",
+    "Master Duelist": "Quando você erra uma jogada de ataque, pode rolá-la de novo com vantagem. Uma vez por descanso curto ou longo."
+  }
+}

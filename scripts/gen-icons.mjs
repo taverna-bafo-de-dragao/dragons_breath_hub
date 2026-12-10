@@ -1,7 +1,7 @@
-// Gera src/core/icons.js com os ícones de todos os universos do HUB:
+// Gera src/core/icons.js com os ícones de todos os sistemas do HUB:
 //  - Projeto: Vanguarda: "Projeto Vanguarda - Relacao de Icones.csv" (também vira TERMS, a relação por seção);
-//  - Desolação: src/universes/desolacao/icons.json;
-//  - qualquer nome de ícone MDI citado no código dos componentes e universos.
+//  - Desolação: src/systems/desolation/icons.json;
+//  - qualquer nome de ícone MDI citado no código dos componentes e sistemas.
 // Uso: node scripts/gen-icons.mjs
 // Importa só os ícones usados (MDI e Font Awesome), para o bundle ficar enxuto.
 import fs from 'node:fs'
@@ -11,7 +11,7 @@ import * as mdi from '@mdi/js'
 import * as fa from '@fortawesome/free-solid-svg-icons'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const csvPath = path.resolve(root, '../Claude outputs/Projeto Vanguarda - Relacao de Icones.csv')
+const csvPath = path.resolve(root, '../systems/vanguard/docs/Projeto Vanguarda - Relacao de Icones.csv')
 const rows = fs.readFileSync(csvPath, 'utf8').replace(/^﻿/, '').split(/\r?\n/).slice(1).filter(Boolean).map(l => l.split(';'))
 
 const camel = (prefix, name) => prefix + name.split('-').map(s => s[0].toUpperCase() + s.slice(1)).join('')
@@ -28,7 +28,7 @@ for (const [secao, termo, icone, , cor] of rows) {
 for (const n of ['alphabet-greek', 'sigma', 'flash', 'check', 'clipboard-list', 'dice-d10', 'medal', 'card-account-details']) used.add(n)
 
 // Desolação: relação própria em JSON
-const deso = JSON.parse(fs.readFileSync(path.join(root, 'src/universes/desolacao/icons.json'), 'utf8'))
+const deso = JSON.parse(fs.readFileSync(path.join(root, 'src/systems/desolation/icons.json'), 'utf8'))
 for (const group of ['chapters', 'archetypes', 'headings', 'perks']) for (const n of Object.values(deso[group])) used.add(n)
 for (const n of deso.extra) used.add(n)
 

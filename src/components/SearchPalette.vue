@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import Fuse from 'fuse.js'
 import { Search } from 'lucide-vue-next'
 import { store } from '../core/store.js'
-import { U } from '../core/universe.js'
+import { U } from '../core/sistema.js'
 
 const router = useRouter()
 const q = ref('')

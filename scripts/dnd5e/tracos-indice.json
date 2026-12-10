@@ -1,0 +1,6362 @@
+{
+ "races": {
+  "dragonborn": [
+   {
+    "n": "Draconic Ancestry"
+   },
+   {
+    "n": "Breath Weapon"
+   },
+   {
+    "n": "Damage Resistance"
+   }
+  ],
+  "elf": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Fey Ancestry"
+   },
+   {
+    "n": "Trance"
+   },
+   {
+    "n": "Keen Senses"
+   },
+   {
+    "n": "Superior Darkvision"
+   },
+   {
+    "n": "Sunlight Sensitivity"
+   },
+   {
+    "n": "Drow Magic"
+   },
+   {
+    "n": "Drow Weapon Training"
+   },
+   {
+    "n": "Cantrip"
+   },
+   {
+    "n": "Elf Weapon Training"
+   },
+   {
+    "n": "Extra Language"
+   },
+   {
+    "n": "Fleet of Foot"
+   },
+   {
+    "n": "Mask of the Wild"
+   }
+  ],
+  "tiefling": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Hellish Resistance"
+   },
+   {
+    "n": "Infernal Legacy"
+   }
+  ],
+  "aarakocra": [
+   {
+    "n": "Flight"
+   },
+   {
+    "n": "Talons"
+   },
+   {
+    "n": "Wind Caller"
+   }
+  ],
+  "changeling": [
+   {
+    "n": "Changeling Instincts"
+   },
+   {
+    "n": "Shapechanger"
+   }
+  ],
+  "fairy": [
+   {
+    "n": "Fairy Magic"
+   },
+   {
+    "n": "Flight"
+   }
+  ],
+  "locathah": [
+   {
+    "n": "Natural Armor"
+   },
+   {
+    "n": "Observant and Athletic"
+   },
+   {
+    "n": "Leviathan Will"
+   },
+   {
+    "n": "Limited Amphibiousness"
+   }
+  ],
+  "owlin": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Flight"
+   },
+   {
+    "n": "Silent Feathers"
+   }
+  ],
+  "verdan": [
+   {
+    "n": "Black Blood Healing"
+   },
+   {
+    "n": "Limited Telepathy"
+   },
+   {
+    "n": "Persuasive"
+   },
+   {
+    "n": "Telepathic Insight"
+   }
+  ],
+  "goblin": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Fey Ancestry"
+   },
+   {
+    "n": "Fury of the Small"
+   },
+   {
+    "n": "Nimble Escape"
+   }
+  ],
+  "grung": [
+   {
+    "n": "Arboreal Alertness"
+   },
+   {
+    "n": "Amphibious"
+   },
+   {
+    "n": "Poison Immunity"
+   },
+   {
+    "n": "Poisonous Skin"
+   },
+   {
+    "n": "Standing Leap"
+   },
+   {
+    "n": "Water Dependency"
+   }
+  ],
+  "hobgoblin": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Fey Ancestry"
+   },
+   {
+    "n": "Fey Gift"
+   },
+   {
+    "n": "Hospitality"
+   },
+   {
+    "n": "Passage"
+   },
+   {
+    "n": "Spite"
+   },
+   {
+    "n": "Fortune from the Many"
+   }
+  ],
+  "kobold": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Draconic Cry"
+   },
+   {
+    "n": "Kobold Legacy"
+   },
+   {
+    "n": "Craftiness"
+   },
+   {
+    "n": "Defiance"
+   },
+   {
+    "n": "Draconic Sorcery"
+   }
+  ],
+  "shifter": [
+   {
+    "n": "Bestial Instincts"
+   },
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Shifting"
+   },
+   {
+    "n": "Beasthide"
+   },
+   {
+    "n": "Longtooth"
+   },
+   {
+    "n": "Swiftstride"
+   },
+   {
+    "n": "Wildhunt"
+   }
+  ],
+  "dwarf": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Dwarven Resilience"
+   },
+   {
+    "n": "Dwarven Combat Training"
+   },
+   {
+    "n": "Tool Proficiency"
+   },
+   {
+    "n": "Stonecunning"
+   },
+   {
+    "n": "Dwarven Toughness"
+   },
+   {
+    "n": "Dwarven Armor Training"
+   }
+  ],
+  "gnome": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Gnome Cunning"
+   },
+   {
+    "n": "Natural Illusionist"
+   },
+   {
+    "n": "Speak with Small Beasts"
+   },
+   {
+    "n": "Artificer's Lore"
+   },
+   {
+    "n": "Tinker"
+   },
+   {
+    "n": "Clockwork Toy"
+   },
+   {
+    "n": "Fire Starter"
+   },
+   {
+    "n": "Music Box"
+   }
+  ],
+  "half-elf": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Fey Ancestry"
+   },
+   {
+    "n": "Half-Elf Versatility"
+   },
+   {
+    "n": "Skill Versatility (General)"
+   },
+   {
+    "n": "Cantrip (High Elf Heritage)"
+   },
+   {
+    "n": "Fleet of Foot (Wood Elf Heritage)"
+   },
+   {
+    "n": "Drow Magic (Dark Elf Heritage)"
+   },
+   {
+    "n": "Swim Speed (Aquatic Elf Heritage)"
+   }
+  ],
+  "half-orc": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Menacing"
+   },
+   {
+    "n": "Relentless Endurance"
+   },
+   {
+    "n": "Savage Attacks"
+   }
+  ],
+  "halfling": [
+   {
+    "n": "Lucky"
+   },
+   {
+    "n": "Brave"
+   },
+   {
+    "n": "Nimble"
+   },
+   {
+    "n": "Naturally Stealthy"
+   },
+   {
+    "n": "Stout Resilience"
+   }
+  ],
+  "human": [
+   {
+    "n": "Skills"
+   },
+   {
+    "n": "Feat"
+   }
+  ],
+  "aasimar": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Celestial Resistance"
+   },
+   {
+    "n": "Healing Hands"
+   },
+   {
+    "n": "Light Bearer"
+   },
+   {
+    "n": "Celestial Revelation"
+   },
+   {
+    "n": "Necrotic Shroud"
+   },
+   {
+    "n": "Radiant Consumption"
+   },
+   {
+    "n": "Radiant Soul"
+   }
+  ],
+  "deep-gnome": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Gift of the Svirfneblin"
+   },
+   {
+    "n": "Gnomish Magic Resistance"
+   },
+   {
+    "n": "Svirfneblin Camouflage"
+   }
+  ],
+  "duergar": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Duergar Magic"
+   },
+   {
+    "n": "Dwarven Resilience"
+   },
+   {
+    "n": "Psionic Fortitude"
+   }
+  ],
+  "eladrin": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Fey Ancestry"
+   },
+   {
+    "n": "Fey Step"
+   },
+   {
+    "n": "Autumn"
+   },
+   {
+    "n": "Winter"
+   },
+   {
+    "n": "Spring"
+   },
+   {
+    "n": "Summer"
+   },
+   {
+    "n": "Keen Senses"
+   },
+   {
+    "n": "Trance"
+   }
+  ],
+  "firbolg": [
+   {
+    "n": "Firbolg Magic"
+   },
+   {
+    "n": "Hidden Step"
+   },
+   {
+    "n": "Powerful Build"
+   },
+   {
+    "n": "Speech of Beast and Leaf"
+   }
+  ],
+  "genasi-air": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Unending Breath"
+   },
+   {
+    "n": "Lightning Resistance"
+   },
+   {
+    "n": "Mingle with the Wind"
+   }
+  ],
+  "genasi-earth": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Earth Walk"
+   },
+   {
+    "n": "Merge with Stone"
+   }
+  ],
+  "genasi-fire": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Fire Resistance"
+   },
+   {
+    "n": "Reach to the Blaze"
+   }
+  ],
+  "genasi-water": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Acid Resistance"
+   },
+   {
+    "n": "Amphibious"
+   },
+   {
+    "n": "Call to the Wave"
+   }
+  ],
+  "githyanki": [
+   {
+    "n": "Astral Knowledge"
+   },
+   {
+    "n": "Githyanki Psionics"
+   },
+   {
+    "n": "Psychic Resilience"
+   }
+  ],
+  "githzerai": [
+   {
+    "n": "Githzerai Psionics"
+   },
+   {
+    "n": "Mental Discipline"
+   },
+   {
+    "n": "Psychic Resilience"
+   }
+  ],
+  "goliath": [
+   {
+    "n": "Little Giant"
+   },
+   {
+    "n": "Mountain Born"
+   },
+   {
+    "n": "Stone's Endurance"
+   }
+  ],
+  "harengon": [
+   {
+    "n": "Hare-Trigger"
+   },
+   {
+    "n": "Leporine Senses"
+   },
+   {
+    "n": "Lucky Footwork"
+   },
+   {
+    "n": "Rabbit Hop"
+   }
+  ],
+  "kenku": [
+   {
+    "n": "Expert Duplication"
+   },
+   {
+    "n": "Kenku Recall"
+   },
+   {
+    "n": "Mimicry"
+   }
+  ],
+  "satyr": [
+   {
+    "n": "Ram"
+   },
+   {
+    "n": "Magic Resistance"
+   },
+   {
+    "n": "Mirthful Leaps"
+   },
+   {
+    "n": "Reveler"
+   }
+  ],
+  "sea-elf": [
+   {
+    "n": "Child of the Sea"
+   },
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Fey Ancestry"
+   },
+   {
+    "n": "Friend of the Sea"
+   },
+   {
+    "n": "Keen Senses"
+   },
+   {
+    "n": "Trance"
+   }
+  ],
+  "shadar-kai": [
+   {
+    "n": "Blessing of the Raven Queen"
+   },
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Fey Ancestry"
+   },
+   {
+    "n": "Keen Senses"
+   },
+   {
+    "n": "Necrotic Resistance"
+   },
+   {
+    "n": "Trance"
+   }
+  ],
+  "tabaxi": [
+   {
+    "n": "Cat's Claws"
+   },
+   {
+    "n": "Cat's Talent"
+   },
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Feline Agility"
+   }
+  ],
+  "tortle": [
+   {
+    "n": "Claws"
+   },
+   {
+    "n": "Hold Breath"
+   },
+   {
+    "n": "Natural Armor"
+   },
+   {
+    "n": "Nature's Intuition"
+   },
+   {
+    "n": "Shell Defense"
+   }
+  ],
+  "triton": [
+   {
+    "n": "Amphibious"
+   },
+   {
+    "n": "Control Air and Water"
+   },
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Emissary of the Sea"
+   },
+   {
+    "n": "Guardian of the Depths"
+   }
+  ],
+  "bugbear": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Fey Ancestry"
+   },
+   {
+    "n": "Long-Limbed"
+   },
+   {
+    "n": "Powerful Build"
+   },
+   {
+    "n": "Sneaky"
+   },
+   {
+    "n": "Surprise Attack"
+   }
+  ],
+  "centaur": [
+   {
+    "n": "Charge"
+   },
+   {
+    "n": "Equine Build"
+   },
+   {
+    "n": "Hooves"
+   },
+   {
+    "n": "Natural Affinity"
+   }
+  ],
+  "lizardfolk": [
+   {
+    "n": "Bite"
+   },
+   {
+    "n": "Hold Breath"
+   },
+   {
+    "n": "Hungry Jaws"
+   },
+   {
+    "n": "Natural Armor"
+   },
+   {
+    "n": "Nature's Intuition"
+   }
+  ],
+  "minotaur": [
+   {
+    "n": "Horns"
+   },
+   {
+    "n": "Goring Rush"
+   },
+   {
+    "n": "Hammering Horns"
+   },
+   {
+    "n": "Labyrinthine Recall"
+   }
+  ],
+  "orc": [
+   {
+    "n": "Adrenaline Rush"
+   },
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Powerful Build"
+   },
+   {
+    "n": "Relentless Endurance"
+   }
+  ],
+  "yuan-ti": [
+   {
+    "n": "Darkvision"
+   },
+   {
+    "n": "Magic Resistance"
+   },
+   {
+    "n": "Poison Resilience"
+   },
+   {
+    "n": "Serpentine Spellcasting"
+   }
+  ]
+ },
+ "subclasses": {
+  "artificer:alchemist": [
+   {
+    "n": "Tool Proficiency",
+    "lv": 3
+   },
+   {
+    "n": "Alchemist Spells",
+    "lv": 3
+   },
+   {
+    "n": "Experimental Elixir",
+    "lv": 3
+   },
+   {
+    "n": "Alchemical Savant",
+    "lv": 5
+   },
+   {
+    "n": "Restorative Reagents",
+    "lv": 9
+   },
+   {
+    "n": "Chemical Mastery",
+    "lv": 15
+   }
+  ],
+  "artificer:armorer": [
+   {
+    "n": "Tools of the Trade",
+    "lv": 3
+   },
+   {
+    "n": "Armorer Spells",
+    "lv": 3
+   },
+   {
+    "n": "Arcane Armor",
+    "lv": 3
+   },
+   {
+    "n": "Armor Model",
+    "lv": 3
+   },
+   {
+    "n": "Extra Attack",
+    "lv": 5
+   },
+   {
+    "n": "Armor Modifications",
+    "lv": 9
+   },
+   {
+    "n": "Perfected Armor",
+    "lv": 15
+   }
+  ],
+  "artificer:artillerist": [
+   {
+    "n": "Tool Proficiency",
+    "lv": 3
+   },
+   {
+    "n": "Artillerist Spells",
+    "lv": 3
+   },
+   {
+    "n": "Eldritch Cannon",
+    "lv": 3
+   },
+   {
+    "n": "Arcane Firearm",
+    "lv": 5
+   },
+   {
+    "n": "Explosive Cannon",
+    "lv": 9
+   },
+   {
+    "n": "Fortified Position",
+    "lv": 15
+   }
+  ],
+  "artificer:battle-smith": [
+   {
+    "n": "Tool Proficiency",
+    "lv": 3
+   },
+   {
+    "n": "Battle Smith Spells",
+    "lv": 3
+   },
+   {
+    "n": "Battle Ready",
+    "lv": 3
+   },
+   {
+    "n": "Steel Defender",
+    "lv": 3
+   },
+   {
+    "n": "Extra Attack",
+    "lv": 5
+   },
+   {
+    "n": "Arcane Jolt",
+    "lv": 9
+   },
+   {
+    "n": "Improved Defender",
+    "lv": 15
+   }
+  ],
+  "artificer:infusions": [
+   {
+    "n": "Arcane Propulsion Armor",
+    "lv": null
+   },
+   {
+    "n": "Armor of Magical Strength",
+    "lv": null
+   },
+   {
+    "n": "Armor of Tools (UA)",
+    "lv": null
+   },
+   {
+    "n": "Boots of the Winding Path",
+    "lv": null
+   },
+   {
+    "n": "Enhanced Arcane Focus",
+    "lv": null
+   },
+   {
+    "n": "Enhanced Defense",
+    "lv": 10
+   },
+   {
+    "n": "Enhanced Weapon",
+    "lv": 10
+   },
+   {
+    "n": "Helm of Awareness",
+    "lv": null
+   },
+   {
+    "n": "Homunculus Servant",
+    "lv": null
+   },
+   {
+    "n": "Mind Sharpener",
+    "lv": null
+   },
+   {
+    "n": "Radiant Weapon",
+    "lv": null
+   },
+   {
+    "n": "Repeating Shot",
+    "lv": null
+   },
+   {
+    "n": "Replicate Magic Item",
+    "lv": null
+   },
+   {
+    "n": "Repulsion Shield",
+    "lv": null
+   },
+   {
+    "n": "Resistant Armor",
+    "lv": null
+   },
+   {
+    "n": "Returning Weapon",
+    "lv": null
+   },
+   {
+    "n": "Spell-Refueling Ring",
+    "lv": 3
+   }
+  ],
+  "barbarian:ancestral-guardian": [
+   {
+    "n": "Ancestral Protectors",
+    "lv": 3
+   },
+   {
+    "n": "Spirit Shield",
+    "lv": 6
+   },
+   {
+    "n": "Consult the Spirits",
+    "lv": 10
+   },
+   {
+    "n": "Vengeful Ancestors",
+    "lv": 14
+   }
+  ],
+  "barbarian:battlerager": [
+   {
+    "n": "Restriction: Dwarves Only",
+    "lv": null
+   },
+   {
+    "n": "Battlerager Armor",
+    "lv": 3
+   },
+   {
+    "n": "Reckless Abandon",
+    "lv": 6
+   },
+   {
+    "n": "Battlerager Charge",
+    "lv": 10
+   },
+   {
+    "n": "Spiked Retribution",
+    "lv": 14
+   }
+  ],
+  "barbarian:beast": [
+   {
+    "n": "Form of the Beast",
+    "lv": 3
+   },
+   {
+    "n": "Bestial Soul",
+    "lv": 6
+   },
+   {
+    "n": "Infectious Fury",
+    "lv": 10
+   },
+   {
+    "n": "Call the Hunt",
+    "lv": 14
+   }
+  ],
+  "barbarian:berserker": [
+   {
+    "n": "Frenzy",
+    "lv": 3
+   },
+   {
+    "n": "Mindless Rage",
+    "lv": 6
+   },
+   {
+    "n": "Intimidating Presence",
+    "lv": 10
+   },
+   {
+    "n": "Retaliation",
+    "lv": 14
+   }
+  ],
+  "barbarian:giant": [
+   {
+    "n": "Giant’s Power",
+    "lv": null
+   },
+   {
+    "n": "Giant’s Havoc",
+    "lv": null
+   },
+   {
+    "n": "Elemental Cleaver",
+    "lv": null
+   },
+   {
+    "n": "Mighty Impel",
+    "lv": null
+   },
+   {
+    "n": "Demiurgic Colossus",
+    "lv": null
+   }
+  ],
+  "barbarian:storm-herald": [
+   {
+    "n": "Storm Aura",
+    "lv": 3
+   },
+   {
+    "n": "Storm Soul",
+    "lv": 6
+   },
+   {
+    "n": "Shielding Storm",
+    "lv": 10
+   },
+   {
+    "n": "Raging Storm",
+    "lv": 14
+   }
+  ],
+  "barbarian:totem-warrior": [
+   {
+    "n": "Spirit Seeker",
+    "lv": 3
+   },
+   {
+    "n": "Totem Spirit",
+    "lv": 3
+   },
+   {
+    "n": "Aspect of the Beast",
+    "lv": 6
+   },
+   {
+    "n": "Spirit Walker",
+    "lv": 10
+   },
+   {
+    "n": "Totemic Attunement",
+    "lv": 14
+   }
+  ],
+  "barbarian:wild-magic": [
+   {
+    "n": "Magic Awareness",
+    "lv": 3
+   },
+   {
+    "n": "Wild Surge",
+    "lv": 3
+   },
+   {
+    "n": "Bolstering Magic",
+    "lv": 6
+   },
+   {
+    "n": "Unstable Backlash",
+    "lv": 10
+   },
+   {
+    "n": "Controlled Surge",
+    "lv": 14
+   }
+  ],
+  "barbarian:zealot": [
+   {
+    "n": "Divine Fury",
+    "lv": 3
+   },
+   {
+    "n": "Warrior of the Gods",
+    "lv": 3
+   },
+   {
+    "n": "Fanatical Focus",
+    "lv": 6
+   },
+   {
+    "n": "Zealous Presence",
+    "lv": 10
+   },
+   {
+    "n": "Rage Beyond Death",
+    "lv": 14
+   }
+  ],
+  "bard:creation": [
+   {
+    "n": "Mote of Potential",
+    "lv": 3
+   },
+   {
+    "n": "Performance of Creation",
+    "lv": 3
+   },
+   {
+    "n": "Animating Performance",
+    "lv": 6
+   },
+   {
+    "n": "Creative Crescendo",
+    "lv": 14
+   }
+  ],
+  "bard:eloquence": [
+   {
+    "n": "Silver Tongue",
+    "lv": 3
+   },
+   {
+    "n": "Unsettling Words",
+    "lv": 3
+   },
+   {
+    "n": "Unfailing Inspiration",
+    "lv": 6
+   },
+   {
+    "n": "Universal Speech",
+    "lv": 6
+   },
+   {
+    "n": "Infectious Inspiration",
+    "lv": 14
+   }
+  ],
+  "bard:glamour": [
+   {
+    "n": "Mantle of Inspiration",
+    "lv": 3
+   },
+   {
+    "n": "Enthralling Performance",
+    "lv": 3
+   },
+   {
+    "n": "Mantle of Majesty",
+    "lv": 6
+   },
+   {
+    "n": "Unbreakable Majesty",
+    "lv": 14
+   }
+  ],
+  "bard:lore": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 3
+   },
+   {
+    "n": "Cutting Words",
+    "lv": 3
+   },
+   {
+    "n": "Additional Magical Secrets",
+    "lv": 6
+   },
+   {
+    "n": "Peerless Skill",
+    "lv": 14
+   }
+  ],
+  "bard:spirits": [
+   {
+    "n": "Guiding Whispers",
+    "lv": 3
+   },
+   {
+    "n": "Spiritual Focus",
+    "lv": 3
+   },
+   {
+    "n": "Tales from Beyond",
+    "lv": 3
+   },
+   {
+    "n": "Spirit Session",
+    "lv": 6
+   },
+   {
+    "n": "Mystical Connection",
+    "lv": 14
+   }
+  ],
+  "bard:swords": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 3
+   },
+   {
+    "n": "Fighting Style",
+    "lv": 3
+   },
+   {
+    "n": "Blade Flourish",
+    "lv": 3
+   },
+   {
+    "n": "Extra Attack",
+    "lv": 6
+   },
+   {
+    "n": "Master's Flourish",
+    "lv": 14
+   }
+  ],
+  "bard:valor": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 3
+   },
+   {
+    "n": "Combat Inspiration",
+    "lv": 3
+   },
+   {
+    "n": "Extra Attack",
+    "lv": 6
+   },
+   {
+    "n": "Battle Magic",
+    "lv": 14
+   }
+  ],
+  "bard:whispers": [
+   {
+    "n": "Psychic Blades",
+    "lv": 3
+   },
+   {
+    "n": "Words of Terror",
+    "lv": 3
+   },
+   {
+    "n": "Mantle of Whispers",
+    "lv": 6
+   },
+   {
+    "n": "Shadow Lore",
+    "lv": 14
+   }
+  ],
+  "cleric:arcana": [
+   {
+    "n": "Arcane Initiate",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Arcane Abjuration",
+    "lv": 2
+   },
+   {
+    "n": "Spell Breaker",
+    "lv": 6
+   },
+   {
+    "n": "Potent Spellcasting",
+    "lv": 8
+   },
+   {
+    "n": "Arcane Mastery",
+    "lv": 17
+   }
+  ],
+  "cleric:death": [
+   {
+    "n": "Bonus Proficiency",
+    "lv": 1
+   },
+   {
+    "n": "Reaper",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Touch of Death",
+    "lv": 2
+   },
+   {
+    "n": "Inescapable Destruction",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Improved Reaper",
+    "lv": 17
+   }
+  ],
+  "cleric:forge": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 1
+   },
+   {
+    "n": "Blessing of the Forge",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Artisan's Blessing",
+    "lv": 2
+   },
+   {
+    "n": "Soul of the Forge",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Saint of Forge and Fire",
+    "lv": 17
+   }
+  ],
+  "cleric:grave": [
+   {
+    "n": "Circle of Mortality",
+    "lv": 1
+   },
+   {
+    "n": "Eyes of the Grave",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Path to the Grave",
+    "lv": 2
+   },
+   {
+    "n": "Sentinel at Death's Door",
+    "lv": 6
+   },
+   {
+    "n": "Potent Spellcasting",
+    "lv": 8
+   },
+   {
+    "n": "Keeper of Souls",
+    "lv": 17
+   }
+  ],
+  "cleric:knowledge": [
+   {
+    "n": "Blessings of Knowledge",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Knowledge of the Ages",
+    "lv": 2
+   },
+   {
+    "n": "Channel Divinity: Read Thoughts",
+    "lv": 6
+   },
+   {
+    "n": "Potent Spellcasting",
+    "lv": 8
+   },
+   {
+    "n": "Visions of the Past",
+    "lv": 17
+   }
+  ],
+  "cleric:life": [
+   {
+    "n": "Bonus Proficiency",
+    "lv": 1
+   },
+   {
+    "n": "Disciple of Life",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Preserve Life",
+    "lv": 2
+   },
+   {
+    "n": "Blessed Healer",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Supreme Healing",
+    "lv": 17
+   }
+  ],
+  "cleric:light": [
+   {
+    "n": "Bonus Cantrip",
+    "lv": 1
+   },
+   {
+    "n": "Warding Flare",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Radiance of the Dawn",
+    "lv": 2
+   },
+   {
+    "n": "Improved Flare",
+    "lv": 6
+   },
+   {
+    "n": "Potent Spellcasting",
+    "lv": 8
+   },
+   {
+    "n": "Corona of Light",
+    "lv": 17
+   }
+  ],
+  "cleric:nature": [
+   {
+    "n": "Acolyte of Nature",
+    "lv": 1
+   },
+   {
+    "n": "Bonus Proficiency",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Charm Animals and Plants",
+    "lv": 2
+   },
+   {
+    "n": "Dampen Elements",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Master of Nature",
+    "lv": 17
+   }
+  ],
+  "cleric:order": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 1
+   },
+   {
+    "n": "Voice of Authority",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Order's Demand",
+    "lv": 2
+   },
+   {
+    "n": "Embodiment of the Law",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Order's Wrath",
+    "lv": 17
+   }
+  ],
+  "cleric:peace": [
+   {
+    "n": "Implement of Peace",
+    "lv": 1
+   },
+   {
+    "n": "Emboldening Bond",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Balm of Peace",
+    "lv": 2
+   },
+   {
+    "n": "Protective Bond",
+    "lv": 6
+   },
+   {
+    "n": "Potent Spellcasting",
+    "lv": 8
+   },
+   {
+    "n": "Expansive Bond",
+    "lv": 17
+   }
+  ],
+  "cleric:tempest": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 1
+   },
+   {
+    "n": "Wrath of the Storm",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Destructive Wrath",
+    "lv": 2
+   },
+   {
+    "n": "Thunderous Strike",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Stormborn",
+    "lv": 17
+   }
+  ],
+  "cleric:trickery": [
+   {
+    "n": "Blessing of the Trickster",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Invoke Duplicity",
+    "lv": 2
+   },
+   {
+    "n": "Channel Divinity: Cloak of Shadows",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Improved Duplicity",
+    "lv": 17
+   }
+  ],
+  "cleric:twilight": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 1
+   },
+   {
+    "n": "Eyes of Night",
+    "lv": 1
+   },
+   {
+    "n": "Vigilant Blessing",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Twilight Sanctuary",
+    "lv": 2
+   },
+   {
+    "n": "Steps of Night",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Twilight Shroud",
+    "lv": 17
+   }
+  ],
+  "cleric:war": [
+   {
+    "n": "Bonus Proficiency",
+    "lv": 1
+   },
+   {
+    "n": "War Priest",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Guided Strike",
+    "lv": 2
+   },
+   {
+    "n": "Channel Divinity: War God's Blessing",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Avatar of Battle",
+    "lv": 17
+   }
+  ],
+  "cleric:ambition": [
+   {
+    "n": "Warding Flare",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Invoke Duplicity",
+    "lv": 2
+   },
+   {
+    "n": "Channel Divinity: Cloak of Shadows",
+    "lv": 6
+   },
+   {
+    "n": "Potent Spellcasting",
+    "lv": 8
+   },
+   {
+    "n": "Improved Duplicity",
+    "lv": 17
+   }
+  ],
+  "cleric:solidarity": [
+   {
+    "n": "Bonus Proficiency",
+    "lv": 1
+   },
+   {
+    "n": "Solidarity's Action",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Preserve Life",
+    "lv": 2
+   },
+   {
+    "n": "Channel Divinity: Oketra's Blessing",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Supreme Healing",
+    "lv": 17
+   }
+  ],
+  "cleric:strength": [
+   {
+    "n": "Bonus Proficiency",
+    "lv": 1
+   },
+   {
+    "n": "Acolyte of Strength",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Feat of Strength",
+    "lv": 2
+   },
+   {
+    "n": "Channel Divinity: Rhonas' Blessing",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Avatar of Battle",
+    "lv": 17
+   }
+  ],
+  "cleric:zeal": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 1
+   },
+   {
+    "n": "Priest of Zeal",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Consuming Fervor",
+    "lv": 2
+   },
+   {
+    "n": "Resounding Strike",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Blaze of Glory",
+    "lv": 17
+   }
+  ],
+  "cleric:fate-ua": [
+   {
+    "n": "Omens and Portents",
+    "lv": 1
+   },
+   {
+    "n": "Ties That Bind",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Strands of Fate",
+    "lv": 2
+   },
+   {
+    "n": "Insightful Striking",
+    "lv": 6
+   },
+   {
+    "n": "Potent Spellcasting",
+    "lv": 8
+   },
+   {
+    "n": "Visions of the Future",
+    "lv": 17
+   }
+  ],
+  "druid:dreams": [
+   {
+    "n": "Balm of the Summer Court",
+    "lv": 2
+   },
+   {
+    "n": "Hearth of Moonlight and Shadow",
+    "lv": 6
+   },
+   {
+    "n": "Hidden Paths",
+    "lv": 10
+   },
+   {
+    "n": "Walker in Dreams",
+    "lv": 14
+   }
+  ],
+  "druid:land": [
+   {
+    "n": "Bonus Cantrip",
+    "lv": 2
+   },
+   {
+    "n": "Natural Recovery",
+    "lv": 2
+   },
+   {
+    "n": "Circle Spells",
+    "lv": 9
+   },
+   {
+    "n": "Land's Stride",
+    "lv": 6
+   },
+   {
+    "n": "Nature's Ward",
+    "lv": 10
+   },
+   {
+    "n": "Nature's Sanctuary",
+    "lv": 14
+   }
+  ],
+  "druid:moon": [
+   {
+    "n": "Combat Wild Shape",
+    "lv": 2
+   },
+   {
+    "n": "Circle Forms",
+    "lv": 2
+   },
+   {
+    "n": "Primal Strike",
+    "lv": 6
+   },
+   {
+    "n": "Elemental Wild Shape",
+    "lv": 10
+   },
+   {
+    "n": "Thousand Forms",
+    "lv": 14
+   }
+  ],
+  "druid:shepherd": [
+   {
+    "n": "Speech of the Woods",
+    "lv": 2
+   },
+   {
+    "n": "Spirit Totem",
+    "lv": 2
+   },
+   {
+    "n": "Mighty Summoner",
+    "lv": 6
+   },
+   {
+    "n": "Guardian Spirit",
+    "lv": 10
+   },
+   {
+    "n": "Faithful Summons",
+    "lv": 14
+   }
+  ],
+  "druid:spores": [
+   {
+    "n": "Circle Spells",
+    "lv": 2
+   },
+   {
+    "n": "Halo of Spores",
+    "lv": 2
+   },
+   {
+    "n": "Symbiotic Entity",
+    "lv": 2
+   },
+   {
+    "n": "Fungal Infestation",
+    "lv": 6
+   },
+   {
+    "n": "Spreading Spores",
+    "lv": 10
+   },
+   {
+    "n": "Fungal Body",
+    "lv": 14
+   }
+  ],
+  "druid:stars": [
+   {
+    "n": "Star Map",
+    "lv": 2
+   },
+   {
+    "n": "Starry Form",
+    "lv": 2
+   },
+   {
+    "n": "Cosmic Omen",
+    "lv": 6
+   },
+   {
+    "n": "Twinkling Constellations",
+    "lv": 10
+   },
+   {
+    "n": "Full of Stars",
+    "lv": 14
+   }
+  ],
+  "druid:wildfire": [
+   {
+    "n": "Circle Spells",
+    "lv": 2
+   },
+   {
+    "n": "Summon Wildfire Spirit",
+    "lv": 2
+   },
+   {
+    "n": "Enhanced Bond",
+    "lv": 6
+   },
+   {
+    "n": "Cauterizing Flames",
+    "lv": 10
+   },
+   {
+    "n": "Blazing Revival",
+    "lv": 14
+   }
+  ],
+  "druid:primeval-ua": [
+   {
+    "n": "Keeper of Old",
+    "lv": null
+   },
+   {
+    "n": "Primeval Companion",
+    "lv": null
+   },
+   {
+    "n": "Prehistoric Conduit",
+    "lv": null
+   },
+   {
+    "n": "Titanic Bond",
+    "lv": null
+   },
+   {
+    "n": "Scourge of the Ancients",
+    "lv": null
+   }
+  ],
+  "fighter:arcane-archer": [
+   {
+    "n": "Arcane Archer Lore",
+    "lv": 3
+   },
+   {
+    "n": "Arcane Shot",
+    "lv": 3
+   },
+   {
+    "n": "Magic Arrow",
+    "lv": 7
+   },
+   {
+    "n": "Curving Shot",
+    "lv": 7
+   },
+   {
+    "n": "Ever-Ready Shot",
+    "lv": 15
+   },
+   {
+    "n": "Arcane Shot Options",
+    "lv": null
+   }
+  ],
+  "fighter:banneret": [
+   {
+    "n": "Rallying Cry",
+    "lv": 3
+   },
+   {
+    "n": "Royal Envoy",
+    "lv": 7
+   },
+   {
+    "n": "Inspiring Surge",
+    "lv": 10
+   },
+   {
+    "n": "Bulwark",
+    "lv": 15
+   }
+  ],
+  "fighter:battle-master": [
+   {
+    "n": "Combat Superiority",
+    "lv": 3
+   },
+   {
+    "n": "Student of War",
+    "lv": 3
+   },
+   {
+    "n": "Know Your Enemy",
+    "lv": 7
+   },
+   {
+    "n": "Improved Combat Superiority",
+    "lv": 10
+   },
+   {
+    "n": "Relentless",
+    "lv": 15
+   }
+  ],
+  "fighter:cavalier": [
+   {
+    "n": "Bonus Proficiency",
+    "lv": 3
+   },
+   {
+    "n": "Born to the Saddle",
+    "lv": 3
+   },
+   {
+    "n": "Unwavering Mark",
+    "lv": 3
+   },
+   {
+    "n": "Warding Maneuver",
+    "lv": 7
+   },
+   {
+    "n": "Hold the Line",
+    "lv": 10
+   },
+   {
+    "n": "Ferocious Charger",
+    "lv": 15
+   },
+   {
+    "n": "Vigilant Defender",
+    "lv": 18
+   }
+  ],
+  "fighter:champion": [
+   {
+    "n": "Improved Critical",
+    "lv": 3
+   },
+   {
+    "n": "Remarkable Athlete",
+    "lv": 7
+   },
+   {
+    "n": "Additional Fighting Style",
+    "lv": 10
+   },
+   {
+    "n": "Superior Critical",
+    "lv": 15
+   },
+   {
+    "n": "Survivor",
+    "lv": 18
+   }
+  ],
+  "fighter:echo-knight": [
+   {
+    "n": "Manifest Echo",
+    "lv": 3
+   },
+   {
+    "n": "Unleash Incarnation",
+    "lv": 3
+   },
+   {
+    "n": "Echo Avatar",
+    "lv": 7
+   },
+   {
+    "n": "Shadow Martyr",
+    "lv": 10
+   },
+   {
+    "n": "Reclaim Potential",
+    "lv": 15
+   },
+   {
+    "n": "Legion of One",
+    "lv": 18
+   }
+  ],
+  "fighter:eldritch-knight": [
+   {
+    "n": "Spellcasting",
+    "lv": 3
+   },
+   {
+    "n": "Weapon Bond",
+    "lv": 3
+   },
+   {
+    "n": "War Magic",
+    "lv": 7
+   },
+   {
+    "n": "Eldritch Strike",
+    "lv": 10
+   },
+   {
+    "n": "Arcane Charge",
+    "lv": 15
+   },
+   {
+    "n": "Improved War Magic",
+    "lv": 18
+   }
+  ],
+  "fighter:psi-warrior": [
+   {
+    "n": "Psionic Power",
+    "lv": 3
+   },
+   {
+    "n": "Telekinetic Adept",
+    "lv": 7
+   },
+   {
+    "n": "Guarded Mind",
+    "lv": 10
+   },
+   {
+    "n": "Bulwark of Force",
+    "lv": 15
+   },
+   {
+    "n": "Telekinetic Master",
+    "lv": 18
+   }
+  ],
+  "fighter:rune-knight": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 3
+   },
+   {
+    "n": "Rune Carver",
+    "lv": 3
+   },
+   {
+    "n": "Giant's Might",
+    "lv": 3
+   },
+   {
+    "n": "Runic Shield",
+    "lv": 7
+   },
+   {
+    "n": "Great Stature",
+    "lv": 10
+   },
+   {
+    "n": "Master of Runes",
+    "lv": 15
+   },
+   {
+    "n": "Runic Juggernaut",
+    "lv": 18
+   }
+  ],
+  "fighter:samurai": [
+   {
+    "n": "Bonus Proficiency",
+    "lv": 3
+   },
+   {
+    "n": "Fighting Spirit",
+    "lv": 3
+   },
+   {
+    "n": "Elegant Courtier",
+    "lv": 7
+   },
+   {
+    "n": "Tireless Spirit",
+    "lv": 10
+   },
+   {
+    "n": "Rapid Strike",
+    "lv": 15
+   },
+   {
+    "n": "Strength Before Death",
+    "lv": 18
+   }
+  ],
+  "monk:mercy": [
+   {
+    "n": "Implements of Mercy",
+    "lv": 3
+   },
+   {
+    "n": "Hands of Healing",
+    "lv": 3
+   },
+   {
+    "n": "Hands of Harm",
+    "lv": 3
+   },
+   {
+    "n": "Physician's Touch",
+    "lv": 6
+   },
+   {
+    "n": "Flurry of Healing and Harm",
+    "lv": 11
+   },
+   {
+    "n": "Hand of Ultimate Mercy",
+    "lv": 17
+   }
+  ],
+  "monk:ascendant-dragon": [
+   {
+    "n": "Draconic Disciple",
+    "lv": 3
+   },
+   {
+    "n": "Breath of the Dragon",
+    "lv": 3
+   },
+   {
+    "n": "Wings Unfurled",
+    "lv": 6
+   },
+   {
+    "n": "Aspect of the Wyrm",
+    "lv": 11
+   },
+   {
+    "n": "Ascendant Aspect",
+    "lv": 17
+   }
+  ],
+  "monk:astral-self": [
+   {
+    "n": "Arms of the Astral Self",
+    "lv": 3
+   },
+   {
+    "n": "Visage of the Astral Self",
+    "lv": 6
+   },
+   {
+    "n": "Body of the Astral Self",
+    "lv": 11
+   },
+   {
+    "n": "Awakened Astral Self",
+    "lv": 17
+   }
+  ],
+  "monk:drunken-master": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 3
+   },
+   {
+    "n": "Drunken Technique",
+    "lv": 3
+   },
+   {
+    "n": "Tipsy Sway",
+    "lv": 6
+   },
+   {
+    "n": "Drunkard's Luck",
+    "lv": 11
+   },
+   {
+    "n": "Intoxicated Frenzy",
+    "lv": 17
+   }
+  ],
+  "monk:four-elements": [
+   {
+    "n": "Disciple of the Elements",
+    "lv": 3
+   }
+  ],
+  "monk:kensei": [
+   {
+    "n": "Path of the Kensei",
+    "lv": 3
+   },
+   {
+    "n": "One with the Blade",
+    "lv": 6
+   },
+   {
+    "n": "Sharpen the Blade",
+    "lv": 11
+   },
+   {
+    "n": "Unerring Accuracy",
+    "lv": 17
+   }
+  ],
+  "monk:long-death": [
+   {
+    "n": "Touch of Death",
+    "lv": 3
+   },
+   {
+    "n": "Hour of Reaping",
+    "lv": 6
+   },
+   {
+    "n": "Mastery of Death",
+    "lv": 11
+   },
+   {
+    "n": "Touch of the Long Death",
+    "lv": 17
+   }
+  ],
+  "monk:open-hand": [
+   {
+    "n": "Open Hand Technique",
+    "lv": 3
+   },
+   {
+    "n": "Wholeness of Body",
+    "lv": 6
+   },
+   {
+    "n": "Tranquility",
+    "lv": 11
+   },
+   {
+    "n": "Quivering Palm",
+    "lv": 17
+   }
+  ],
+  "monk:shadow": [
+   {
+    "n": "Shadow Arts",
+    "lv": 3
+   },
+   {
+    "n": "Shadow Step",
+    "lv": 6
+   },
+   {
+    "n": "Cloak of Shadows",
+    "lv": 11
+   },
+   {
+    "n": "Opportunist",
+    "lv": 17
+   }
+  ],
+  "monk:sun-soul": [
+   {
+    "n": "Radiant Sun Bolt",
+    "lv": 3
+   },
+   {
+    "n": "Searing Arc Strike",
+    "lv": 6
+   },
+   {
+    "n": "Searing Sunburst",
+    "lv": 11
+   },
+   {
+    "n": "Sun Shield",
+    "lv": 17
+   }
+  ],
+  "monk:four-elements:disciplines": [
+   {
+    "n": "Breath of Winter",
+    "lv": null
+   },
+   {
+    "n": "Clench of the North Wind",
+    "lv": null
+   },
+   {
+    "n": "Elemental Attunement",
+    "lv": null
+   },
+   {
+    "n": "Eternal Mountain Defense",
+    "lv": null
+   },
+   {
+    "n": "Fangs of the Fire Snake",
+    "lv": null
+   },
+   {
+    "n": "Fist of Four Thunders",
+    "lv": null
+   },
+   {
+    "n": "Fist of Unbroken Air",
+    "lv": null
+   },
+   {
+    "n": "Flames of the Phoenix",
+    "lv": null
+   },
+   {
+    "n": "Gong of the Summit",
+    "lv": null
+   },
+   {
+    "n": "Mist Stance",
+    "lv": null
+   },
+   {
+    "n": "Ride the Wind",
+    "lv": null
+   },
+   {
+    "n": "River of Hungry Flame",
+    "lv": null
+   },
+   {
+    "n": "Rush of the Gale Spirits",
+    "lv": null
+   },
+   {
+    "n": "Shape the Flowing River",
+    "lv": null
+   },
+   {
+    "n": "Sweeping Cinder Strike",
+    "lv": null
+   },
+   {
+    "n": "Water Whip",
+    "lv": null
+   },
+   {
+    "n": "Wave of Rolling Earth",
+    "lv": null
+   }
+  ],
+  "paladin:ancients": [
+   {
+    "n": "Tenets of the Ancients",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Aura of Warding",
+    "lv": 7
+   },
+   {
+    "n": "Undying Sentinel",
+    "lv": 15
+   },
+   {
+    "n": "Elder Champion",
+    "lv": 20
+   }
+  ],
+  "paladin:conquest": [
+   {
+    "n": "Tenets of Conquest",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Aura of Conquest",
+    "lv": 7
+   },
+   {
+    "n": "Scornful Rebuke",
+    "lv": 15
+   },
+   {
+    "n": "Invincible Conqueror",
+    "lv": 20
+   }
+  ],
+  "paladin:crown": [
+   {
+    "n": "Tenets of the Crown",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Divine Allegiance",
+    "lv": 7
+   },
+   {
+    "n": "Unyielding Saint",
+    "lv": 15
+   },
+   {
+    "n": "Exalted Champion",
+    "lv": 20
+   }
+  ],
+  "paladin:devotion": [
+   {
+    "n": "Tenets of Devotion",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Aura of Devotion",
+    "lv": 7
+   },
+   {
+    "n": "Purity of Spirit",
+    "lv": 15
+   },
+   {
+    "n": "Holy Nimbus",
+    "lv": 20
+   }
+  ],
+  "paladin:glory": [
+   {
+    "n": "Tenets Of Glory",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Aura of Alacrity",
+    "lv": 7
+   },
+   {
+    "n": "Glorious Defense",
+    "lv": 15
+   },
+   {
+    "n": "Living Legend",
+    "lv": 20
+   }
+  ],
+  "paladin:redemption": [
+   {
+    "n": "Tenets of Redemption",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Aura of the Guardian",
+    "lv": 7
+   },
+   {
+    "n": "Protective Spirit",
+    "lv": 15
+   },
+   {
+    "n": "Emissary of Redemption",
+    "lv": 20
+   }
+  ],
+  "paladin:vengeance": [
+   {
+    "n": "Tenets of Vengeance",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Relentless Avenger",
+    "lv": 7
+   },
+   {
+    "n": "Soul of Vengeance",
+    "lv": 15
+   },
+   {
+    "n": "Avenging Angel",
+    "lv": 20
+   }
+  ],
+  "paladin:watchers": [
+   {
+    "n": "Tenets of the Watchers",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Aura of the Sentinel",
+    "lv": 7
+   },
+   {
+    "n": "Vigilant Rebuke",
+    "lv": 15
+   },
+   {
+    "n": "Mortal Bulwark",
+    "lv": 20
+   }
+  ],
+  "paladin:oathbreaker": [
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Aura of Hate",
+    "lv": 7
+   },
+   {
+    "n": "Supernatural Resistance",
+    "lv": 15
+   },
+   {
+    "n": "Dread Lord",
+    "lv": 20
+   }
+  ],
+  "ranger:beast-master": [
+   {
+    "n": "Ranger's Companion",
+    "lv": 3
+   },
+   {
+    "n": "Primal Companion (Optional)",
+    "lv": null
+   },
+   {
+    "n": "Exceptional Training",
+    "lv": 7
+   },
+   {
+    "n": "Bestial Fury",
+    "lv": 11
+   },
+   {
+    "n": "Share Spells",
+    "lv": 15
+   }
+  ],
+  "ranger:drakewarden": [
+   {
+    "n": "Draconic Gift",
+    "lv": 3
+   },
+   {
+    "n": "Drake Companion",
+    "lv": 3
+   },
+   {
+    "n": "Bond of Fang and Scale",
+    "lv": 7
+   },
+   {
+    "n": "Drake’s Breath",
+    "lv": 11
+   },
+   {
+    "n": "Perfected Bond",
+    "lv": 15
+   }
+  ],
+  "ranger:fey-wanderer": [
+   {
+    "n": "Dreadful Strikes",
+    "lv": 3
+   },
+   {
+    "n": "Fey Wanderer Magic",
+    "lv": 3
+   },
+   {
+    "n": "Otherworldly Glamour",
+    "lv": 3
+   },
+   {
+    "n": "Beguiling Twist",
+    "lv": 7
+   },
+   {
+    "n": "Fey Reinforcements",
+    "lv": 11
+   },
+   {
+    "n": "Misty Wanderer",
+    "lv": 15
+   }
+  ],
+  "ranger:gloom-stalker": [
+   {
+    "n": "Gloom Stalker Magic",
+    "lv": 3
+   },
+   {
+    "n": "Dread Ambusher",
+    "lv": 3
+   },
+   {
+    "n": "Umbral Sight",
+    "lv": 3
+   },
+   {
+    "n": "Iron Mind",
+    "lv": 7
+   },
+   {
+    "n": "Stalker's Flurry",
+    "lv": 11
+   },
+   {
+    "n": "Shadowy Dodge",
+    "lv": 15
+   }
+  ],
+  "ranger:horizon-walker": [
+   {
+    "n": "Horizon Walker Magic",
+    "lv": 3
+   },
+   {
+    "n": "Detect Portal",
+    "lv": 3
+   },
+   {
+    "n": "Planar Warrior",
+    "lv": 3
+   },
+   {
+    "n": "Ethereal Step",
+    "lv": 7
+   },
+   {
+    "n": "Distant Strike",
+    "lv": 11
+   },
+   {
+    "n": "Spectral Defense",
+    "lv": 15
+   }
+  ],
+  "ranger:hunter": [
+   {
+    "n": "Hunter's Prey",
+    "lv": 3
+   },
+   {
+    "n": "Defensive Tactics",
+    "lv": 7
+   },
+   {
+    "n": "Multiattack",
+    "lv": 11
+   },
+   {
+    "n": "Superior Hunter's Defense",
+    "lv": 15
+   }
+  ],
+  "ranger:monster-slayer": [
+   {
+    "n": "Monster Slayer Magic",
+    "lv": 3
+   },
+   {
+    "n": "Hunter's Sense",
+    "lv": 3
+   },
+   {
+    "n": "Slayer's Prey",
+    "lv": 3
+   },
+   {
+    "n": "Supernatural Defense",
+    "lv": 7
+   },
+   {
+    "n": "Magic-User's Nemesis",
+    "lv": 11
+   },
+   {
+    "n": "Slayer's Counter",
+    "lv": 15
+   }
+  ],
+  "ranger:swarmkeeper": [
+   {
+    "n": "Gathered Swarm",
+    "lv": 3
+   },
+   {
+    "n": "Swarmkeeper Magic",
+    "lv": 3
+   },
+   {
+    "n": "Writhing Tide",
+    "lv": 7
+   },
+   {
+    "n": "Mighty Swarm",
+    "lv": 11
+   },
+   {
+    "n": "Swarming Dispersal",
+    "lv": 15
+   }
+  ],
+  "rogue:arcane-trickster": [
+   {
+    "n": "Spellcasting",
+    "lv": 3
+   },
+   {
+    "n": "Mage Hand Legerdemain",
+    "lv": 3
+   },
+   {
+    "n": "Magical Ambush",
+    "lv": 9
+   },
+   {
+    "n": "Versatile Trickster",
+    "lv": 13
+   },
+   {
+    "n": "Spell Thief",
+    "lv": 17
+   }
+  ],
+  "rogue:assassin": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 3
+   },
+   {
+    "n": "Assassinate",
+    "lv": 3
+   },
+   {
+    "n": "Infiltration Expertise",
+    "lv": 9
+   },
+   {
+    "n": "Impostor",
+    "lv": 13
+   },
+   {
+    "n": "Death Strike",
+    "lv": 17
+   }
+  ],
+  "rogue:inquisitive": [
+   {
+    "n": "Ear for Deceit",
+    "lv": 3
+   },
+   {
+    "n": "Eye for Detail",
+    "lv": 3
+   },
+   {
+    "n": "Insightful Fighting",
+    "lv": 3
+   },
+   {
+    "n": "Steady Eye",
+    "lv": 9
+   },
+   {
+    "n": "Unerring Eye",
+    "lv": 13
+   },
+   {
+    "n": "Eye for Weakness",
+    "lv": 17
+   }
+  ],
+  "rogue:mastermind": [
+   {
+    "n": "Master of Intrigue",
+    "lv": 3
+   },
+   {
+    "n": "Master of Tactics",
+    "lv": 3
+   },
+   {
+    "n": "Insightful Manipulator",
+    "lv": 9
+   },
+   {
+    "n": "Misdirection",
+    "lv": 13
+   },
+   {
+    "n": "Soul of Deceit",
+    "lv": 17
+   }
+  ],
+  "rogue:phantom": [
+   {
+    "n": "Whispers of the Dead",
+    "lv": 3
+   },
+   {
+    "n": "Wails from the Grave",
+    "lv": 3
+   },
+   {
+    "n": "Tokens of the Departed",
+    "lv": 9
+   },
+   {
+    "n": "Ghost Walk",
+    "lv": 13
+   },
+   {
+    "n": "Death's Friend",
+    "lv": 17
+   }
+  ],
+  "rogue:scout": [
+   {
+    "n": "Skirmisher",
+    "lv": 3
+   },
+   {
+    "n": "Survivalist",
+    "lv": 3
+   },
+   {
+    "n": "Superior Mobility",
+    "lv": 9
+   },
+   {
+    "n": "Ambush Master",
+    "lv": 13
+   },
+   {
+    "n": "Sudden Strike",
+    "lv": 17
+   }
+  ],
+  "rogue:soulknife": [
+   {
+    "n": "Psionic Power",
+    "lv": 3
+   },
+   {
+    "n": "Psychic Blades",
+    "lv": 3
+   },
+   {
+    "n": "Soul Blades",
+    "lv": 9
+   },
+   {
+    "n": "Psychic Veil",
+    "lv": 13
+   },
+   {
+    "n": "Rend Mind",
+    "lv": 17
+   }
+  ],
+  "rogue:swashbuckler": [
+   {
+    "n": "Fancy Footwork",
+    "lv": 3
+   },
+   {
+    "n": "Rakish Audacity",
+    "lv": 3
+   },
+   {
+    "n": "Panache",
+    "lv": 9
+   },
+   {
+    "n": "Elegant Maneuver",
+    "lv": 13
+   },
+   {
+    "n": "Master Duelist",
+    "lv": 17
+   }
+  ],
+  "rogue:thief": [
+   {
+    "n": "Fast Hands",
+    "lv": 3
+   },
+   {
+    "n": "Second-Story Work",
+    "lv": 3
+   },
+   {
+    "n": "Supreme Sneak",
+    "lv": 9
+   },
+   {
+    "n": "Use Magic Device",
+    "lv": 13
+   },
+   {
+    "n": "Thief's Reflexes",
+    "lv": 17
+   }
+  ],
+  "sorcerer:aberrant-mind": [
+   {
+    "n": "Psionic Spells",
+    "lv": 1
+   },
+   {
+    "n": "Telepathic Speech",
+    "lv": 1
+   },
+   {
+    "n": "Psionic Sorcery",
+    "lv": 6
+   },
+   {
+    "n": "Psychic Defenses",
+    "lv": 6
+   },
+   {
+    "n": "Revelation in Flesh",
+    "lv": 14
+   },
+   {
+    "n": "Warping Implosion",
+    "lv": 18
+   }
+  ],
+  "sorcerer:clockwork-soul": [
+   {
+    "n": "Clockwork Magic",
+    "lv": null
+   },
+   {
+    "n": "Restore Balance",
+    "lv": 1
+   },
+   {
+    "n": "Bastion of Law",
+    "lv": 6
+   },
+   {
+    "n": "Trance of Order",
+    "lv": 14
+   },
+   {
+    "n": "Clockwork Cavalcade",
+    "lv": 18
+   }
+  ],
+  "sorcerer:draconic-bloodline": [
+   {
+    "n": "Dragon Ancestor",
+    "lv": 1
+   },
+   {
+    "n": "Draconic Resilience",
+    "lv": 1
+   },
+   {
+    "n": "Elemental Affinity",
+    "lv": 6
+   },
+   {
+    "n": "Dragon Wings",
+    "lv": 14
+   },
+   {
+    "n": "Draconic Presence",
+    "lv": 18
+   }
+  ],
+  "sorcerer:divine-soul": [
+   {
+    "n": "Divine Magic",
+    "lv": 1
+   },
+   {
+    "n": "Favored by the Gods",
+    "lv": 1
+   },
+   {
+    "n": "Empowered Healing",
+    "lv": 6
+   },
+   {
+    "n": "Angelic Form",
+    "lv": 14
+   },
+   {
+    "n": "Unearthly Recovery",
+    "lv": 18
+   }
+  ],
+  "sorcerer:lunar-sorcery": [
+   {
+    "n": "Lunar Embodiment",
+    "lv": null
+   },
+   {
+    "n": "Moon Fire",
+    "lv": 1
+   },
+   {
+    "n": "Lunar Boons",
+    "lv": 6
+   },
+   {
+    "n": "Waxing and Waning",
+    "lv": 6
+   },
+   {
+    "n": "Lunar Empowerment",
+    "lv": 14
+   },
+   {
+    "n": "Lunar Phenomenon",
+    "lv": 18
+   }
+  ],
+  "sorcerer:shadow-magic": [
+   {
+    "n": "Shadow Sorcerer Quirks",
+    "lv": null
+   },
+   {
+    "n": "Eyes of the Dark",
+    "lv": 1
+   },
+   {
+    "n": "Strength of the Grave",
+    "lv": 1
+   },
+   {
+    "n": "Hound of Ill Omen",
+    "lv": 6
+   },
+   {
+    "n": "Shadow Walk",
+    "lv": 14
+   },
+   {
+    "n": "Umbral Form",
+    "lv": 18
+   }
+  ],
+  "sorcerer:storm-sorcery": [
+   {
+    "n": "Wind Speaker",
+    "lv": null
+   },
+   {
+    "n": "Tempestuous Magic",
+    "lv": 1
+   },
+   {
+    "n": "Heart of the Storm",
+    "lv": 6
+   },
+   {
+    "n": "Storm Guide",
+    "lv": 6
+   },
+   {
+    "n": "Storm's Fury",
+    "lv": 14
+   },
+   {
+    "n": "Wind Soul",
+    "lv": 18
+   }
+  ],
+  "sorcerer:wild-magic": [
+   {
+    "n": "Wild Magic Surge",
+    "lv": 1
+   },
+   {
+    "n": "Tides of Chaos",
+    "lv": 1
+   },
+   {
+    "n": "Bend Luck",
+    "lv": 6
+   },
+   {
+    "n": "Controlled Chaos",
+    "lv": 14
+   },
+   {
+    "n": "Spell Bombardment",
+    "lv": 18
+   }
+  ],
+  "sorcerer:pyromancy": [
+   {
+    "n": "Heart of Fire",
+    "lv": 1
+   },
+   {
+    "n": "Fire in the Veins",
+    "lv": 6
+   },
+   {
+    "n": "Pyromancer's Fury",
+    "lv": 14
+   },
+   {
+    "n": "Fiery Soul",
+    "lv": 18
+   }
+  ],
+  "warlock:archfey": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Fey Presence",
+    "lv": 1
+   },
+   {
+    "n": "Misty Escape",
+    "lv": 6
+   },
+   {
+    "n": "Beguiling Defenses",
+    "lv": 10
+   },
+   {
+    "n": "Dark Delirium",
+    "lv": 14
+   }
+  ],
+  "warlock:celestial": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Bonus Cantrips",
+    "lv": 1
+   },
+   {
+    "n": "Healing Light",
+    "lv": 1
+   },
+   {
+    "n": "Radiant Soul",
+    "lv": 6
+   },
+   {
+    "n": "Celestial Resistance",
+    "lv": 10
+   },
+   {
+    "n": "Searing Vengeance",
+    "lv": 14
+   }
+  ],
+  "warlock:fathomless": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Tentacle of the Deep",
+    "lv": 1
+   },
+   {
+    "n": "Gift of the Sea",
+    "lv": 1
+   },
+   {
+    "n": "Oceanic Soul",
+    "lv": 6
+   },
+   {
+    "n": "Guardian Coil",
+    "lv": 6
+   },
+   {
+    "n": "Grasping Tentacles",
+    "lv": 10
+   },
+   {
+    "n": "Fathomless Plunge",
+    "lv": 14
+   }
+  ],
+  "warlock:fiend": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Dark One's Blessing",
+    "lv": 1
+   },
+   {
+    "n": "Dark One's Own Luck",
+    "lv": 6
+   },
+   {
+    "n": "Fiendish Resilience",
+    "lv": 10
+   },
+   {
+    "n": "Hurl Through Hell",
+    "lv": 14
+   }
+  ],
+  "warlock:the-genie": [
+   {
+    "n": "Expanded Spell List",
+    "lv": 1
+   },
+   {
+    "n": "Genie's Vessel",
+    "lv": 1
+   },
+   {
+    "n": "Elemental Gift",
+    "lv": 6
+   },
+   {
+    "n": "Sanctuary Vessel",
+    "lv": 10
+   },
+   {
+    "n": "Limited Wish",
+    "lv": 14
+   }
+  ],
+  "warlock:great-old-one": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Awakened Mind",
+    "lv": 1
+   },
+   {
+    "n": "Entropic Ward",
+    "lv": 6
+   },
+   {
+    "n": "Thought Shield",
+    "lv": 10
+   },
+   {
+    "n": "Create Thrall",
+    "lv": 14
+   }
+  ],
+  "warlock:hexblade": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Hexblade's Curse",
+    "lv": 1
+   },
+   {
+    "n": "Hex Warrior",
+    "lv": 1
+   },
+   {
+    "n": "Accursed Specter",
+    "lv": 6
+   },
+   {
+    "n": "Armor of Hexes",
+    "lv": 10
+   },
+   {
+    "n": "Master of Hexes",
+    "lv": 14
+   }
+  ],
+  "warlock:undead": [
+   {
+    "n": "Expanded Spell List",
+    "lv": 1
+   },
+   {
+    "n": "Form of Dread",
+    "lv": 1
+   },
+   {
+    "n": "Grave Touched",
+    "lv": 6
+   },
+   {
+    "n": "Necrotic Husk",
+    "lv": 10
+   },
+   {
+    "n": "Spirit Projection",
+    "lv": 14
+   }
+  ],
+  "warlock:undying": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Among the Dead",
+    "lv": 1
+   },
+   {
+    "n": "Defy Death",
+    "lv": 6
+   },
+   {
+    "n": "Undying Nature",
+    "lv": 10
+   },
+   {
+    "n": "Indestructible Life",
+    "lv": 14
+   }
+  ],
+  "wizard:abjuration": [
+   {
+    "n": "Abjuration Savant",
+    "lv": 2
+   },
+   {
+    "n": "Arcane Ward",
+    "lv": 2
+   },
+   {
+    "n": "Projected Ward",
+    "lv": 6
+   },
+   {
+    "n": "Improved Abjuration",
+    "lv": 10
+   },
+   {
+    "n": "Spell Resistance",
+    "lv": 14
+   }
+  ],
+  "wizard:bladesinging": [
+   {
+    "n": "Training in War and Song",
+    "lv": 2
+   },
+   {
+    "n": "Bladesong",
+    "lv": 2
+   },
+   {
+    "n": "Extra Attack",
+    "lv": 6
+   },
+   {
+    "n": "Song of Defense",
+    "lv": 10
+   },
+   {
+    "n": "Song of Victory",
+    "lv": 14
+   }
+  ],
+  "wizard:chronurgy": [
+   {
+    "n": "Chronal Shift",
+    "lv": 2
+   },
+   {
+    "n": "Temporal Awareness",
+    "lv": 2
+   },
+   {
+    "n": "Momentary Stasis",
+    "lv": 6
+   },
+   {
+    "n": "Arcane Abeyance",
+    "lv": 10
+   },
+   {
+    "n": "Convergent Future",
+    "lv": 14
+   }
+  ],
+  "wizard:conjuration": [
+   {
+    "n": "Conjuration Savant",
+    "lv": 2
+   },
+   {
+    "n": "Minor Conjuration",
+    "lv": 2
+   },
+   {
+    "n": "Benign Transportation",
+    "lv": 6
+   },
+   {
+    "n": "Focused Conjuration",
+    "lv": 10
+   },
+   {
+    "n": "Durable Summons",
+    "lv": 14
+   }
+  ],
+  "wizard:divination": [
+   {
+    "n": "Divination Savant",
+    "lv": 2
+   },
+   {
+    "n": "Portent",
+    "lv": 2
+   },
+   {
+    "n": "Expert Divination",
+    "lv": 6
+   },
+   {
+    "n": "The Third Eye",
+    "lv": 10
+   },
+   {
+    "n": "Greater Portent",
+    "lv": 14
+   }
+  ],
+  "wizard:enchantment": [
+   {
+    "n": "Enchantment Savant",
+    "lv": 2
+   },
+   {
+    "n": "Hypnotic Gaze",
+    "lv": 2
+   },
+   {
+    "n": "Instinctive Charm",
+    "lv": 6
+   },
+   {
+    "n": "Split Enchantment",
+    "lv": 10
+   },
+   {
+    "n": "Alter Memories",
+    "lv": 14
+   }
+  ],
+  "wizard:evocation": [
+   {
+    "n": "Evocation Savant",
+    "lv": 2
+   },
+   {
+    "n": "Sculpt Spells",
+    "lv": 2
+   },
+   {
+    "n": "Potent Cantrip",
+    "lv": 6
+   },
+   {
+    "n": "Empowered Evocation",
+    "lv": 10
+   },
+   {
+    "n": "Overchannel",
+    "lv": 14
+   }
+  ],
+  "wizard:graviturgy": [
+   {
+    "n": "Adjust Density",
+    "lv": 2
+   },
+   {
+    "n": "Gravity Well",
+    "lv": 6
+   },
+   {
+    "n": "Violent Attraction",
+    "lv": 10
+   },
+   {
+    "n": "Event Horizon",
+    "lv": 14
+   }
+  ],
+  "wizard:illusion": [
+   {
+    "n": "Illusion Savant",
+    "lv": 2
+   },
+   {
+    "n": "Improved Minor Illusion",
+    "lv": 2
+   },
+   {
+    "n": "Malleable Illusions",
+    "lv": 6
+   },
+   {
+    "n": "Illusory Self",
+    "lv": 10
+   },
+   {
+    "n": "Illusory Reality",
+    "lv": 14
+   }
+  ],
+  "wizard:necromancy": [
+   {
+    "n": "Necromancy Savant",
+    "lv": 2
+   },
+   {
+    "n": "Grim Harvest",
+    "lv": 2
+   },
+   {
+    "n": "Undead Thralls",
+    "lv": 6
+   },
+   {
+    "n": "Inured to Undeath",
+    "lv": 10
+   },
+   {
+    "n": "Command Undead",
+    "lv": 14
+   }
+  ],
+  "wizard:order-of-scribes": [
+   {
+    "n": "Wizardly Quill",
+    "lv": 2
+   },
+   {
+    "n": "Awakened Spellbook",
+    "lv": 2
+   },
+   {
+    "n": "Manifest Mind",
+    "lv": 6
+   },
+   {
+    "n": "Master Scriviner",
+    "lv": 10
+   },
+   {
+    "n": "One with the Word",
+    "lv": 14
+   }
+  ],
+  "wizard:transmutation": [
+   {
+    "n": "Transmutation Savant",
+    "lv": 2
+   },
+   {
+    "n": "Minor Alchemy",
+    "lv": 2
+   },
+   {
+    "n": "Transmuter's Stone",
+    "lv": 6
+   },
+   {
+    "n": "Shapechanger",
+    "lv": 10
+   },
+   {
+    "n": "Master Transmuter",
+    "lv": 14
+   }
+  ],
+  "wizard:war-magic": [
+   {
+    "n": "Arcane Deflection",
+    "lv": 2
+   },
+   {
+    "n": "Tactical Wit",
+    "lv": 2
+   },
+   {
+    "n": "Power Surge",
+    "lv": 6
+   },
+   {
+    "n": "Durable Magic",
+    "lv": 10
+   },
+   {
+    "n": "Deflecting Shroud",
+    "lv": 14
+   }
+  ],
+  "artificer:forge-adept": [
+   {
+    "n": "Tool Proficiency",
+    "lv": 3
+   },
+   {
+    "n": "Forge Adept Spells",
+    "lv": 3
+   },
+   {
+    "n": "Battle Ready",
+    "lv": 3
+   },
+   {
+    "n": "Ghall'Shaarat",
+    "lv": 3
+   },
+   {
+    "n": "Extra Attack",
+    "lv": 5
+   },
+   {
+    "n": "Runes of War",
+    "lv": 9
+   },
+   {
+    "n": "Perfect Weapon",
+    "lv": 15
+   }
+  ],
+  "artificer:mastermaker": [
+   {
+    "n": "Tools of Integration",
+    "lv": 3
+   },
+   {
+    "n": "Mastermaker Spells",
+    "lv": 3
+   },
+   {
+    "n": "Prosthesis Expertise",
+    "lv": 3
+   },
+   {
+    "n": "Battlefist",
+    "lv": 3
+   },
+   {
+    "n": "Extra Attack",
+    "lv": 5
+   },
+   {
+    "n": "Improved Battlefist",
+    "lv": 9
+   },
+   {
+    "n": "Construct Apotheosis",
+    "lv": 15
+   }
+  ],
+  "artificer:maverick": [
+   {
+    "n": "Arcane Breakthroughs",
+    "lv": 3
+   },
+   {
+    "n": "Cantrip Specialist",
+    "lv": 3
+   },
+   {
+    "n": "Cantrip Savant",
+    "lv": 5
+   },
+   {
+    "n": "Superior Breakthoughs",
+    "lv": 9
+   },
+   {
+    "n": "Work in Progress",
+    "lv": 9
+   },
+   {
+    "n": "Final Breakthrough",
+    "lv": 15
+   }
+  ],
+  "barbarian:juggernaut": [
+   {
+    "n": "Thunderous Blows",
+    "lv": 3
+   },
+   {
+    "n": "Stance of the Mountain",
+    "lv": 3
+   },
+   {
+    "n": "Demolishing Might",
+    "lv": 6
+   },
+   {
+    "n": "Overwhelming Cleave",
+    "lv": 10
+   },
+   {
+    "n": "Unstoppable",
+    "lv": 14
+   }
+  ],
+  "barbarian:juggernaut-reborn": [
+   {
+    "n": "Thunderous Blows",
+    "lv": 3
+   },
+   {
+    "n": "Spirit of the Mountain",
+    "lv": 3
+   },
+   {
+    "n": "Demolishing Might",
+    "lv": 6
+   },
+   {
+    "n": "Resolute Stance",
+    "lv": 6
+   },
+   {
+    "n": "Hurricane Strike",
+    "lv": 10
+   },
+   {
+    "n": "Unstoppable",
+    "lv": 14
+   }
+  ],
+  "barbarian:path-of-the-depths-pc": [
+   {
+    "n": "Gift of the Drowned Ones",
+    "lv": 3
+   },
+   {
+    "n": "Dredge Line",
+    "lv": 3
+   },
+   {
+    "n": "Ghostwater Dive",
+    "lv": 6
+   },
+   {
+    "n": "Manifestations of the Deep",
+    "lv": 10
+   },
+   {
+    "n": "Depth Charge",
+    "lv": 14
+   }
+  ],
+  "bard:dirge-singer": [
+   {
+    "n": "Broad Inspiration",
+    "lv": 3
+   },
+   {
+    "n": "Keeper of History",
+    "lv": 3
+   },
+   {
+    "n": "Commanding Voice",
+    "lv": 6
+   },
+   {
+    "n": "Master Commander",
+    "lv": 14
+   }
+  ],
+  "bard:maestro": [
+   {
+    "n": "Battle Muse",
+    "lv": 3
+   },
+   {
+    "n": "Symphony of Conflict",
+    "lv": 3
+   },
+   {
+    "n": "Frenetic Crescendo",
+    "lv": 6
+   },
+   {
+    "n": "Virtuoso of Captivation",
+    "lv": 14
+   }
+  ],
+  "bard:tragedy": [
+   {
+    "n": "Poetry in Misery",
+    "lv": 3
+   },
+   {
+    "n": "Sorrowful Fate",
+    "lv": 3
+   },
+   {
+    "n": "Tale of Hubris",
+    "lv": 6
+   },
+   {
+    "n": "Unstoppable",
+    "lv": 6
+   },
+   {
+    "n": "Nimbus of Pathos",
+    "lv": 14
+   }
+  ],
+  "cleric:beauty-hb": [
+   {
+    "n": "Beauty's Refuge",
+    "lv": 1
+   },
+   {
+    "n": "Rebuke the Defiler",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Beauty's Truce",
+    "lv": 2
+   },
+   {
+    "n": "Superior Refuge",
+    "lv": 6
+   },
+   {
+    "n": "Potent Cantrip",
+    "lv": 8
+   },
+   {
+    "n": "Soul of Beauty",
+    "lv": 17
+   }
+  ],
+  "cleric:blood": [
+   {
+    "n": "Bonus Proficiency",
+    "lv": 1
+   },
+   {
+    "n": "Bloodletting Focus",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Blood Puppet",
+    "lv": 2
+   },
+   {
+    "n": "Channel Divinity: Crimson Bond",
+    "lv": 6
+   },
+   {
+    "n": "Sanguine Recall",
+    "lv": 8
+   },
+   {
+    "n": "Vascular Corruption Aura",
+    "lv": 17
+   }
+  ],
+  "cleric:blood-reborn": [
+   {
+    "n": "Domain Spells",
+    "lv": null
+   },
+   {
+    "n": "Bonus Proficiency",
+    "lv": 1
+   },
+   {
+    "n": "Bloodletting Focus",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Crimson Bond",
+    "lv": 2
+   },
+   {
+    "n": "Channel Divinity: Blood Puppet",
+    "lv": 6
+   },
+   {
+    "n": "Sanguine Recall",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Vascular Corruption Aura",
+    "lv": 17
+   }
+  ],
+  "cleric:mind": [
+   {
+    "n": "Flash of Insight",
+    "lv": 1
+   },
+   {
+    "n": "Psychic Force",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Psychic Feedback",
+    "lv": 2
+   },
+   {
+    "n": "Gestalt Anchor",
+    "lv": 6
+   },
+   {
+    "n": "Potent Spellcasting",
+    "lv": 8
+   },
+   {
+    "n": "Bend Reality",
+    "lv": 17
+   }
+  ],
+  "cleric:moon": [
+   {
+    "n": "Domain Spells",
+    "lv": null
+   },
+   {
+    "n": "Clarity of Catha",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Blessing of the Full Moon",
+    "lv": 2
+   },
+   {
+    "n": "Channel Divinity: Mind of Two Moons",
+    "lv": 6
+   },
+   {
+    "n": "Empowered Cantrips",
+    "lv": 8
+   },
+   {
+    "n": "Eclipse of Ill Omen",
+    "lv": 17
+   }
+  ],
+  "druid:blighted": [
+   {
+    "n": "Defile Ground",
+    "lv": 2
+   },
+   {
+    "n": "Blighted Shape",
+    "lv": 2
+   },
+   {
+    "n": "Call of the Shadowseeds",
+    "lv": 6
+   },
+   {
+    "n": "Foul Conjuration",
+    "lv": 10
+   },
+   {
+    "n": "Incarnation of Corruption",
+    "lv": 14
+   }
+  ],
+  "druid:forged-hb": [
+   {
+    "n": "Circle Forms",
+    "lv": 2
+   },
+   {
+    "n": "Skin of Steel",
+    "lv": 2
+   },
+   {
+    "n": "Elemental Fury",
+    "lv": 6
+   },
+   {
+    "n": "Adamantine Hide",
+    "lv": 10
+   },
+   {
+    "n": "Constructed Perfection",
+    "lv": 14
+   }
+  ],
+  "fighter:gunslinger": [
+   {
+    "n": "Firearm Proficiency",
+    "lv": 3
+   },
+   {
+    "n": "Gunsmith",
+    "lv": 3
+   },
+   {
+    "n": "Firearm Properties",
+    "lv": null
+   },
+   {
+    "n": "Adept Marksman",
+    "lv": 3
+   },
+   {
+    "n": "Quickdraw",
+    "lv": 7
+   },
+   {
+    "n": "Rapid Repair",
+    "lv": 10
+   },
+   {
+    "n": "Lightning Reload",
+    "lv": 15
+   },
+   {
+    "n": "Vicious Intent",
+    "lv": 18
+   },
+   {
+    "n": "Hemorrhaging Critical",
+    "lv": 18
+   }
+  ],
+  "fighter:renegade": [
+   {
+    "n": "Scoundrel’s Wit",
+    "lv": 3
+   },
+   {
+    "n": "Gunfighter Form",
+    "lv": 3
+   },
+   {
+    "n": "Weapon of Choice",
+    "lv": 3
+   },
+   {
+    "n": "Cunning Shot",
+    "lv": 7
+   },
+   {
+    "n": "Grin and Bear It",
+    "lv": 10
+   },
+   {
+    "n": "Right Gun for the Job",
+    "lv": 15
+   },
+   {
+    "n": "Light ‘Em Up",
+    "lv": 18
+   }
+  ],
+  "monk:cobalt-soul": [
+   {
+    "n": "Extract Aspects",
+    "lv": 3
+   },
+   {
+    "n": "Extort Truth",
+    "lv": 6
+   },
+   {
+    "n": "Mystical Erudition",
+    "lv": 6
+   },
+   {
+    "n": "Mind of Mercury",
+    "lv": 11
+   },
+   {
+    "n": "Debilitating Barrage",
+    "lv": 17
+   }
+  ],
+  "monk:living-weapon": [
+   {
+    "n": "Fists of Bone and Steel",
+    "lv": 3
+   },
+   {
+    "n": "Martial Discipline",
+    "lv": 3
+   },
+   {
+    "n": "Mutable Strike",
+    "lv": 3
+   },
+   {
+    "n": "Manifest Blow",
+    "lv": 6
+   },
+   {
+    "n": "Reflexive Adaptation",
+    "lv": 11
+   },
+   {
+    "n": "Perfect Form",
+    "lv": 17
+   }
+  ],
+  "monk:soul-knife": [
+   {
+    "n": "Soul Knives",
+    "lv": 3
+   },
+   {
+    "n": "Psychic Slash",
+    "lv": 3
+   },
+   {
+    "n": "Aura Sight",
+    "lv": 6
+   },
+   {
+    "n": "Spectral Blades",
+    "lv": 11
+   },
+   {
+    "n": "Psychic Form",
+    "lv": 17
+   }
+  ],
+  "paladin:open-sea": [
+   {
+    "n": "Tenets of the Open Sea",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Aura of Liberation",
+    "lv": 7
+   },
+   {
+    "n": "Stormy Waters",
+    "lv": 15
+   },
+   {
+    "n": "Mythic Swashbuckler",
+    "lv": 20
+   }
+  ],
+  "rogue:wild-card": [
+   {
+    "n": "Tricks Up the Sleeve",
+    "lv": 3
+   },
+   {
+    "n": "Wild Card’s Gambit",
+    "lv": 3
+   },
+   {
+    "n": "Shifting the Odds",
+    "lv": 9
+   },
+   {
+    "n": "Twist of Fate",
+    "lv": 13
+   },
+   {
+    "n": "Joker Wild",
+    "lv": 17
+   }
+  ],
+  "sorcerer:runechild": [
+   {
+    "n": "Essence Runes",
+    "lv": 1
+   },
+   {
+    "n": "Glyphs of Aegis",
+    "lv": 1
+   },
+   {
+    "n": "Sigilic Augmentation",
+    "lv": 6
+   },
+   {
+    "n": "Manifest Inscriptions",
+    "lv": 6
+   },
+   {
+    "n": "Runic Torrent",
+    "lv": 14
+   },
+   {
+    "n": "Arcane Exemplar Form",
+    "lv": 18
+   }
+  ],
+  "sorcerer:runechild-reborn": [
+   {
+    "n": "Essence Runes",
+    "lv": 1
+   },
+   {
+    "n": "Runic Magic",
+    "lv": 1
+   },
+   {
+    "n": "Glyphs of Aegis",
+    "lv": 1
+   },
+   {
+    "n": "Sigilic Augmentation",
+    "lv": 6
+   },
+   {
+    "n": "Manifest Inscriptions",
+    "lv": 6
+   },
+   {
+    "n": "Runic Torrent",
+    "lv": 14
+   },
+   {
+    "n": "Arcane Exemplar",
+    "lv": 18
+   }
+  ],
+  "warlock:kraken": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Grasp of the Kraken",
+    "lv": 1
+   },
+   {
+    "n": "Inky Escape",
+    "lv": 6
+   },
+   {
+    "n": "Scion of the Depths",
+    "lv": 10
+   },
+   {
+    "n": "Unleash the Kraken",
+    "lv": 14
+   }
+  ],
+  "wizard:blood-magic": [
+   {
+    "n": "Blood Channeling",
+    "lv": 2
+   },
+   {
+    "n": "Sanguine Burst",
+    "lv": 2
+   },
+   {
+    "n": "Bond of Mutual Suffering",
+    "lv": 6
+   },
+   {
+    "n": "Glyph of Hemorrhaging",
+    "lv": 10
+   },
+   {
+    "n": "Thicker than Water",
+    "lv": 14
+   }
+  ],
+  "artificer:archivist-ua": [
+   {
+    "n": "Tools of the Trade",
+    "lv": 3
+   },
+   {
+    "n": "Archivist Spells",
+    "lv": 3
+   },
+   {
+    "n": "Artificial Mind",
+    "lv": 3
+   },
+   {
+    "n": "Mind Network",
+    "lv": 5
+   },
+   {
+    "n": "Pure Information",
+    "lv": 14
+   }
+  ],
+  "artificer:armorer-ua": [
+   {
+    "n": "Tool Proficiency",
+    "lv": 3
+   },
+   {
+    "n": "Armorer Spells",
+    "lv": 3
+   },
+   {
+    "n": "Power Armor",
+    "lv": 3
+   },
+   {
+    "n": "Armor Model",
+    "lv": 3
+   },
+   {
+    "n": "Extra Attack",
+    "lv": 5
+   },
+   {
+    "n": "Armor Modifications",
+    "lv": 9
+   },
+   {
+    "n": "Perfected Armor",
+    "lv": 15
+   }
+  ],
+  "barbarian:beast-ua": [
+   {
+    "n": "Form of the Beast",
+    "lv": 3
+   },
+   {
+    "n": "Bestial Soul",
+    "lv": 6
+   },
+   {
+    "n": "Infectious Fury",
+    "lv": 10
+   },
+   {
+    "n": "Call the Hunt",
+    "lv": 14
+   }
+  ],
+  "barbarian:giant-ua": [
+   {
+    "n": "Giant Power",
+    "lv": null
+   },
+   {
+    "n": "Giant's Havoc",
+    "lv": null
+   },
+   {
+    "n": "Elemental Cleaver",
+    "lv": null
+   },
+   {
+    "n": "Mighty Impel",
+    "lv": null
+   },
+   {
+    "n": "Demiurgic Collussus",
+    "lv": null
+   }
+  ],
+  "barbarian:wild-soul-ua": [
+   {
+    "n": "Lingering Magic",
+    "lv": 3
+   },
+   {
+    "n": "Wild Surge",
+    "lv": 3
+   },
+   {
+    "n": "Magic Reserves",
+    "lv": 6
+   },
+   {
+    "n": "Arcane Rebuke",
+    "lv": 10
+   },
+   {
+    "n": "Chaotic Fury",
+    "lv": 14
+   }
+  ],
+  "bard:creation-ua": [
+   {
+    "n": "Note of Potential",
+    "lv": 3
+   },
+   {
+    "n": "Animating Performance",
+    "lv": 6
+   },
+   {
+    "n": "Performance of Creation",
+    "lv": 14
+   }
+  ],
+  "bard:satire-ua": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 3
+   },
+   {
+    "n": "Tumbling Fool",
+    "lv": 3
+   },
+   {
+    "n": "Fool's Insight",
+    "lv": 6
+   },
+   {
+    "n": "Fool's Luck",
+    "lv": 14
+   }
+  ],
+  "bard:spirits-ua": [
+   {
+    "n": "Guiding Whispers",
+    "lv": 3
+   },
+   {
+    "n": "Spiritual Focus",
+    "lv": 3
+   },
+   {
+    "n": "Tales from Beyond",
+    "lv": 3
+   },
+   {
+    "n": "Spirit Session",
+    "lv": 6
+   },
+   {
+    "n": "Mystical Connection",
+    "lv": 14
+   }
+  ],
+  "cleric:city-ua": [
+   {
+    "n": "Bonus Cantrip",
+    "lv": 1
+   },
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 1
+   },
+   {
+    "n": "Heart of the City",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Spirits of the City",
+    "lv": 2
+   },
+   {
+    "n": "Block Watch",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Express Transit",
+    "lv": 17
+   }
+  ],
+  "cleric:protection-ua": [
+   {
+    "n": "Bonus Proficiency",
+    "lv": 1
+   },
+   {
+    "n": "Shield of the Faithful",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Radiant Defense",
+    "lv": 2
+   },
+   {
+    "n": "Blessed Healer",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Indomitable Defense",
+    "lv": 17
+   }
+  ],
+  "cleric:twilight-ua": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 1
+   },
+   {
+    "n": "Eyes of Night",
+    "lv": 1
+   },
+   {
+    "n": "Vigilant Blessing",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Twilight Sanctuary",
+    "lv": 2
+   },
+   {
+    "n": "Steps of the Brave",
+    "lv": 6
+   },
+   {
+    "n": "Divine Strike",
+    "lv": 8
+   },
+   {
+    "n": "Midnight Shroud",
+    "lv": 17
+   }
+  ],
+  "cleric:unity-ua": [
+   {
+    "n": "Emboldening Bond",
+    "lv": 1
+   },
+   {
+    "n": "Channel Divinity: Shared Burden",
+    "lv": 2
+   },
+   {
+    "n": "Protective Bond",
+    "lv": 6
+   },
+   {
+    "n": "Potent Spellcasting",
+    "lv": 8
+   },
+   {
+    "n": "Enduring Unity",
+    "lv": 17
+   }
+  ],
+  "druid:stars-ua": [
+   {
+    "n": "Star Map",
+    "lv": 2
+   },
+   {
+    "n": "Starry Form",
+    "lv": 2
+   },
+   {
+    "n": "Cosmic Omen",
+    "lv": 6
+   },
+   {
+    "n": "Full of Stars",
+    "lv": 10
+   },
+   {
+    "n": "Star Flare",
+    "lv": 14
+   }
+  ],
+  "druid:twilight-ua": [
+   {
+    "n": "Harvest's Scythe",
+    "lv": 2
+   },
+   {
+    "n": "Speech Beyond the Grave",
+    "lv": 6
+   },
+   {
+    "n": "Watcher at the Threshold",
+    "lv": 10
+   },
+   {
+    "n": "Paths of the Dead",
+    "lv": 14
+   }
+  ],
+  "druid:wildlife-ua": [
+   {
+    "n": "Circle Spells",
+    "lv": 2
+   },
+   {
+    "n": "Summon Wildfire",
+    "lv": 2
+   },
+   {
+    "n": "Enhanced Bond",
+    "lv": 6
+   },
+   {
+    "n": "Flames of Life",
+    "lv": null
+   },
+   {
+    "n": "Blazing Endurance",
+    "lv": 14
+   }
+  ],
+  "fighter:arcane-archer-ua": [
+   {
+    "n": "Arcane Arrow",
+    "lv": 3
+   },
+   {
+    "n": "Arcane Shot",
+    "lv": 3
+   },
+   {
+    "n": "Archer's Lore",
+    "lv": 3
+   },
+   {
+    "n": "Conjure Arrows",
+    "lv": 7
+   },
+   {
+    "n": "Ever-Ready Arrow",
+    "lv": 15
+   },
+   {
+    "n": "Deadly Arrow",
+    "lv": 18
+   },
+   {
+    "n": "Arcane Shots",
+    "lv": null
+   }
+  ],
+  "fighter:arcane-archer-revised-ua": [
+   {
+    "n": "Magic Arrow",
+    "lv": 3
+   },
+   {
+    "n": "Arcane Shot",
+    "lv": 3
+   },
+   {
+    "n": "Arcane Archer's Lore",
+    "lv": 3
+   },
+   {
+    "n": "Curving Shot",
+    "lv": 7
+   },
+   {
+    "n": "Ever-Ready Shot",
+    "lv": 15
+   },
+   {
+    "n": "Arcane Shot Options",
+    "lv": null
+   }
+  ],
+  "fighter:brute-ua": [
+   {
+    "n": "Brute Force",
+    "lv": 3
+   },
+   {
+    "n": "Brutish Durability",
+    "lv": 7
+   },
+   {
+    "n": "Additional Fighting Style",
+    "lv": 10
+   },
+   {
+    "n": "Devastating Critical",
+    "lv": 15
+   },
+   {
+    "n": "Survivor",
+    "lv": 18
+   }
+  ],
+  "fighter:cavalier-ua": [
+   {
+    "n": "Bonus Proficiency",
+    "lv": 3
+   },
+   {
+    "n": "Born to the Saddle",
+    "lv": 3
+   },
+   {
+    "n": "Unwavering Mark",
+    "lv": 3
+   },
+   {
+    "n": "Ferocious Charger",
+    "lv": 7
+   },
+   {
+    "n": "Improved Combat Superiority",
+    "lv": 10
+   },
+   {
+    "n": "Relentless",
+    "lv": 15
+   }
+  ],
+  "fighter:knight-ua": [
+   {
+    "n": "Born to the Saddle",
+    "lv": 3
+   },
+   {
+    "n": "Implacable Mark",
+    "lv": 3
+   },
+   {
+    "n": "Noble Cavalry",
+    "lv": 7
+   },
+   {
+    "n": "Hold the Line",
+    "lv": 10
+   },
+   {
+    "n": "Rapid Strike",
+    "lv": 15
+   },
+   {
+    "n": "Defender's Blade",
+    "lv": 18
+   }
+  ],
+  "fighter:monster-hunter-ua": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 3
+   },
+   {
+    "n": "Combat Superiority",
+    "lv": 3
+   },
+   {
+    "n": "Hunter's Mysticism",
+    "lv": 3
+   },
+   {
+    "n": "Monster Slayer",
+    "lv": 7
+   },
+   {
+    "n": "Improved Combat Superiority",
+    "lv": 10
+   },
+   {
+    "n": "Relentless",
+    "lv": 15
+   }
+  ],
+  "fighter:psi-knight-ua": [
+   {
+    "n": "Psionic Talent",
+    "lv": 3
+   },
+   {
+    "n": "Psi Replenishment",
+    "lv": 3
+   },
+   {
+    "n": "Telekinetic Adept",
+    "lv": 7
+   },
+   {
+    "n": "Psi-Enhanced Metabolism",
+    "lv": 10
+   },
+   {
+    "n": "Bulwark of Force",
+    "lv": 15
+   },
+   {
+    "n": "Telekinetic Master",
+    "lv": 18
+   }
+  ],
+  "fighter:psychic-warrior-ua": [
+   {
+    "n": "Telekinetic Hand",
+    "lv": 3
+   },
+   {
+    "n": "Psionic Armament",
+    "lv": 3
+   },
+   {
+    "n": "Strength of Mind",
+    "lv": 7
+   },
+   {
+    "n": "Telekinetic Bulwark",
+    "lv": 10
+   },
+   {
+    "n": "Agonizing Strikes",
+    "lv": 15
+   },
+   {
+    "n": "Psychic Dreadnought",
+    "lv": 18
+   }
+  ],
+  "fighter:rune-knight-ua": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 3
+   },
+   {
+    "n": "Rune Magic",
+    "lv": 3
+   },
+   {
+    "n": "Giant Might",
+    "lv": 3
+   },
+   {
+    "n": "Defensive Runes",
+    "lv": 7
+   },
+   {
+    "n": "Great Stature",
+    "lv": 10
+   },
+   {
+    "n": "Rune Magic Mastery",
+    "lv": 15
+   },
+   {
+    "n": "Blessing of the All Father",
+    "lv": 18
+   }
+  ],
+  "fighter:samurai-ua": [
+   {
+    "n": "Bonus Proficiency",
+    "lv": 3
+   },
+   {
+    "n": "Fighting Spirit",
+    "lv": 3
+   },
+   {
+    "n": "Elegant Courtier",
+    "lv": 7
+   },
+   {
+    "n": "Tireless Spirit",
+    "lv": 10
+   },
+   {
+    "n": "Rapid Strike",
+    "lv": 15
+   },
+   {
+    "n": "Strength Before Death",
+    "lv": 18
+   }
+  ],
+  "fighter:scout-ua": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 3
+   },
+   {
+    "n": "Combat Superiority",
+    "lv": 3
+   },
+   {
+    "n": "Natural Explorer",
+    "lv": 3
+   },
+   {
+    "n": "Improved Combat Superiority",
+    "lv": 10
+   },
+   {
+    "n": "Relentless",
+    "lv": 15
+   }
+  ],
+  "fighter:sharpshooter-ua": [
+   {
+    "n": "Steady Aim",
+    "lv": 3
+   },
+   {
+    "n": "Careful Eyes",
+    "lv": 7
+   },
+   {
+    "n": "Close-Quarters Shooting",
+    "lv": 10
+   },
+   {
+    "n": "Rapid Strike",
+    "lv": 15
+   },
+   {
+    "n": "Snap Shot",
+    "lv": 18
+   }
+  ],
+  "monk:ascendant-dragon-ua": [
+   {
+    "n": "Draconic Disciple",
+    "lv": null
+   },
+   {
+    "n": "Breath of the Dragon",
+    "lv": null
+   },
+   {
+    "n": "Wings Unfurled",
+    "lv": null
+   },
+   {
+    "n": "Aspect of the Wyrm",
+    "lv": null
+   },
+   {
+    "n": "Ascendant Aspect",
+    "lv": null
+   }
+  ],
+  "monk:astral-self-ua": [
+   {
+    "n": "Arms of the Astral Self",
+    "lv": 3
+   },
+   {
+    "n": "Visage of the Astral Self",
+    "lv": 6
+   },
+   {
+    "n": "Awakening of the Astral Self",
+    "lv": 11
+   },
+   {
+    "n": "Complete Astral Self",
+    "lv": 17
+   }
+  ],
+  "monk:mercy-ua": [
+   {
+    "n": "Implements of Mercy",
+    "lv": 3
+   },
+   {
+    "n": "Hands of Healing",
+    "lv": 3
+   },
+   {
+    "n": "Hands of Harm",
+    "lv": 3
+   },
+   {
+    "n": "Noxious Aura",
+    "lv": 6
+   },
+   {
+    "n": "Healing Technique",
+    "lv": 11
+   },
+   {
+    "n": "Hand of Mercy",
+    "lv": 17
+   }
+  ],
+  "monk:tranquility-ua": [
+   {
+    "n": "Path of Tranquility",
+    "lv": 3
+   },
+   {
+    "n": "Healing Hands",
+    "lv": 3
+   },
+   {
+    "n": "Emissary of Peace",
+    "lv": 6
+   },
+   {
+    "n": "Douse the Flames of War",
+    "lv": 11
+   },
+   {
+    "n": "Anger of a Gentle Soul",
+    "lv": 17
+   }
+  ],
+  "paladin:heroism-ua": [
+   {
+    "n": "Tenets of Heroism",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Mighty Deed",
+    "lv": 7
+   },
+   {
+    "n": "Glorious Defense",
+    "lv": 15
+   },
+   {
+    "n": "Living Myth",
+    "lv": 20
+   }
+  ],
+  "paladin:treachery-ua": [
+   {
+    "n": "Tenets of Treachery",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Aura of Treachery",
+    "lv": 7
+   },
+   {
+    "n": "Blackguard's Escape",
+    "lv": 15
+   },
+   {
+    "n": "Icon of Deceit",
+    "lv": 20
+   }
+  ],
+  "paladin:redemption-ua": [
+   {
+    "n": "Tenets of Redemption",
+    "lv": null
+   },
+   {
+    "n": "Redemption Spells",
+    "lv": null
+   },
+   {
+    "n": "Armor of Peace",
+    "lv": 3
+   },
+   {
+    "n": "Warrior of Reconciliation",
+    "lv": 3
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Aura of the Guardian",
+    "lv": 7
+   },
+   {
+    "n": "Protective Spirit",
+    "lv": 15
+   },
+   {
+    "n": "Emissary of Redemption",
+    "lv": 20
+   }
+  ],
+  "paladin:watchers-ua": [
+   {
+    "n": "Tenets of the Watchers",
+    "lv": null
+   },
+   {
+    "n": "Oath Spells",
+    "lv": null
+   },
+   {
+    "n": "Channel Divinity",
+    "lv": 3
+   },
+   {
+    "n": "Aura of the Sentinel",
+    "lv": 7
+   },
+   {
+    "n": "Vigilant Rebuke",
+    "lv": 15
+   },
+   {
+    "n": "Mortal Bulwark",
+    "lv": 20
+   }
+  ],
+  "ranger:deep-stalker-ua": [
+   {
+    "n": "Underdark Scout",
+    "lv": 3
+   },
+   {
+    "n": "Deep Stalker Magic",
+    "lv": 3
+   },
+   {
+    "n": "Iron Mind",
+    "lv": 7
+   },
+   {
+    "n": "Stalker's Flurry",
+    "lv": 11
+   },
+   {
+    "n": "Stalker's Dodge",
+    "lv": 15
+   }
+  ],
+  "ranger:drakewarden-ua": [
+   {
+    "n": "Draconic Gift",
+    "lv": null
+   },
+   {
+    "n": "Drake Companion",
+    "lv": null
+   },
+   {
+    "n": "Bond of Fang and Scale",
+    "lv": null
+   },
+   {
+    "n": "Drake’s Breath",
+    "lv": null
+   },
+   {
+    "n": "Perfected Bond",
+    "lv": null
+   }
+  ],
+  "ranger:fey-wanderer-ua": [
+   {
+    "n": "Feywild Gifts",
+    "lv": null
+   },
+   {
+    "n": "Fey Wanderer Magic",
+    "lv": null
+   },
+   {
+    "n": "Cunning Will",
+    "lv": 3
+   },
+   {
+    "n": "Dreadful Strikes",
+    "lv": 3
+   },
+   {
+    "n": "Extra Attack",
+    "lv": 5
+   },
+   {
+    "n": "Blessings of the Courts",
+    "lv": 7
+   },
+   {
+    "n": "Beguiling Twist",
+    "lv": 11
+   },
+   {
+    "n": "Misty Presence",
+    "lv": 15
+   }
+  ],
+  "ranger:primeval-guardian-ua": [
+   {
+    "n": "Guardian Magic",
+    "lv": 3
+   },
+   {
+    "n": "Guardian Soul",
+    "lv": 3
+   },
+   {
+    "n": "Piercing Thorns",
+    "lv": 3
+   },
+   {
+    "n": "Ancient Fortitude",
+    "lv": 7
+   },
+   {
+    "n": "Rooted Defense",
+    "lv": 11
+   },
+   {
+    "n": "Guardian Aura",
+    "lv": 15
+   }
+  ],
+  "ranger:swarmkeeper-ua": [
+   {
+    "n": "Swarmkeeper Magic",
+    "lv": 3
+   },
+   {
+    "n": "Gathered Swarm",
+    "lv": 3
+   },
+   {
+    "n": "Writhing Tide",
+    "lv": 7
+   },
+   {
+    "n": "Scuttling Eyes",
+    "lv": 11
+   },
+   {
+    "n": "Storm of Minions",
+    "lv": 15
+   }
+  ],
+  "rogue:phantom-ua": [
+   {
+    "n": "Whispers of the Dead",
+    "lv": 3
+   },
+   {
+    "n": "Wails from the Grave",
+    "lv": 3
+   },
+   {
+    "n": "Tokens of the Departed",
+    "lv": 9
+   },
+   {
+    "n": "Ghost Walk",
+    "lv": 13
+   },
+   {
+    "n": "Death Knell",
+    "lv": 17
+   }
+  ],
+  "rogue:revived-ua": [
+   {
+    "n": "Tokens of Past Lives",
+    "lv": 3
+   },
+   {
+    "n": "Revived Nature",
+    "lv": 3
+   },
+   {
+    "n": "Bolts from the Grave",
+    "lv": 3
+   },
+   {
+    "n": "Connect with the Dead",
+    "lv": 9
+   },
+   {
+    "n": "Audience with Death",
+    "lv": 13
+   },
+   {
+    "n": "Ethereal Jaunt",
+    "lv": 17
+   }
+  ],
+  "rogue:soulknife-ua": [
+   {
+    "n": "Psychic Blade",
+    "lv": 3
+   },
+   {
+    "n": "Psionic Enhancement",
+    "lv": 3
+   },
+   {
+    "n": "Terrifying Blade",
+    "lv": 9
+   },
+   {
+    "n": "Psychic Veil",
+    "lv": 13
+   },
+   {
+    "n": "Rend Mind",
+    "lv": 17
+   }
+  ],
+  "rogue:soulknife-revisited-ua": [
+   {
+    "n": "Psionic Talent",
+    "lv": 3
+   },
+   {
+    "n": "Psi Replenishment.",
+    "lv": 3
+   },
+   {
+    "n": "Psychic Blades",
+    "lv": 3
+   },
+   {
+    "n": "Soul Blades",
+    "lv": null
+   },
+   {
+    "n": "Psionic Veil",
+    "lv": null
+   },
+   {
+    "n": "Rend Mind",
+    "lv": null
+   }
+  ],
+  "sorcerer:aberrant-mind-ua": [
+   {
+    "n": "Psionic Spells",
+    "lv": 1
+   },
+   {
+    "n": "Warped Being",
+    "lv": 1
+   },
+   {
+    "n": "Psionic Sorcery",
+    "lv": 6
+   },
+   {
+    "n": "Psychic Defenses",
+    "lv": 6
+   },
+   {
+    "n": "Revelation in Flesh",
+    "lv": 14
+   },
+   {
+    "n": "Warp Reality",
+    "lv": 18
+   }
+  ],
+  "sorcerer:clockwork-soul-ua": [
+   {
+    "n": "Clockwork Magic",
+    "lv": null
+   },
+   {
+    "n": "Restore Balance",
+    "lv": 1
+   },
+   {
+    "n": "Bulwark of Law",
+    "lv": 6
+   },
+   {
+    "n": "Trance of Order",
+    "lv": 14
+   },
+   {
+    "n": "Clockwork Cavalcade",
+    "lv": 18
+   }
+  ],
+  "sorcerer:favored-soul-ua": [
+   {
+    "n": "Chosen of the Gods",
+    "lv": 1
+   },
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 1
+   },
+   {
+    "n": "Extra Attack",
+    "lv": 6
+   },
+   {
+    "n": "Divine Wings",
+    "lv": 14
+   },
+   {
+    "n": "Power of the Chosen",
+    "lv": 18
+   }
+  ],
+  "sorcerer:favored-soul-revisited-ua": [
+   {
+    "n": "Divine Magic",
+    "lv": 1
+   },
+   {
+    "n": "Supernatural Resilience",
+    "lv": 1
+   },
+   {
+    "n": "Favored by the Gods",
+    "lv": 1
+   },
+   {
+    "n": "Blessed Countenance",
+    "lv": 6
+   },
+   {
+    "n": "Divine Purity",
+    "lv": 14
+   },
+   {
+    "n": "Unearthly Recovery",
+    "lv": 18
+   }
+  ],
+  "sorcerer:giant-soul-ua": [
+   {
+    "n": "Jotun Resilience",
+    "lv": 1
+   },
+   {
+    "n": "Mark of the Ordning",
+    "lv": 1
+   },
+   {
+    "n": "Soul of Lost Ostoria",
+    "lv": 6
+   },
+   {
+    "n": "Rage of Fallen Ostoria",
+    "lv": 14
+   },
+   {
+    "n": "Blessing of the All Father",
+    "lv": 18
+   }
+  ],
+  "sorcerer:lunar-magic-ua": [
+   {
+    "n": "Moon Fire",
+    "lv": 1
+   },
+   {
+    "n": "Lunar Embodiment",
+    "lv": null
+   },
+   {
+    "n": "Lunar Boons",
+    "lv": 6
+   },
+   {
+    "n": "Waxing and Waning",
+    "lv": 6
+   },
+   {
+    "n": "Lunar Empowerment",
+    "lv": 14
+   },
+   {
+    "n": "Lunar Phenomenon",
+    "lv": 18
+   }
+  ],
+  "sorcerer:phoenix-sorcery-ua": [
+   {
+    "n": "Ignite",
+    "lv": 1
+   },
+   {
+    "n": "Mantle of Flame",
+    "lv": 1
+   },
+   {
+    "n": "Phoenix Spark",
+    "lv": 6
+   },
+   {
+    "n": "Nourishing Fire",
+    "lv": 14
+   },
+   {
+    "n": "Form of the Phoenix",
+    "lv": 18
+   }
+  ],
+  "sorcerer:psionic-soul-ua": [
+   {
+    "n": "Psionic Origin",
+    "lv": null
+   },
+   {
+    "n": "Psionic Talent",
+    "lv": null
+   },
+   {
+    "n": "Psi Replenishment",
+    "lv": null
+   },
+   {
+    "n": "Psychic Strike",
+    "lv": null
+   },
+   {
+    "n": "Mind Over Body",
+    "lv": null
+   },
+   {
+    "n": "Psychic Aura",
+    "lv": null
+   }
+  ],
+  "sorcerer:sea-sorcery-ua": [
+   {
+    "n": "Soul of the Sea",
+    "lv": 1
+   },
+   {
+    "n": "Curse of the Sea",
+    "lv": 1
+   },
+   {
+    "n": "Watery Defense",
+    "lv": 6
+   },
+   {
+    "n": "Shifting Form",
+    "lv": 14
+   },
+   {
+    "n": "Water Soul",
+    "lv": 18
+   }
+  ],
+  "sorcerer:shadow-ua": [
+   {
+    "n": "Eyes of the Dark",
+    "lv": 1
+   },
+   {
+    "n": "Strength of the Grave",
+    "lv": 1
+   },
+   {
+    "n": "Hound of Ill Omen",
+    "lv": 6
+   },
+   {
+    "n": "Shadow Walk",
+    "lv": 14
+   },
+   {
+    "n": "Shadow Form",
+    "lv": 18
+   }
+  ],
+  "sorcerer:stone-sorcery-ua": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 1
+   },
+   {
+    "n": "Metal Magic",
+    "lv": 1
+   },
+   {
+    "n": "Stone's Durability",
+    "lv": 1
+   },
+   {
+    "n": "Stone Aegis",
+    "lv": 6
+   },
+   {
+    "n": "Stone's Edge",
+    "lv": 14
+   },
+   {
+    "n": "Earth Master's Aegis",
+    "lv": 18
+   }
+  ],
+  "warlock:celestial-ua": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Bonus Cantrips",
+    "lv": 1
+   },
+   {
+    "n": "Healing Light",
+    "lv": 1
+   },
+   {
+    "n": "Radiant Soul",
+    "lv": 6
+   },
+   {
+    "n": "Celestial Resistance",
+    "lv": 10
+   },
+   {
+    "n": "Searing Vengeance",
+    "lv": 14
+   }
+  ],
+  "warlock:genie-ua": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Genie’s Vessel",
+    "lv": 1
+   },
+   {
+    "n": "Elemental Gift",
+    "lv": 6
+   },
+   {
+    "n": "Sanctuary Vessel",
+    "lv": 10
+   },
+   {
+    "n": "Limited Wish",
+    "lv": 14
+   }
+  ],
+  "warlock:ghost-in-the-machine-ua": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Information Surge",
+    "lv": 1
+   },
+   {
+    "n": "Wire Walk",
+    "lv": 6
+   },
+   {
+    "n": "Personal Encryption",
+    "lv": 10
+   },
+   {
+    "n": "Technovirus",
+    "lv": 14
+   }
+  ],
+  "warlock:hexblade-ua": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Hex Warrior",
+    "lv": 1
+   },
+   {
+    "n": "Hexblade's Curse",
+    "lv": 1
+   },
+   {
+    "n": "Shadow Hound",
+    "lv": 6
+   },
+   {
+    "n": "Armor of Hexes",
+    "lv": 10
+   },
+   {
+    "n": "Master of Hexes",
+    "lv": 14
+   }
+  ],
+  "warlock:lurker-in-the-deep-ua": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Grasp of the Deep",
+    "lv": 1
+   },
+   {
+    "n": "Scion of the Deep",
+    "lv": 1
+   },
+   {
+    "n": "Fathomless Soul",
+    "lv": 6
+   },
+   {
+    "n": "Guardian Grasp",
+    "lv": 6
+   },
+   {
+    "n": "Devouring Maw",
+    "lv": 10
+   },
+   {
+    "n": "Unleash the Depths",
+    "lv": 14
+   }
+  ],
+  "warlock:noble-genie-ua": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Collector’s Vessel",
+    "lv": 1
+   },
+   {
+    "n": "Elemental Resistance",
+    "lv": 6
+   },
+   {
+    "n": "Protective Wish",
+    "lv": 10
+   },
+   {
+    "n": "Genie’s Entertainment",
+    "lv": 10
+   },
+   {
+    "n": "Collector's Call",
+    "lv": 14
+   }
+  ],
+  "warlock:raven-queen-ua": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Sentinel Raven",
+    "lv": 1
+   },
+   {
+    "n": "Soul of the Raven",
+    "lv": 6
+   },
+   {
+    "n": "Raven's Shield",
+    "lv": 10
+   },
+   {
+    "n": "Queen's Right Hand",
+    "lv": 14
+   }
+  ],
+  "warlock:seeker-ua": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Shielding Aurora",
+    "lv": 1
+   },
+   {
+    "n": "Pact Boon: Pact of the Star Chain",
+    "lv": 3
+   },
+   {
+    "n": "Astral Refuge",
+    "lv": 6
+   },
+   {
+    "n": "Far Wanderer",
+    "lv": 10
+   },
+   {
+    "n": "Astral Sequestration",
+    "lv": 14
+   }
+  ],
+  "warlock:undead-ua": [
+   {
+    "n": "Expanded Spell List",
+    "lv": 1
+   },
+   {
+    "n": "Form of Dread",
+    "lv": 1
+   },
+   {
+    "n": "Grave Touched",
+    "lv": 6
+   },
+   {
+    "n": "Mortal Husk",
+    "lv": 10
+   },
+   {
+    "n": "Spirit Projection",
+    "lv": 14
+   }
+  ],
+  "warlock:undying-light-ua": [
+   {
+    "n": "Expanded Spell List",
+    "lv": null
+   },
+   {
+    "n": "Radiant Soul",
+    "lv": 1
+   },
+   {
+    "n": "Searing Vengeance",
+    "lv": 6
+   },
+   {
+    "n": "Radiant Resistance",
+    "lv": 10
+   },
+   {
+    "n": "Healing Light",
+    "lv": 14
+   }
+  ],
+  "wizard:artificer-ua": [
+   {
+    "n": "Infuse Potions",
+    "lv": 2
+   },
+   {
+    "n": "Infuse Scrolls",
+    "lv": 2
+   },
+   {
+    "n": "Infuse Weapons and Armor",
+    "lv": 6
+   },
+   {
+    "n": "Superior Artificer",
+    "lv": 10
+   },
+   {
+    "n": "Master Artificer",
+    "lv": 14
+   }
+  ],
+  "wizard:invention-ua": [
+   {
+    "n": "Tools of the Inventor",
+    "lv": 2
+   },
+   {
+    "n": "Arcanomechanical Armor",
+    "lv": 2
+   },
+   {
+    "n": "Reckless Casting",
+    "lv": 2
+   },
+   {
+    "n": "Alchemical Casting",
+    "lv": 6
+   },
+   {
+    "n": "Prodigious Inspiration",
+    "lv": 10
+   },
+   {
+    "n": "Controlled Chaos",
+    "lv": 14
+   }
+  ],
+  "wizard:lore-mastery-ua": [
+   {
+    "n": "Lore Mastery",
+    "lv": 2
+   },
+   {
+    "n": "Spell Secrets",
+    "lv": 2
+   },
+   {
+    "n": "Altering Spells",
+    "lv": null
+   },
+   {
+    "n": "Alchemical Casting",
+    "lv": 6
+   },
+   {
+    "n": "Prodigious Memory",
+    "lv": 10
+   },
+   {
+    "n": "Master of Magic",
+    "lv": 14
+   }
+  ],
+  "wizard:onomancy-ua": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 2
+   },
+   {
+    "n": "Extract Name",
+    "lv": 2
+   },
+   {
+    "n": "Fateful Naming",
+    "lv": 2
+   },
+   {
+    "n": "Resonant Utterance",
+    "lv": 6
+   },
+   {
+    "n": "Inexorable Pronouncement",
+    "lv": 10
+   },
+   {
+    "n": "Relentless Naming",
+    "lv": 14
+   }
+  ],
+  "wizard:order-of-scribes-ua": [
+   {
+    "n": "Wizardly Quill",
+    "lv": 2
+   },
+   {
+    "n": "Awakened Spellbook",
+    "lv": 2
+   },
+   {
+    "n": "Master Scrivener",
+    "lv": 6
+   },
+   {
+    "n": "Manifest Mind",
+    "lv": 10
+   },
+   {
+    "n": "One with the Word",
+    "lv": 14
+   }
+  ],
+  "wizard:psionics-ua": [
+   {
+    "n": "Psionic Focus",
+    "lv": 2
+   },
+   {
+    "n": "Psionic Devotion",
+    "lv": 2
+   },
+   {
+    "n": "Thought Form",
+    "lv": 6
+   },
+   {
+    "n": "Empowered Psionics",
+    "lv": 10
+   },
+   {
+    "n": "Mental Discipline",
+    "lv": 10
+   },
+   {
+    "n": "Thought Travel",
+    "lv": 14
+   }
+  ],
+  "wizard:technomancy-ua": [
+   {
+    "n": "Bonus Proficiencies",
+    "lv": 2
+   },
+   {
+    "n": "Technological Savant",
+    "lv": 2
+   },
+   {
+    "n": "Program Spell",
+    "lv": 6
+   },
+   {
+    "n": "Online Casting",
+    "lv": 10
+   },
+   {
+    "n": "Chained Device",
+    "lv": 14
+   }
+  ],
+  "wizard:theurgy-ua": [
+   {
+    "n": "Divine Inspiration",
+    "lv": 2
+   },
+   {
+    "n": "Arcane Initiate",
+    "lv": 2
+   },
+   {
+    "n": "Channel Arcana",
+    "lv": 2
+   },
+   {
+    "n": "Channel Arcana: Divine Arcana",
+    "lv": null
+   },
+   {
+    "n": "Arcane Acolyte",
+    "lv": 6
+   },
+   {
+    "n": "Arcane Priest",
+    "lv": 10
+   },
+   {
+    "n": "Arcane High Priest",
+    "lv": 14
+   }
+  ]
+ },
+ "backgrounds": {
+  "athlete": "Echoes of Victory",
+  "shipwright": "I'll patch it!",
+  "smuggler": "Down Low",
+  "black-fist-double-agent": "Double Agent",
+  "dragon-casualty": "Dragonscarred",
+  "iron-route-bandit": "Black-Market Breeder",
+  "phlan-insurgent": "Guerilla",
+  "stojanow-prisoner": "Ex-Convict",
+  "ticklebelly-nomad": "At Home in the Wild",
+  "caravan-specialist": "Wagonmaster",
+  "earthspur-miner": "Deep Miner",
+  "harborfolk": "Harborfolk",
+  "mulmaster-aristocrat": "Highborn",
+  "phlan-refugee": "Phlan Survivor",
+  "cormanthor-refugee": "Shelter of the Elven Clergy",
+  "gate-urchin": "Red Plume and Mage Guild Contacts",
+  "hillsfar-merchant": "Factor",
+  "hillsfar-smuggler": "Secret Passage",
+  "secret-identity": "Secret Identity",
+  "shade-fanatic": "Secret Society",
+  "trade-sheriff": "Investigative Services",
+  "celebrity-adventurers-scion": "Name Dropping",
+  "failed-merchant": "Supply Chain",
+  "gambler": "Never Tell Me the Odds",
+  "plaintiff": "Legalese",
+  "rival-intern": "Inside Informant",
+  "acolyte": "Shelter of the Faithful",
+  "anthropologist": "Adept Linguist",
+  "archaeologist": "Historical Knowledge",
+  "charlatan": "False Identity",
+  "city-watch": "Watcher's Eye",
+  "clan-crafter": "Respect of the Stout Folk",
+  "cloistered-scholar": "Library Access",
+  "courtier": "Court Functionary",
+  "criminal": "Criminal Contact",
+  "entertainer": "By Popular Demand",
+  "faceless": "Dual Personalities",
+  "faction-agent": "Safe Haven",
+  "far-traveler": "All Eyes on You",
+  "feylost": "Feywild Connection",
+  "folk-hero": "Rustic Hospitality",
+  "giant-foundling": "Strike of the Giants",
+  "haunted-one": "Heart of Darkness",
+  "hermit": "Discovery",
+  "house-agent": "House Connection",
+  "investigator": "Official Inquiry",
+  "knight-of-the-order": "Knightly Regard",
+  "marine": "Steady",
+  "mercenary-veteran": "Mercenary Life",
+  "noble": "Position of Privilege",
+  "outlander": "Wanderer",
+  "rune-carver": "Rune Shaper",
+  "sage": "Researcher",
+  "sailor": "Alternative: Bad Reputation",
+  "soldier": "Military Rank",
+  "urban-bounty-hunter": "Ear to the Ground",
+  "urchin": "City Secrets",
+  "uthgardt-tribe-member": "Uthgardt Heritage",
+  "waterdhavian-noble": "Kept in Style",
+  "witchlight-hand": "Carnival Fixture",
+  "ashari": "Elemental Harmony",
+  "initiate": "Trial of the Five Gods",
+  "vizier": "Voice of Authority",
+  "knight-of-solamnia": "Squire of Solamnia",
+  "mage-of-high-sorcery": "Initiate of High Sorcery",
+  "inquisitor": "Legal Authority",
+  "gate-warden": "Planar Infusion",
+  "azorius-functionary": "Legal Authority",
+  "boros-legionnaire": "Legion Station",
+  "golgari-agent": "Undercity Paths",
+  "gruul-anarch": "Rubblebelt Refuge",
+  "izzet-engineer": "Urban Infrastructure",
+  "orzhov-representative": "Leverage",
+  "rakdos-cultist": "Fearsome Reputation",
+  "selesnya-initiate": "Conclave's Shelter",
+  "simic-scientist": "Researcher",
+  "grinner": "Ballad of the Grinning Fool",
+  "volstrucker-agent": "Shadow Network",
+  "astral-drifter": "Longevity",
+  "wildspacer": "Wildspace Adaptation",
+  "gate-warden-ua": "Planar Infusion",
+  "giant-foundling-ua": "Strike of the Giants",
+  "knight-of-solamnia-ua": "Squire of Solamnia",
+  "mage-of-high-sorcery-ua": "Initiate of High Sorcery",
+  "planar-philosopher-ua": "Conviction",
+  "rune-carver-ua": "Rune Carver Apprentice"
+ },
+ "classes": {
+  "artificer": [
+   {
+    "n": "Magical Tinkering",
+    "lv": 1
+   },
+   {
+    "n": "Spellcasting",
+    "lv": 1
+   },
+   {
+    "n": "Infuse Item",
+    "lv": 2
+   },
+   {
+    "n": "Artificer Specialist",
+    "lv": 3
+   },
+   {
+    "n": "The Right Tool for the Job",
+    "lv": 3
+   },
+   {
+    "n": "Ability Score Improvement",
+    "lv": 4
+   },
+   {
+    "n": "Tool Expertise",
+    "lv": 6
+   },
+   {
+    "n": "Flash of Genius",
+    "lv": 7
+   },
+   {
+    "n": "Magic Item Adept",
+    "lv": 10
+   },
+   {
+    "n": "Spell-Storing Item",
+    "lv": 11
+   },
+   {
+    "n": "Magic Item Savant",
+    "lv": 14
+   },
+   {
+    "n": "Magic Item Master",
+    "lv": 18
+   },
+   {
+    "n": "Soul of Artifice",
+    "lv": 20
+   }
+  ]
+ }
+}

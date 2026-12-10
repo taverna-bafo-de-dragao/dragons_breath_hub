@@ -1,5 +1,5 @@
-// Importa o livro do Hipotéticos ("../Hipotéticos/Hipotéticos — Livro de Regras.md") para
-// src/universes/hipoteticos/content/*.js, no Markdown estendido do HUB:
+// Importa o livro do Hipotéticos ("../systems/hypotheticals/Hipotéticos — Livro de Regras.md") para
+// src/systems/hypotheticals/content/*.js, no Markdown estendido do HUB:
 //  - limpa os artefatos do editor (negrito picotado "****", células quebradas com "\", LaTeX);
 //  - divide o livro em capítulos e páginas (cada "##" do livro vira uma página "#");
 //  - troca as tabelas de Backgrounds por blocos :::backgrounds (cartões com retrato);
@@ -10,11 +10,11 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { FIELDS, NIVEIS, ALVOS, DURS, EFEITOS } from '../src/universes/hipoteticos/lib/powers.js'
+import { FIELDS, NIVEIS, ALVOS, DURS, EFEITOS } from '../src/systems/hypotheticals/lib/powers.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SRC = path.resolve(root, '../Hipotéticos/Hipotéticos — Livro de Regras.md')
-const OUT = path.resolve(root, 'src/universes/hipoteticos/content')
+const SRC = path.resolve(root, '../systems/hypotheticals/Hipotéticos — Livro de Regras.md')
+const OUT = path.resolve(root, 'src/systems/hypotheticals/content')
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 // ---------- limpeza ----------
@@ -71,7 +71,7 @@ function backgrounds(body) {
     const cards = rows.trim().split('\n').map(r => {
       const [d, name, bonus, talent, roast] = r.replace(/^\|\s*|\s*\|$/g, '').split(/\s*\|\s*/)
       const n = name.replace(/\*/g, '').trim()
-      return `### ${n} {img=militantes/${slug(n)}.jpg d=${d}}\n\n${bonus}\n\n${talent}\n\n*${roast.replace(/\*/g, '').trim()}*`
+      return `### ${n} {img=militants/${slug(n)}.jpg d=${d}}\n\n${bonus}\n\n${talent}\n\n*${roast.replace(/\*/g, '').trim()}*`
     })
     return `:::backgrounds\n${cards.join('\n\n')}\n:::\n`
   })
@@ -129,7 +129,7 @@ const CHAPTERS = [
   {
     file: 'cap1-regras', id: 'regras', num: 1, title: 'Regras Básicas', short: 'Regras',
     subtitle: 'O que é um Hipotético, como se rola o d20 e como a Suprema Corte distribui Processos.',
-    md: [page('Visão geral', sec('Visão geral').body, 'img=capa.jpg'), page('Rolagem de dados', sec('Rolagem de dados').body), page('Processos', sec('Processos').body, 'img=candidatos/suprema-corte.jpg')]
+    md: [page('Visão geral', sec('Visão geral').body, 'img=capa.jpg'), page('Rolagem de dados', sec('Rolagem de dados').body), page('Processos', sec('Processos').body, 'img=candidates/suprema-corte.jpg')]
   },
   {
     file: 'cap2-hipotetico', id: 'hipotetico', num: 2, title: 'O Hipotético', short: 'Hipotético',

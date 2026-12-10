@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { applyPatches } from './scripts/card-brawl-patch-core.mjs'
 import JavaScriptObfuscator from 'javascript-obfuscator'
@@ -56,7 +56,7 @@ function obfuscateGame() {
 
 /**
  * Botão "Aplicar patch" do Mestre (Card Brawl Tactics): só no servidor de desenvolvimento.
- * POST /__card-brawl/patch { name, markdown } → grava o .md em patches/card-brawl/aplicados/ e aplica
+ * POST /__card-brawl/patch { name, markdown } → grava o .md em patches/card-brawl/applied/ e aplica
  * aos dados (o mesmo que npm run patch). A resposta sai antes de gravar os arquivos de dados, para a
  * página receber o relatório antes de o Vite recarregá-la. O site publicado não tem esta rota.
  */
@@ -80,10 +80,10 @@ function cardBrawlPatch() {
             const patches = [{ name: file, text: markdown }]
             // primeiro sem gravar: se der erro, nada muda e a página recebe o motivo
             const preview = await applyPatches({ root, load, patches, dry: true })
-            const done = join(root, 'patches/card-brawl/aplicados')
+            const done = join(root, 'patches/card-brawl/applied')
             mkdirSync(done, { recursive: true })
             writeFileSync(join(done, file), markdown)
-            send(200, { ok: true, file: `patches/card-brawl/aplicados/${file}`, ...preview })
+            send(200, { ok: true, file: `patches/card-brawl/applied/${file}`, ...preview })
             setTimeout(() => { applyPatches({ root, load, patches }).catch(e => server.config.logger.error(`[card-brawl-patch] ${e?.stack ?? e}`)) }, 50)
           } catch (e) {
             send(500, { ok: false, error: String(e?.message ?? e) })
@@ -137,8 +137,109 @@ function cardBrawlSfx() {
   }
 }
 
+/**
+ * Edições do Mestre nos Sistemas (gerenciador de Campanhas, #/campanhas/mestre/@<sistema>): só no
+ * servidor de desenvolvimento. POST /__campanhas/sistema { id, text } grava
+ * src/stories/systems/editions/<id>.json (por cima do gerado <id>.json). A gravação não recarrega a
+ * página: o gerenciador já está com a versão nova.
+ */
+function campanhasSistemas() {
+  const EDITS = '/src/stories/systems/editions/'
+  return {
+    name: 'campanhas-sistemas',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__campanhas/sistema', (req, res) => {
+        const send = (status, data) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(data)) }
+        if (req.method !== 'POST') { send(405, { ok: false, error: 'Use POST' }); return }
+        let body = ''
+        req.on('data', chunk => { body += chunk })
+        req.on('end', () => {
+          try {
+            const { id, text } = JSON.parse(body || '{}')
+            const root = server.config.root
+            if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id) || !existsSync(join(root, 'src/stories/systems', `${id}.json`))) { send(400, { ok: false, error: `Sistema desconhecido: ${id}` }); return }
+            const data = JSON.parse(text)
+            if (data?.format !== 'campanhas' || !data.campaign) { send(400, { ok: false, error: 'Não é um arquivo de campanha' }); return }
+            const dir = join(root, 'src/stories/systems/editions')
+            mkdirSync(dir, { recursive: true })
+            writeFileSync(join(dir, `${id}.json`), text.endsWith('\n') ? text : text + '\n')
+            send(200, { ok: true, file: `src/stories/systems/editions/${id}.json` })
+          } catch (e) {
+            send(500, { ok: false, error: String(e?.message ?? e) })
+          }
+        })
+      })
+      // Publicar (gerenciador): grava a campanha em public/stories/<id>.json; o arquivo anterior vai
+      // para stories-backup/<id>/<data>.json (fora de public/, não entra no site)
+      server.middlewares.use('/__campanhas/publicar', (req, res) => {
+        const send = (status, data) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(data)) }
+        if (req.method !== 'POST') { send(405, { ok: false, error: 'Use POST' }); return }
+        let body = ''
+        req.on('data', chunk => { body += chunk })
+        req.on('end', () => {
+          try {
+            const { id, text } = JSON.parse(body || '{}')
+            if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id)) { send(400, { ok: false, error: `Id inválido: ${id}` }); return }
+            const data = JSON.parse(text)
+            if (data?.format !== 'campanhas' || data.campaign?.id !== id) { send(400, { ok: false, error: 'Não é o arquivo desta campanha' }); return }
+            const root = server.config.root
+            const dir = join(root, 'public/stories')
+            const file = join(dir, `${id}.json`)
+            mkdirSync(dir, { recursive: true })
+            let backup = ''
+            if (existsSync(file)) {
+              const bdir = join(root, 'stories-backup', id)
+              mkdirSync(bdir, { recursive: true })
+              const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+              copyFileSync(file, join(bdir, `${stamp}.json`))
+              backup = `stories-backup/${id}/${stamp}.json`
+            }
+            writeFileSync(file, text.endsWith('\n') ? text : text + '\n')
+            send(200, { ok: true, file: `public/stories/${id}.json`, backup })
+          } catch (e) {
+            send(500, { ok: false, error: String(e?.message ?? e) })
+          }
+        })
+      })
+    },
+    // o arquivo gravado pelo gerenciador não recarrega a página (ela já tem a versão nova)
+    handleHotUpdate({ file }) {
+      if (String(file).replace(/\\/g, '/').includes(EDITS)) return []
+    },
+  }
+}
+
+/**
+ * Campanhas publicadas (public/stories/<id>.json): a lista dos ids, para o Hub ligar o cartão da
+ * Campanha à Wiki. `import PUBLISHED from 'virtual:campanhas-publicadas'` → ['terra-devastada', …].
+ * No servidor de desenvolvimento, arquivo novo (ou apagado) na pasta recarrega a página.
+ */
+function campanhasPublicadas() {
+  const ID = 'virtual:campanhas-publicadas'
+  const DIR = join(process.cwd(), 'public/stories')
+  const list = () => {
+    try { return readdirSync(DIR).filter(f => /\.json$/i.test(f)).map(f => f.replace(/\.json$/i, '')).sort() } catch { return [] }
+  }
+  return {
+    name: 'campanhas-publicadas',
+    resolveId(id) { return id === ID ? '\0' + ID : null },
+    load(id) { return id === '\0' + ID ? `export default ${JSON.stringify(list())}` : null },
+    configureServer(server) {
+      server.watcher.add(DIR)
+      const refresh = file => {
+        if (!String(file).replace(/\\/g, '/').includes('/public/stories/')) return
+        const mod = server.moduleGraph.getModuleById('\0' + ID)
+        if (mod) { server.moduleGraph.invalidateModule(mod); server.ws.send({ type: 'full-reload' }) }
+      }
+      server.watcher.on('add', refresh)
+      server.watcher.on('unlink', refresh)
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue(), cardBrawlPatch(), obfuscateGame(), cardBrawlSfx()],
+  plugins: [vue(), cardBrawlPatch(), obfuscateGame(), cardBrawlSfx(), campanhasPublicadas(), campanhasSistemas()],
   base: './',
   build: {
     chunkSizeWarningLimit: 1500,
@@ -163,9 +264,9 @@ export default defineConfig({
     format: 'es',
     plugins: () => [obfuscateGame()],
   },
-  // Testes do motor do Card Brawl (TypeScript puro, sem DOM)
+  // Testes em TypeScript puro, sem DOM: motor do Card Brawl e modelo das Campanhas
   test: {
-    include: ['src/games/card-brawl/engine/**/*.test.ts'],
+    include: ['src/games/card-brawl/engine/**/*.test.ts', 'src/stories/**/*.test.ts'],
     environment: 'node'
   }
 })

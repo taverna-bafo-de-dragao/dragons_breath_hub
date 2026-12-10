@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { Search } from 'lucide-vue-next'
 import Blocks from './Blocks.vue'
 import { splitByH3, stripTags } from '../core/render.js'
-import { U } from '../core/universe.js'
+import { U } from '../core/sistema.js'
 
 const props = defineProps({ node: { type: Object, required: true } })
 const cards = computed(() => splitByH3(props.node.children).filter(g => g.head))

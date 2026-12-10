@@ -7,7 +7,7 @@ import DiceTray from './components/DiceTray.vue'
 import SearchPalette from './components/SearchPalette.vue'
 import TipLayer from './components/TipLayer.vue'
 import { store, doRoll } from './core/store.js'
-import { U, active, asset } from './core/universe.js'
+import { U, active, asset } from './core/sistema.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,6 +17,8 @@ const cardBrawl = computed(() => route.name === 'jogar' || String(route.name ?? 
 const pageKey = computed(() => {
   if (route.name === 'jogo') return 'jogo/' + route.params.g
   if (route.name === 'jogar') return 'jogar'
+  // Campanhas: a mesma tela entre páginas, para o editor não perder o que está aberto
+  if (String(route.name ?? '').startsWith('campanhas')) return String(route.name)
   if (inHub.value) return 'hub'
   if (route.name === 'ficha') return active.id + '/ficha'
   if (route.name === 'construir') return active.id + '/construir'
@@ -25,17 +27,17 @@ const pageKey = computed(() => {
   return r ? active.id + '/' + r.chapter.id + '/' + (r.page.id || '') : route.fullPath
 })
 
-// identidade do universo: tema (CSS), título da aba e favicon
+// identidade do sistema: tema (CSS), título da aba e favicon
 watch(() => active.id, id => {
   const u = U()
-  document.documentElement.dataset.universe = id || 'hub'
+  document.documentElement.dataset.sistema = id || 'hub'
   document.title = u?.docTitle || 'Taverna Bafo de Dragão - HUB'
   const ico = document.querySelector('link[rel="icon"]')
   if (ico) ico.href = u ? asset(u.favicon) : './img/favicon.png'
   store.power = null; store.search.open = false
 }, { immediate: true })
 
-// Hub e Wiki dos jogos não têm universo ativo, então o watch acima não dispara entre eles:
+// Hub e Wiki dos jogos não têm sistema ativo, então o watch acima não dispara entre eles:
 // ao voltar para o Hub, a aba ficava com o título da última carta aberta.
 watch(() => route.name, name => { if (name === 'hub') document.title = 'Taverna Bafo de Dragão - HUB' })
 
@@ -51,14 +53,31 @@ function onKey(e) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (U()) store.search.open = !store.search.open; return }
   if (e.key === 'Escape') { store.search.open = false; store.power = null; store.tip = null; store.nav.open = false; return }
   if (typing) return
+  // dado rolável com o teclado (Enter/Espaço), como um botão
+  if ((e.key === 'Enter' || e.key === ' ') && e.target?.matches?.('.dice[tabindex], [data-roll][tabindex]')) { e.preventDefault(); e.target.click(); return }
   if (e.key === '/' && U()) { e.preventDefault(); store.search.open = true }
   if (e.key.toLowerCase() === 'd' && !e.ctrlKey && !e.metaKey) store.dice.open = !store.dice.open
 }
 
 // Delegação: dados, poderes, condições e glossário em qualquer texto do livro
 function onClick(e) {
-  const dice = e.target.closest?.('.dice')
-  if (dice) { e.preventDefault(); doRoll(dice.dataset.roll, { label: dice.closest('[data-label]')?.dataset.label || null }); return }
+  // dados do livro (.dice) e qualquer elemento com uma expressão de dados (data-roll), como os testes da ficha
+  const dice = e.target.closest?.('.dice, [data-roll]')
+  if (dice) {
+    e.preventDefault()
+    // rótulo: o do bloco (habilidade, magia, arma) e o do próprio dado ("Dano Perfurante"), se houver
+    const block = dice.closest('[data-label]')
+    const label = [block?.dataset.label, dice.dataset.kind].filter(Boolean).join(' · ')
+    // jogada de ataque (arma ou magia): o dano do mesmo bloco rola junto, logo abaixo; as alternativas
+    // (data-alt, como a arma versátil com as duas mãos) não: só a primeira conta
+    const damage = dice.dataset.attack && block
+      ? [...block.querySelectorAll('.dice[data-roll]:not([data-attack])')].filter(el => !el.dataset.alt).map(el => ({ expr: el.dataset.roll, label: el.dataset.kind, type: el.dataset.type }))
+      : []
+    // vantagem da ficha (itens e traços) somada à escolhida na bandeja: uma anula a outra
+    const adv = dice.dataset.adv ? Math.sign(Number(dice.dataset.adv) + store.dice.adv) : undefined
+    doRoll(dice.dataset.roll, { label: label || null, type: dice.dataset.type, damage, adv })
+    return
+  }
   const pw = e.target.closest?.('a.pw')
   if (pw && U()?.powers && !e.ctrlKey && !e.metaKey && e.button === 0) { e.preventDefault(); store.power = pw.dataset.pw; store.tip = null; return }
   const gl = e.target.closest?.('.gl, .ti[data-g]')

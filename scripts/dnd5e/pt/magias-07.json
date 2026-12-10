@@ -1,0 +1,104 @@
+{
+ "harm": {
+  "desc": "Você libera uma doença virulenta numa criatura que possa ver dentro do alcance. O alvo deve fazer um teste de resistência de Constituição. Ele sofre 14d6 de dano necrótico se falhar, ou metade desse dano se for bem-sucedido. O dano não pode reduzir os pontos de vida do alvo abaixo de 1. Se o alvo falhar no teste, seu máximo de pontos de vida é reduzido por 1 hora em quantidade igual ao dano necrótico sofrido. Qualquer efeito que cure uma doença faz o máximo de pontos de vida da criatura voltar ao normal antes desse tempo."
+ },
+ "haste": {
+  "material": "uma lasca de raiz de alcaçuz",
+  "desc": "Escolha uma criatura voluntária que você possa ver dentro do alcance. Até a magia terminar, o deslocamento do alvo dobra, ele recebe +2 de bônus na CA, tem vantagem em testes de resistência de Destreza e ganha uma ação adicional em cada um de seus turnos. Essa ação só pode ser usada para Atacar (apenas um ataque com arma), Disparada, Desengajar, Esconder ou Usar um Objeto.\n\nQuando a magia termina, o alvo não pode se mover nem realizar ações até depois do próximo turno dele, enquanto uma onda de letargia o domina."
+ },
+ "heal": {
+  "desc": "Escolha uma criatura que você possa ver dentro do alcance. Uma onda de energia positiva percorre a criatura, fazendo-a recuperar 70 pontos de vida. Esta magia também encerra cegueira, surdez e quaisquer doenças que afetem o alvo. Esta magia não tem efeito sobre constructos ou mortos-vivos.",
+  "higher": "Quando você conjura esta magia usando um espaço de magia de 7º nível ou superior, a cura aumenta em 10 para cada nível de espaço acima do 6º."
+ },
+ "healing-word": {
+  "desc": "Uma criatura à sua escolha que você possa ver dentro do alcance recupera pontos de vida iguais a 1d4 + seu modificador de atributo de conjuração. Esta magia não tem efeito sobre mortos-vivos ou constructos.",
+  "higher": "Quando você conjura esta magia usando um espaço de magia de 2º nível ou superior, a cura aumenta em 1d4 para cada nível de espaço acima do 1º."
+ },
+ "heat-metal": {
+  "material": "um pedaço de ferro e uma chama",
+  "desc": "Escolha um objeto de metal fabricado, como uma arma de metal ou uma armadura média ou pesada de metal, que você possa ver dentro do alcance. Você faz o objeto ficar em brasa. Qualquer criatura em contato físico com o objeto sofre 2d8 de dano de fogo quando você conjura a magia. Até a magia terminar, você pode usar uma ação bônus em cada um dos seus turnos seguintes para causar esse dano de novo.\n\nSe uma criatura estiver segurando ou vestindo o objeto e sofrer o dano, ela deve ser bem-sucedida em um teste de resistência de Constituição ou largará o objeto, se puder. Se não largar o objeto, tem desvantagem em jogadas de ataque e testes de atributo até o início do seu próximo turno.",
+  "higher": "Quando você conjura esta magia usando um espaço de magia de 3º nível ou superior, o dano aumenta em 1d8 para cada nível de espaço acima do 2º."
+ },
+ "hellish-rebuke": {
+  "desc": "Você aponta o dedo, e a criatura que lhe causou dano fica cercada por um instante de chamas infernais. A criatura deve fazer um teste de resistência de Destreza. Ela sofre 2d10 de dano de fogo se falhar, ou metade desse dano se for bem-sucedida.",
+  "higher": "Quando você conjura esta magia usando um espaço de magia de 2º nível ou superior, o dano aumenta em 1d10 para cada nível de espaço acima do 1º."
+ },
+ "heroes-feast": {
+  "material": "uma tigela incrustada de gemas no valor de pelo menos 1.000 po, consumida pela magia",
+  "desc": "Você faz surgir um grande banquete, com comidas e bebidas magníficas. O banquete leva 1 hora para ser consumido e desaparece ao fim desse tempo, e os efeitos benéficos só começam depois dessa hora. Até doze outras criaturas podem participar do banquete.\n\nUma criatura que participar do banquete recebe vários benefícios. Ela é curada de todas as doenças e venenos, fica imune a veneno e a ser amedrontada e faz todos os testes de resistência de Sabedoria com vantagem. Seu máximo de pontos de vida também aumenta em 2d10, e ela recebe a mesma quantidade de pontos de vida. Esses benefícios duram 24 horas."
+ },
+ "heroism": {
+  "desc": "Uma criatura voluntária que você tocar é imbuída de bravura. Até a magia terminar, a criatura fica imune a ser amedrontada e recebe pontos de vida temporários iguais ao seu modificador de atributo de conjuração no início de cada um dos turnos dela. Quando a magia termina, o alvo perde os pontos de vida temporários desta magia que ainda tiver."
+ },
+ "hideous-laughter": {
+  "material": "pequenas tortas e uma pena agitada no ar",
+  "desc": "Uma criatura à sua escolha que você possa ver dentro do alcance acha tudo hilário e cai em acessos de riso se esta magia a afetar. O alvo deve ser bem-sucedido em um teste de resistência de Sabedoria ou cairá, ficando incapacitado e sem conseguir se levantar pela duração. Uma criatura com Inteligência 4 ou menos não é afetada.\n\nNo fim de cada um de seus turnos, e cada vez que sofrer dano, o alvo pode fazer outro teste de resistência de Sabedoria. O alvo tem vantagem no teste se ele for provocado por dano. Se for bem-sucedido, a magia termina."
+ },
+ "hold-monster": {
+  "material": "um pequeno pedaço de ferro",
+  "desc": "Escolha uma criatura que você possa ver dentro do alcance. O alvo deve ser bem-sucedido em um teste de resistência de Sabedoria ou ficará paralisado pela duração. Esta magia não tem efeito sobre mortos-vivos. No fim de cada um de seus turnos, o alvo pode fazer outro teste de resistência de Sabedoria. Se for bem-sucedido, a magia termina para ele.",
+  "higher": "Quando você conjura esta magia usando um espaço de magia de 6º nível ou superior, pode escolher como alvo uma criatura adicional para cada nível de espaço acima do 5º. As criaturas devem estar a até 9 metros umas das outras quando você as escolher."
+ },
+ "hold-person": {
+  "material": "um pedaço pequeno e reto de ferro",
+  "desc": "Escolha um humanoide que você possa ver dentro do alcance. O alvo deve ser bem-sucedido em um teste de resistência de Sabedoria ou ficará paralisado pela duração. No fim de cada um de seus turnos, o alvo pode fazer outro teste de resistência de Sabedoria. Se for bem-sucedido, a magia termina para ele.",
+  "higher": "Quando você conjura esta magia usando um espaço de magia de 3º nível ou superior, pode escolher como alvo um humanoide adicional para cada nível de espaço acima do 2º. Os humanoides devem estar a até 9 metros uns dos outros quando você os escolher."
+ },
+ "holy-aura": {
+  "material": "um pequeno relicário no valor de pelo menos 1.000 po com uma relíquia sagrada, como um retalho do manto de um santo ou um pedaço de pergaminho de um texto religioso",
+  "desc": "Uma luz divina emana de você e se condensa num brilho suave num raio de 9 metros à sua volta. Criaturas à sua escolha nesse raio quando você conjura esta magia emitem penumbra num raio de 1,5 metro e têm vantagem em todos os testes de resistência, e outras criaturas têm desvantagem em jogadas de ataque contra elas até a magia terminar. Além disso, quando um corruptor ou um morto-vivo acerta uma criatura afetada com um ataque corpo a corpo, a aura lampeja com uma luz intensa. O atacante deve ser bem-sucedido em um teste de resistência de Constituição ou ficará cego até a magia terminar."
+ },
+ "hunters-mark": {
+  "desc": "Você escolhe uma criatura que possa ver dentro do alcance e a marca misticamente como sua presa. Até a magia terminar, você causa 1d6 de dano extra ao alvo sempre que o acertar com um ataque com arma, e tem vantagem em qualquer teste de Sabedoria (Percepção) ou Sabedoria (Sobrevivência) que fizer para encontrá-lo. Se o alvo cair a 0 pontos de vida antes de esta magia terminar, você pode usar uma ação bônus num turno seguinte seu para marcar uma nova criatura.",
+  "higher": "Quando você conjura esta magia usando um espaço de magia de 3º ou 4º nível, pode manter a concentração nela por até 8 horas. Com um espaço de 5º nível ou superior, pode manter a concentração por até 24 horas."
+ },
+ "hypnotic-pattern": {
+  "material": "um incenso aceso ou um frasco de cristal com material fosforescente",
+  "desc": "Você cria um padrão retorcido de cores que se entrelaça no ar dentro de um cubo de 9 metros dentro do alcance. O padrão aparece por um instante e some. Cada criatura na área que vir o padrão deve fazer um teste de resistência de Sabedoria. Se falhar, a criatura fica enfeitiçada pela duração. Enquanto estiver enfeitiçada por esta magia, a criatura fica incapacitada e tem deslocamento 0.\n\nA magia termina para uma criatura afetada se ela sofrer qualquer dano ou se outra pessoa usar uma ação para sacudi-la e tirá-la do estupor."
+ },
+ "ice-storm": {
+  "material": "uma pitada de poeira e algumas gotas de água",
+  "desc": "Uma chuva de granizo duro como pedra golpeia o chão num cilindro de 6 metros de raio e 12 metros de altura centrado num ponto dentro do alcance. Cada criatura no cilindro deve fazer um teste de resistência de Destreza. Uma criatura sofre 2d8 de dano de concussão e 4d6 de dano de frio se falhar, ou metade desse dano se for bem-sucedida.\n\nAs pedras de granizo transformam a área da tempestade em terreno difícil até o fim do seu próximo turno.",
+  "higher": "Quando você conjura esta magia usando um espaço de magia de 5º nível ou superior, o dano de concussão aumenta em 1d8 para cada nível de espaço acima do 4º."
+ },
+ "identify": {
+  "material": "uma pérola no valor de pelo menos 100 po e uma pena de coruja",
+  "desc": "Você escolhe um objeto, que deve tocar durante toda a conjuração. Se for um item mágico ou outro objeto imbuído de magia, você descobre suas propriedades e como usá-las, se ele exige sintonia e quantas cargas tem, se houver. Você descobre se alguma magia está afetando o item e quais são. Se o item foi criado por uma magia, você descobre qual.\n\nSe, em vez disso, você tocar uma criatura durante toda a conjuração, descobre quais magias a estão afetando, se houver."
+ },
+ "illusory-script": {
+  "material": "uma tinta à base de chumbo no valor de pelo menos 10 po, consumida pela magia",
+  "desc": "Você escreve em pergaminho, papel ou outro material adequado e o imbui com uma ilusão poderosa que dura pela duração.\n\nPara você e para as criaturas que designar ao conjurar a magia, a escrita parece normal, com sua letra, e transmite o significado que você pretendia. Para todos os outros, ela parece escrita numa linguagem desconhecida ou mágica e ininteligível. Ou então você pode fazer a escrita parecer uma mensagem totalmente diferente, com outra letra e em outro idioma, desde que seja um idioma que você conheça.\n\nSe a magia for dissipada, tanto a escrita original quanto a ilusão desaparecem.\n\nUma criatura com visão verdadeira pode ler a mensagem oculta."
+ },
+ "imprisonment": {
+  "material": "um retrato em velino ou uma estatueta entalhada com a aparência do alvo, e um componente especial que varia conforme a versão da magia escolhida, no valor de pelo menos 500 po por Dado de Vida do alvo",
+  "desc": "Você cria uma prisão mágica para conter uma criatura que possa ver dentro do alcance. O alvo deve ser bem-sucedido em um teste de resistência de Sabedoria ou ficará preso pela magia; se for bem-sucedido, fica imune a esta magia se você conjurá-la de novo. Enquanto estiver afetada por esta magia, a criatura não precisa respirar, comer nem beber, e não envelhece. Magias de adivinhação não conseguem localizar nem perceber o alvo.\n\nAo conjurar a magia, você escolhe uma das formas de aprisionamento a seguir.\n\n***Sepultamento.*** O alvo é enterrado nas profundezas da terra, numa esfera de energia mágica do tamanho exato para contê-lo. Nada pode atravessar a esfera, e nenhuma criatura pode se teletransportar ou usar viagem planar para entrar ou sair dela.\n\nO componente especial desta versão é um pequeno orbe de mithral.\n\n***Acorrentamento.*** Correntes pesadas, firmemente presas no chão, mantêm o alvo no lugar. O alvo fica impedido até a magia terminar e não pode se mover nem ser movido de forma alguma até lá.\n\nO componente especial desta versão é uma corrente fina de metal precioso.\n\n***Prisão Cercada.*** A magia transporta o alvo para um pequeno semiplano protegido contra teletransporte e viagem planar. O semiplano pode ser um labirinto, uma jaula, uma torre ou qualquer estrutura ou área fechada parecida, à sua escolha.\n\nO componente especial desta versão é uma miniatura da prisão feita de jade.\n\n***Contenção Mínima.*** O alvo encolhe até 2,5 centímetros de altura e fica preso dentro de uma pedra preciosa ou objeto semelhante. A luz atravessa a pedra normalmente (permitindo que o alvo veja para fora e que outras criaturas vejam para dentro), mas nada mais passa, nem por teletransporte ou viagem planar. A pedra não pode ser cortada nem quebrada enquanto a magia durar.\n\nO componente especial desta versão é uma pedra preciosa grande e transparente, como um coríndon, diamante ou rubi.\n\n***Sono.*** O alvo adormece e não pode ser acordado.\n\nO componente especial desta versão são ervas soníferas raras.\n\n***Encerrando a Magia.*** Durante a conjuração, em qualquer uma das versões, você pode definir uma condição que encerrará a magia e libertará o alvo. A condição pode ser tão específica ou elaborada quanto você quiser, mas o Mestre deve concordar que ela é razoável e tem chance de acontecer. As condições podem se basear no nome, identidade ou divindade de uma criatura, mas fora isso devem se basear em ações ou qualidades observáveis, e não em coisas intangíveis como nível, classe ou pontos de vida.\n\nUma magia *dissipar magia* só pode encerrar esta magia se for conjurada como magia de 9º nível, tendo como alvo a prisão ou o componente especial usado para criá-la.\n\nVocê só pode usar um componente especial específico para criar uma prisão por vez. Se conjurar a magia de novo usando o mesmo componente, o alvo da primeira conjuração é libertado imediatamente."
+ },
+ "incendiary-cloud": {
+  "desc": "Uma nuvem rodopiante de fumaça, cortada por brasas incandescentes, aparece numa esfera de 6 metros de raio centrada num ponto dentro do alcance. A nuvem contorna esquinas, e sua área é de escuridão densa. Ela dura pela duração ou até um vento moderado ou mais forte (pelo menos 15 quilômetros por hora) dispersá-la.\n\nQuando a nuvem aparece, cada criatura nela deve fazer um teste de resistência de Destreza. Uma criatura sofre 10d8 de dano de fogo se falhar, ou metade desse dano se for bem-sucedida. Uma criatura também deve fazer esse teste quando entra na área da magia pela primeira vez em um turno ou termina seu turno nela.\n\nA nuvem se afasta 3 metros de você, numa direção à sua escolha, no início de cada um dos seus turnos."
+ },
+ "inflict-wounds": {
+  "desc": "Faça um ataque mágico corpo a corpo contra uma criatura ao seu alcance. Se acertar, o alvo sofre 3d10 de dano necrótico.",
+  "higher": "Quando você conjura esta magia usando um espaço de magia de 2º nível ou superior, o dano aumenta em 1d10 para cada nível de espaço acima do 1º."
+ },
+ "insect-plague": {
+  "material": "alguns grãos de açúcar, alguns grãos de cereal e um pouco de gordura",
+  "desc": "Gafanhotos em enxame, que mordem, preenchem uma esfera de 6 metros de raio centrada num ponto à sua escolha dentro do alcance. A esfera contorna esquinas. Ela permanece pela duração, e sua área é de escuridão leve. A área da esfera é terreno difícil.\n\nQuando a área aparece, cada criatura nela deve fazer um teste de resistência de Constituição. Uma criatura sofre 4d10 de dano perfurante se falhar, ou metade desse dano se for bem-sucedida. Uma criatura também deve fazer esse teste quando entra na área da magia pela primeira vez em um turno ou termina seu turno nela.",
+  "higher": "Quando você conjura esta magia usando um espaço de magia de 6º nível ou superior, o dano aumenta em 1d10 para cada nível de espaço acima do 5º."
+ },
+ "instant-summons": {
+  "material": "uma safira no valor de 1.000 po",
+  "desc": "Você toca um objeto de até 5 quilos cuja maior dimensão seja de até 1,8 metro. A magia deixa uma marca invisível na superfície dele e inscreve invisivelmente o nome do item na safira usada como componente material. Cada vez que conjurar esta magia, você deve usar uma safira diferente.\n\nA qualquer momento depois disso, você pode usar sua ação para dizer o nome do item e esmagar a safira. O item aparece instantaneamente na sua mão, não importa a distância física ou planar, e a magia termina.\n\nSe outra criatura estiver segurando ou carregando o item, esmagar a safira não o transporta até você; em vez disso, você descobre quem é a criatura que está com o objeto e, aproximadamente, onde ela está naquele momento.\n\n*Dissipar magia* ou um efeito semelhante aplicado com sucesso à safira encerra o efeito desta magia."
+ },
+ "invisibility": {
+  "material": "um cílio envolto em goma-arábica",
+  "desc": "Uma criatura que você tocar fica invisível até a magia terminar. Tudo o que o alvo estiver vestindo ou carregando fica invisível enquanto estiver com ele. A magia termina para um alvo que atacar ou conjurar uma magia.",
+  "higher": "Quando você conjura esta magia usando um espaço de magia de 3º nível ou superior, pode escolher como alvo uma criatura adicional para cada nível de espaço acima do 2º."
+ },
+ "irresistible-dance": {
+  "desc": "Escolha uma criatura que você possa ver dentro do alcance. O alvo começa uma dança cômica no lugar: arrastando os pés, batendo os calcanhares e saltitando pela duração. Criaturas que não podem ser enfeitiçadas são imunes a esta magia.\n\nUma criatura dançando deve usar todo o seu movimento para dançar sem sair do seu espaço e tem desvantagem em testes de resistência de Destreza e jogadas de ataque. Enquanto o alvo estiver afetado por esta magia, outras criaturas têm vantagem em jogadas de ataque contra ele. Com uma ação, uma criatura dançando faz um teste de resistência de Sabedoria para recuperar o controle de si. Se for bem-sucedida, a magia termina."
+ },
+ "jump": {
+  "material": "a perna traseira de um gafanhoto",
+  "desc": "Você toca uma criatura. A distância de salto da criatura triplica até a magia terminar."
+ }
+}

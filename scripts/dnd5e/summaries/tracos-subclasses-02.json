@@ -1,0 +1,135 @@
+{
+  "subclasses:cleric:arcana": {
+    "Arcane Initiate": "Você ganha proficiência em Arcanismo e aprende dois truques de mago à sua escolha, que contam como truques de clérigo para você. Magias de domínio sempre preparadas: 1º: Detectar Magia, Mísseis Mágicos; 3º: Arma Mágica, Aura Mágica do Arcanista; 5º: Dissipar Magia, Círculo Mágico; 7º: Olho Arcano, Baú Secreto; 9º: Ligação Planar, Círculo de Teletransporte.",
+    "Channel Divinity: Arcane Abjuration": "Gasta um uso de Canalizar Divindade. Como ação, escolha um celestial, elemental, fada ou corruptor a até 9 m que possa ver ou ouvir você; ele faz um teste de resistência de Sabedoria e, se falhar, fica expulso por 1 minuto ou até sofrer dano (deve se afastar, não pode usar reações e só pode usar Disparada ou tentar escapar). A partir do 5º nível, se o alvo falhar e não estiver em seu plano natal, é banido por 1 minuto caso seu ND seja no máximo 1/2 (sobe para 1 no 8º, 2 no 11º, 3 no 14º e 4 no 17º nível).",
+    "Spell Breaker": "Quando você restaura pontos de vida de um aliado com uma magia de 1º nível ou superior, também pode encerrar uma magia sobre essa criatura, desde que o nível dela não passe do espaço de magia usado na cura.",
+    "Potent Spellcasting": "Você soma seu modificador de Sabedoria ao dano de qualquer truque de clérigo.",
+    "Arcane Mastery": "Escolha uma magia de mago de cada um dos níveis 6º, 7º, 8º e 9º; elas passam a ser magias de domínio, sempre preparadas e contadas como magias de clérigo."
+  },
+  "subclasses:cleric:death": {
+    "Bonus Proficiency": "Você ganha proficiência com armas marciais. Magias de domínio sempre preparadas: 1º: Vitalidade Falsa, Raio Nauseante; 3º: Cegueira/Surdez, Raio do Enfraquecimento; 5º: Animar Mortos, Toque Vampírico; 7º: Praga, Proteção contra a Morte; 9º: Concha Antivida, Névoa Mortal.",
+    "Reaper": "Você aprende um truque de necromancia de qualquer lista. Truques de necromancia que afetam uma única criatura podem mirar duas, desde que ambas estejam no alcance e a até 1,5 m uma da outra.",
+    "Channel Divinity: Touch of Death": "Gasta um uso de Canalizar Divindade. Ao acertar uma criatura com um ataque corpo a corpo com arma, você causa dano necrótico extra igual a 5 + o dobro do seu nível de clérigo.",
+    "Inescapable Destruction": "O dano necrótico das suas magias de clérigo e das opções de Canalizar Divindade ignora resistência a dano necrótico.",
+    "Divine Strike": "Uma vez por turno, ao acertar uma criatura com um ataque com arma, ela sofre {{damage info|1d8|necrotic}} extras, que vira 2d8 no 14º nível.",
+    "Improved Reaper": "Magias de necromancia de 1º a 5º nível que afetam uma única criatura podem mirar duas a até 1,5 m uma da outra e no alcance; componentes materiais consumidos precisam ser fornecidos para cada alvo."
+  },
+  "subclasses:cleric:forge": {
+    "Bonus Proficiencies": "Você ganha proficiência com armaduras pesadas e ferramentas de ferreiro. Magias de domínio sempre preparadas: 1º: Identificação, Destruição Abrasadora; 3º: Esquentar Metal, Arma Mágica; 5º: Arma Elemental, Proteção contra Energia; 7º: Fabricar, Muralha de Fogo; 9º: Animar Objetos, Criação.",
+    "Blessing of the Forge": "Ao fim de um descanso longo, você toca uma armadura ou arma simples/marcial não mágica, que fica mágica até o fim do seu próximo descanso longo ou até você morrer: armadura dá +1 na CA; arma dá +1 nas jogadas de ataque e dano. Uma vez por descanso longo.",
+    "Channel Divinity: Artisan's Blessing": "Gasta um uso de Canalizar Divindade. Em um ritual de 1 hora, você cria um item de metal não mágico de até 100 po (arma, armadura, 10 munições, ferramenta etc.), consumindo metal de valor igual (moedas servem). O item surge a até 1,5 m. Você também pode duplicar um item de metal não mágico que tenha em mãos, como uma chave.",
+    "Soul of the Forge": "Você ganha resistência a dano de fogo e +1 na CA enquanto usar armadura pesada.",
+    "Divine Strike": "Uma vez por turno, ao acertar uma criatura com um ataque com arma, ela sofre {{damage info|1d8|fire}} extras, que vira 2d8 no 14º nível.",
+    "Saint of Forge and Fire": "Você fica imune a dano de fogo e, usando armadura pesada, tem resistência a dano contundente, cortante e perfurante de ataques não mágicos."
+  },
+  "subclasses:cleric:grave": {
+    "Circle of Mortality": "Quando uma magia sua restaura pontos de vida de uma criatura com 0 pontos de vida, use o valor máximo de cada dado em vez de rolar. Você aprende Poupar os Moribundos (não conta no limite de truques), com alcance de 9 m, e pode conjurá-lo como ação bônus. Magias de domínio sempre preparadas: 1º: Perdição, Vitalidade Falsa; 3º: Repouso Tranquilo, Raio do Enfraquecimento; 5º: Revivificar, Toque Vampírico; 7º: Praga, Proteção contra a Morte; 9º: Concha Antivida, Reviver os Mortos.",
+    "Eyes of the Grave": "Como ação, até o fim do seu próximo turno, você sente a localização de mortos-vivos a até 18 m que não estejam sob cobertura total nem protegidos contra adivinhação. Usos iguais ao seu modificador de Sabedoria (mínimo 1) por descanso longo.",
+    "Channel Divinity: Path to the Grave": "Gasta um uso de Canalizar Divindade. Como ação, você amaldiçoa uma criatura visível a até 9 m até o fim do seu próximo turno; o próximo ataque seu ou de um aliado que a acertar a deixa vulnerável a todo o dano desse ataque, e a maldição termina.",
+    "Sentinel at Death's Door": "Quando você ou um aliado visível a até 9 m sofre um acerto crítico, use sua reação para transformá-lo em acerto normal, anulando efeitos ligados ao crítico. Usos iguais ao seu modificador de Sabedoria (mínimo 1) por descanso longo.",
+    "Potent Spellcasting": "Você soma seu modificador de Sabedoria ao dano de qualquer truque de clérigo.",
+    "Keeper of Souls": "Quando um inimigo visível a até 9 m morre, você ou um aliado a até 9 m recupera pontos de vida iguais ao número de Dados de Vida desse inimigo. Não funciona se você estiver incapacitado; depois de usar, só volta no início do seu próximo turno."
+  },
+  "subclasses:cleric:knowledge": {
+    "Blessings of Knowledge": "Você aprende dois idiomas e ganha proficiência em duas perícias entre Arcanismo, História, Natureza e Religião, dobrando o bônus de proficiência nos testes com elas. Magias de domínio sempre preparadas: 1º: Comando, Identificação; 3º: Augúrio, Sugestão; 5º: Indetectável, Falar com os Mortos; 7º: Olho Arcano, Confusão; 9º: Lenda, Vidência.",
+    "Channel Divinity: Knowledge of the Ages": "Gasta um uso de Canalizar Divindade. Como ação, você ganha proficiência em uma perícia ou ferramenta por 10 minutos.",
+    "Channel Divinity: Read Thoughts": "Gasta um uso de Canalizar Divindade. Como ação, uma criatura visível a até 18 m faz um teste de resistência de Sabedoria. Se falhar, por 1 minuto você lê os pensamentos superficiais dela enquanto estiver a até 18 m e pode, como ação, encerrar o efeito para conjurar Sugestão nela sem gastar espaço de magia, com falha automática no teste. Se passar, fica imune a este traço até um descanso longo.",
+    "Potent Spellcasting": "Você soma seu modificador de Sabedoria ao dano de qualquer truque de clérigo.",
+    "Visions of the Past": "Meditando por pelo menos 1 minuto (com concentração, até um número de minutos igual ao seu valor de Sabedoria), você tem visões do passado: segurando um objeto, descobre como os donos recentes o obtiveram e perderam e o último evento marcante envolvendo-o; ou, numa área de até um cubo de 15 m, vê eventos marcantes de até um número de dias igual ao seu valor de Sabedoria, um por minuto. Uma vez por descanso curto ou longo."
+  },
+  "subclasses:cleric:light": {
+    "Bonus Cantrip": "Você aprende o truque Luz, que não conta no limite de truques. Magias de domínio sempre preparadas: 1º: Mãos Flamejantes, Fogo das Fadas; 3º: Esfera Flamejante, Raio Ardente; 5º: Luz do Dia, Bola de Fogo; 7º: Guardião da Fé, Muralha de Fogo; 9º: Coluna de Chamas, Vidência.",
+    "Warding Flare": "Quando uma criatura visível a até 9 m o ataca, use sua reação para impor desvantagem na jogada de ataque (não funciona contra quem não pode ser cegado). Usos iguais ao seu modificador de Sabedoria (mínimo 1) por descanso longo.",
+    "Channel Divinity: Radiance of the Dawn": "Gasta um uso de Canalizar Divindade. Como ação, você dissipa escuridão mágica a até 9 m, e cada criatura hostil a até 9 m sofre {{damage info|2d10|radiant|save = Constituição|save effect = half}} mais seu nível de clérigo. Criaturas com cobertura total contra você não são afetadas.",
+    "Improved Flare": "Você também pode usar Lampejo Protetor quando uma criatura visível a até 9 m atacar outra criatura que não seja você.",
+    "Potent Spellcasting": "Você soma seu modificador de Sabedoria ao dano de qualquer truque de clérigo.",
+    "Corona of Light": "Como ação, você emite uma aura de luz plena de 18 m e penumbra por mais 9 m, por 1 minuto ou até dispensá-la com uma ação. Inimigos na luz plena têm desvantagem em testes de resistência contra magias que causam dano de fogo ou radiante."
+  },
+  "subclasses:cleric:nature": {
+    "Acolyte of Nature": "Você aprende um truque de druida, que conta como truque de clérigo e não ocupa seu limite, e ganha proficiência em Adestrar Animais, Natureza ou Sobrevivência. Magias de domínio sempre preparadas: 1º: Amizade Animal, Falar com Animais; 3º: Pele de Árvore, Crescer Espinhos; 5º: Ampliar Plantas, Muralha de Vento; 7º: Dominar Besta, Vinha Agarradora; 9º: Praga de Insetos, Caminhar em Árvores.",
+    "Bonus Proficiency": "Você ganha proficiência com armaduras pesadas.",
+    "Channel Divinity: Charm Animals and Plants": "Gasta um uso de Canalizar Divindade. Como ação, cada besta e criatura planta a até 9 m que possa ver você faz um teste de resistência de Sabedoria; quem falhar fica enfeitiçado por você por 1 minuto ou até sofrer dano, tratando você e seus aliados como amigos.",
+    "Dampen Elements": "Quando você ou uma criatura a até 9 m sofre dano de ácido, frio, fogo, elétrico ou trovejante, use sua reação para dar resistência contra esse dano.",
+    "Divine Strike": "Uma vez por turno, ao acertar uma criatura com um ataque com arma, ela sofre {{damage info|1d8|magic}} extras de frio, fogo ou elétrico (à sua escolha), que vira 2d8 no 14º nível.",
+    "Master of Nature": "Enquanto criaturas estiverem enfeitiçadas pelo seu Enfeitiçar Animais e Plantas, você pode, como ação bônus no seu turno, comandar verbalmente o que cada uma fará no próximo turno dela."
+  },
+  "subclasses:cleric:order": {
+    "Bonus Proficiencies": "Você ganha proficiência com armaduras pesadas e em Intimidação ou Persuasão. Magias de domínio sempre preparadas: 1º: Comando, Heroísmo; 3º: Imobilizar Pessoa, Zona da Verdade; 5º: Palavra Curativa em Massa, Lentidão; 7º: Compulsão, Localizar Criatura; 9º: Comunhão, Dominar Pessoa.",
+    "Voice of Authority": "Quando você conjura uma magia de 1º nível ou superior com espaço de magia mirando um aliado, ele pode usar a reação logo depois para fazer um ataque com arma contra uma criatura que você escolher e possa ver. Se a magia mirar vários aliados, você escolhe qual ataca.",
+    "Channel Divinity: Order's Demand": "Gasta um uso de Canalizar Divindade. Como ação, criaturas à sua escolha a até 9 m que possam ver ou ouvir você fazem um teste de resistência de Sabedoria; quem falhar fica enfeitiçado até o fim do seu próximo turno ou até sofrer dano, e você pode fazê-las largar o que seguram.",
+    "Embodiment of the Law": "Quando conjura uma magia de encantamento de 1º nível ou superior com tempo de 1 ação, você pode conjurá-la como ação bônus. Usos iguais ao seu modificador de Sabedoria (mínimo 1) por descanso longo.",
+    "Divine Strike": "Uma vez por turno, ao acertar uma criatura com um ataque com arma, ela sofre {{damage info|1d8|psychic}} extras, que vira 2d8 no 14º nível.",
+    "Order's Wrath": "Uma vez por turno, quando você causa o dano de Golpe Divino a uma criatura no seu turno, ela fica amaldiçoada até o início do seu próximo turno; o próximo aliado que a acertar causa {{damage info|2d8|psychic}} extras, e a maldição termina."
+  },
+  "subclasses:cleric:peace": {
+    "Implement of Peace": "Você ganha proficiência em Intuição, Atuação ou Persuasão. Magias de domínio sempre preparadas: 1º: Heroísmo, Santuário; 3º: Auxílio, Vínculo Protetor; 5º: Sinal de Esperança, Enviar Mensagem; 7º: Aura de Pureza, Esfera Resiliente; 9º: Restauração Maior, Elo Telepático.",
+    "Emboldening Bond": "Como ação, você vincula até um número de criaturas voluntárias a até 9 m (você incluído) igual ao seu bônus de proficiência, por 10 minutos. Enquanto um vinculado estiver a até 9 m de outro, pode somar 1d4 a uma jogada de ataque, teste de atributo ou de resistência, uma vez por turno. Usos iguais ao bônus de proficiência por descanso longo.",
+    "Channel Divinity: Balm of Peace": "Gasta um uso de Canalizar Divindade. Como ação, você se move até seu deslocamento sem provocar ataques de oportunidade; cada criatura que você passar a até 1,5 m recupera {{healing info|2d6|modifier = wis}} (mínimo 1), uma vez por uso.",
+    "Protective Bond": "Quando uma criatura do seu Vínculo Encorajador vai sofrer dano, outra vinculada a até 9 m dela pode usar a reação para se teletransportar para um espaço a até 1,5 m da primeira e receber todo o dano no lugar dela.",
+    "Potent Spellcasting": "Você soma seu modificador de Sabedoria ao dano de qualquer truque de clérigo.",
+    "Expansive Bond": "O alcance de Vínculo Encorajador e Vínculo Protetor passa a 18 m, e a criatura que usa Vínculo Protetor tem resistência ao dano que recebe."
+  },
+  "subclasses:cleric:tempest": {
+    "Bonus Proficiencies": "Você ganha proficiência com armas marciais e armaduras pesadas. Magias de domínio sempre preparadas: 1º: Nuvem de Névoa, Onda Trovejante; 3º: Lufada de Vento, Despedaçar; 5º: Convocar Relâmpagos, Tempestade de Gelo; 7º: Controlar a Água, Tempestade de Gelo; 9º: Onda Destrutiva, Praga de Insetos.",
+    "Wrath of the Storm": "Quando uma criatura visível a até 1,5 m o acerta, use sua reação: ela sofre {{damage info|2d8|magic|save = Destreza|save effect = half}} (elétrico ou trovejante, à sua escolha). Usos iguais ao seu modificador de Sabedoria (mínimo 1) por descanso longo.",
+    "Channel Divinity: Destructive Wrath": "Gasta um uso de Canalizar Divindade. Quando rolar dano elétrico ou trovejante, você causa o dano máximo em vez de rolar.",
+    "Thunderous Strike": "Quando você causa dano elétrico a uma criatura Grande ou menor, pode empurrá-la até 3 m para longe de você.",
+    "Divine Strike": "Uma vez por turno, ao acertar uma criatura com um ataque com arma, ela sofre {{damage info|1d8|thunder}} extras, que vira 2d8 no 14º nível.",
+    "Stormborn": "Você ganha deslocamento de voo igual ao seu deslocamento de caminhada sempre que não estiver no subterrâneo ou em ambientes fechados."
+  },
+  "subclasses:cleric:trickery": {
+    "Blessing of the Trickster": "Como ação, você toca uma criatura voluntária (não você) e ela tem vantagem em testes de Destreza (Furtividade) por 1 hora ou até você usar o traço de novo. Magias de domínio sempre preparadas: 1º: Enfeitiçar Pessoa, Disfarçar-se; 3º: Imagem Espelhada, Passos sem Pegadas; 5º: Piscar, Dissipar Magia; 7º: Porta Dimensional, Metamorfose; 9º: Dominar Pessoa, Modificar Memória.",
+    "Channel Divinity: Invoke Duplicity": "Gasta um uso de Canalizar Divindade. Como ação, você cria uma duplicata ilusória sua em um espaço visível a até 9 m, por 1 minuto (concentração). Como ação bônus, pode movê-la até 9 m, desde que fique a até 36 m de você. Você pode conjurar magias como se estivesse no espaço dela e tem vantagem em ataques contra uma criatura quando você e a ilusão estão a até 1,5 m dela.",
+    "Channel Divinity: Cloak of Shadows": "Gasta um uso de Canalizar Divindade. Como ação, você fica invisível até o fim do seu próximo turno, ou até atacar ou conjurar uma magia.",
+    "Divine Strike": "Uma vez por turno, ao acertar uma criatura com um ataque com arma, ela sofre {{damage info|1d8|poison}} extras, que vira 2d8 no 14º nível.",
+    "Improved Duplicity": "Invocar Duplicidade cria até quatro duplicatas, e com uma ação bônus você move quantas quiser até 9 m cada (a até 36 m de você)."
+  },
+  "subclasses:cleric:twilight": {
+    "Bonus Proficiencies": "Você ganha proficiência com armas marciais e armaduras pesadas. Magias de domínio sempre preparadas: 1º: Fogo das Fadas, Sono; 3º: Raio Lunar, Ver o Invisível; 5º: Aura de Vitalidade, Pequena Cabana; 7º: Aura de Vida, Invisibilidade Maior; 9º: Círculo de Poder, Enganar.",
+    "Eyes of Night": "Você ganha visão no escuro de 90 m. Como ação, compartilha essa visão por 1 hora com criaturas voluntárias a até 3 m, em número igual ao seu modificador de Sabedoria (mínimo 1); uma vez por descanso longo, ou gastando um espaço de magia de qualquer nível.",
+    "Vigilant Blessing": "Como ação, você toca uma criatura (pode ser você) e ela tem vantagem na próxima jogada de iniciativa.",
+    "Channel Divinity: Twilight Sanctuary": "Gasta um uso de Canalizar Divindade. Como ação, você cria uma esfera de penumbra de 9 m de raio centrada em você, por 1 minuto ou até ficar incapacitado. Quando uma criatura (você incluído) termina o turno nela, você pode dar 1d6 + seu nível de clérigo de pontos de vida temporários ou encerrar um efeito que a deixe enfeitiçada ou amedrontada.",
+    "Steps of Night": "Estando em penumbra ou escuridão, como ação bônus você ganha deslocamento de voo igual ao de caminhada por 1 minuto. Usos iguais ao bônus de proficiência por descanso longo.",
+    "Divine Strike": "Uma vez por turno, ao acertar uma criatura com um ataque com arma, ela sofre {{damage info|1d8|radiant}} extras, que vira 2d8 no 14º nível.",
+    "Twilight Shroud": "Você e seus aliados têm meia cobertura enquanto estiverem na esfera do seu Santuário do Crepúsculo."
+  },
+  "subclasses:cleric:war": {
+    "Bonus Proficiency": "Você ganha proficiência com armas marciais e armaduras pesadas. Magias de domínio sempre preparadas: 1º: Favor Divino, Escudo da Fé; 3º: Arma Mágica, Arma Espiritual; 5º: Manto do Cruzado, Guardiões Espirituais; 7º: Movimentação Livre, Pele de Pedra; 9º: Coluna de Chamas, Imobilizar Monstro.",
+    "War Priest": "Quando usa a ação de Ataque, você pode fazer um ataque com arma como ação bônus. Usos iguais ao seu modificador de Sabedoria (mínimo 1) por descanso longo.",
+    "Channel Divinity: Guided Strike": "Gasta um uso de Canalizar Divindade. Ao fazer uma jogada de ataque, você soma +10 a ela, decidindo depois de ver o dado e antes de saber se acertou.",
+    "Channel Divinity: War God's Blessing": "Gasta um uso de Canalizar Divindade. Quando uma criatura a até 9 m faz uma jogada de ataque, use sua reação para somar +10 a ela, depois de ver o dado e antes de saber se acertou.",
+    "Divine Strike": "Uma vez por turno, ao acertar uma criatura com um ataque com arma, ela sofre {{damage info|1d8|weapon}} extras, que vira 2d8 no 14º nível.",
+    "Avatar of Battle": "Você tem resistência a dano contundente, cortante e perfurante de ataques não mágicos."
+  },
+  "subclasses:cleric:ambition": {
+    "Warding Flare": "Quando uma criatura visível a até 9 m o ataca, use sua reação para impor desvantagem na jogada de ataque (não funciona contra quem não pode ser cegado). Usos iguais ao seu modificador de Sabedoria (mínimo 1) por descanso longo. Magias de domínio sempre preparadas: 1º: Perdição, Disfarçar-se; 3º: Imagem Espelhada, Raio do Enfraquecimento; 5º: Rogar Maldição, Toque Vampírico; 7º: Proteção contra a Morte, Porta Dimensional; 9º: Dominar Pessoa, Modificar Memória.",
+    "Channel Divinity: Invoke Duplicity": "Gasta um uso de Canalizar Divindade. Como ação, você cria uma duplicata ilusória sua em um espaço visível a até 9 m, por 1 minuto (concentração). Como ação bônus, pode movê-la até 9 m, desde que fique a até 36 m de você. Você pode conjurar magias como se estivesse no espaço dela e tem vantagem em ataques contra uma criatura quando você e a ilusão estão a até 1,5 m dela.",
+    "Channel Divinity: Cloak of Shadows": "Gasta um uso de Canalizar Divindade. Como ação, você fica invisível até o fim do seu próximo turno, ou até atacar ou conjurar uma magia.",
+    "Potent Spellcasting": "Você soma seu modificador de Sabedoria ao dano de qualquer truque de clérigo.",
+    "Improved Duplicity": "Invocar Duplicidade cria até quatro duplicatas, e com uma ação bônus você move quantas quiser até 9 m cada (a até 36 m de você)."
+  },
+  "subclasses:cleric:solidarity": {
+    "Bonus Proficiency": "Você ganha proficiência com armaduras pesadas. Magias de domínio sempre preparadas: 1º: Bênção, Raio Guiadordor; 3º: Auxílio, Vínculo Protetor; 5º: Sinal de Esperança, Manto do Cruzado; 7º: Aura de Vida, Guardião da Fé; 9º: Círculo de Poder, Curar Ferimentos em Massa.",
+    "Solidarity's Action": "Quando usa a ação de Ajuda para auxiliar o ataque de um aliado, você pode fazer um ataque com arma como ação bônus. Usos iguais ao seu modificador de Sabedoria (mínimo 1) por descanso longo.",
+    "Channel Divinity: Preserve Life": "Gasta um uso de Canalizar Divindade. Como ação, você distribui até 5 × seu nível de clérigo em pontos de vida entre criaturas a até 9 m, sem levar nenhuma acima da metade do máximo. Não afeta mortos-vivos nem constructos.",
+    "Channel Divinity: Oketra's Blessing": "Gasta um uso de Canalizar Divindade. Quando uma criatura a até 9 m faz uma jogada de ataque, use sua reação para somar +10 a ela, depois de ver o dado e antes de saber se acertou.",
+    "Divine Strike": "Uma vez por turno, ao acertar uma criatura com um ataque com arma, ela sofre {{damage info|1d8|weapon}} extras, que vira 2d8 no 14º nível.",
+    "Supreme Healing": "Quando você rolaria dados para restaurar pontos de vida com uma magia, usa o valor máximo de cada dado."
+  },
+  "subclasses:cleric:strength": {
+    "Bonus Proficiency": "Você ganha proficiência com armaduras pesadas. Magias de domínio sempre preparadas: 1º: Favor Divino, Escudo da Fé; 3º: Aprimorar Habilidade, Proteção contra Veneno; 5º: Velocidade, Proteção contra Energia; 7º: Dominar Besta, Pele de Pedra; 9º: Onda Destrutiva, Praga de Insetos.",
+    "Acolyte of Strength": "Você aprende um truque de druida à sua escolha e ganha proficiência em uma perícia entre Adestrar Animais, Atletismo, Natureza e Sobrevivência.",
+    "Channel Divinity: Feat of Strength": "Gasta um uso de Canalizar Divindade. Você soma +10 a uma jogada de ataque, teste de atributo ou teste de resistência de Força, decidindo depois de ver o dado e antes de saber o resultado.",
+    "Channel Divinity: Rhonas' Blessing": "Gasta um uso de Canalizar Divindade. Quando uma criatura a até 9 m faz uma jogada de ataque, teste de atributo ou teste de resistência de Força, use sua reação para somar +10, depois de ver o dado e antes de saber o resultado.",
+    "Divine Strike": "Uma vez por turno, ao acertar uma criatura com um ataque com arma, ela sofre {{damage info|1d8|weapon}} extras, que vira 2d8 no 14º nível.",
+    "Avatar of Battle": "Você tem resistência a dano contundente, cortante e perfurante de ataques não mágicos."
+  },
+  "subclasses:cleric:zeal": {
+    "Bonus Proficiencies": "Você ganha proficiência com armas marciais e armaduras pesadas. Magias de domínio sempre preparadas: 1º: Destruição Abrasadora, Destruição Trovejante; 3º: Arma Mágica, Despedaçar; 5º: Velocidade, Bola de Fogo; 7º: Escudo de Fogo (apenas o escudo quente), Movimentação Livre; 9º: Onda Destrutiva, Coluna de Chamas.",
+    "Priest of Zeal": "Quando usa a ação de Ataque, você pode fazer um ataque com arma como ação bônus. Usos iguais ao seu modificador de Sabedoria (mínimo 1) por descanso longo.",
+    "Channel Divinity: Consuming Fervor": "Gasta um uso de Canalizar Divindade. Quando rolar dano de fogo ou trovejante, você causa o dano máximo em vez de rolar.",
+    "Resounding Strike": "Quando você causa dano trovejante a uma criatura Grande ou menor, pode empurrá-la até 3 m para longe de você.",
+    "Divine Strike": "Uma vez por turno, ao acertar uma criatura com um ataque com arma, ela sofre {{damage info|1d8|weapon}} extras, que vira 2d8 no 14º nível.",
+    "Blaze of Glory": "Quando um atacante visível o reduz a 0 pontos de vida (mesmo que morra na hora), use sua reação para se mover até seu deslocamento em direção a ele e fazer um ataque corpo a corpo com vantagem; se acertar, causa {{damage info|5d10|fire}} mais {{damage info|5d10|weapon}} extras. Depois você cai inconsciente fazendo testes contra a morte, ou morre se o dano o tivesse matado. Uma vez por descanso longo."
+  }
+}

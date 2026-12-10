@@ -68,7 +68,7 @@ export const CONFIG_DEFAULTS = {
   anim_float_text: 900,
   anim_camera_ease: 110,
   anim_wide_after_event: 1600,
-  anim_follow_zoom: 1,
+  anim_follow_zoom: 2,
   anim_aura_period: 1100,
   anim_aura_peak: 0.85,
   anim_aura_glow: 0.45,

@@ -1,7 +1,7 @@
 // Ícones do núcleo: SVG inline a partir dos caminhos gerados (scripts/gen-icons.mjs)
-// e consultas que cada universo responde do seu jeito (títulos, capítulos, páginas).
+// e consultas que cada sistema responde do seu jeito (títulos, capítulos, páginas).
 import { PATHS } from './icons.js'
-import { U } from './universe.js'
+import { U } from './sistema.js'
 
 export function svg(name, { cls = 'mi', color = null, title = null } = {}) {
   const p = PATHS[name]
@@ -15,8 +15,8 @@ export function svg(name, { cls = 'mi', color = null, title = null } = {}) {
 
 export const levelIcon = lv => `numeric-${lv}-circle`
 
-// delegam ao universo ativo (cada um tem sua relação de ícones)
-// o universo pode devolver só o nome do ícone ou { icon, color } (ícone na cor do termo)
+// delegam ao sistema ativo (cada um tem sua relação de ícones)
+// o sistema pode devolver só o nome do ícone ou { icon, color } (ícone na cor do termo)
 export const headingIconInfo = text => { const h = U()?.icons?.heading?.(text); return h ? (typeof h === 'string' ? { icon: h } : h) : null }
 export const headingIcon = text => headingIconInfo(text)?.icon || null
 export const chapterIcon = num => U()?.icons?.chapter?.(num) || null

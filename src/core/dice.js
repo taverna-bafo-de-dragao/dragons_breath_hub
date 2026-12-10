@@ -60,9 +60,13 @@ export function roll(expr, { adv = 0 } = {}) {
     total += t.sign * sum
     parts.push({ label: `${t.n}d${t.f}`, sign: t.sign, rolls, kept })
   }
-  return { expr: String(expr), total, parts, natural, adv, at: Date.now() }
+  // a vantagem só conta se foi aplicada (a um único d20)
+  return { expr: String(expr), total, parts, natural, adv: parts.some(p => p.adv) ? adv : 0, at: Date.now() }
 }
 
 export const fmtMod = n => (n >= 0 ? '+' : '−') + Math.abs(n)
 export const modOf = v => Math.floor((v - 10) / 2)
 export const profOf = lvl => 2 + Math.floor((Math.max(1, lvl) - 1) / 3)
+
+/** Acerto crítico: os dados do dano rolam em dobro ("1d8+4" → "2d8+4"); os valores fixos não mudam. */
+export const critExpr = expr => String(expr).replace(/(\d*)d(\d+)/gi, (_, n, f) => `${(Number(n) || 1) * 2}d${f}`)

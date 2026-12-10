@@ -1,7 +1,7 @@
 <script setup>
 import { Search, Dices, Sun, Moon, Menu, Star, LayoutGrid } from 'lucide-vue-next'
 import { store } from '../core/store.js'
-import { U, up, asset } from '../core/universe.js'
+import { U, up, asset } from '../core/sistema.js'
 </script>
 
 <template>
@@ -17,7 +17,7 @@ import { U, up, asset } from '../core/universe.js'
     </RouterLink>
     <div class="spacer"></div>
     <template v-if="U()">
-      <RouterLink class="tb-btn tb-hub" to="/" title="Trocar de universo" aria-label="Trocar de universo"><LayoutGrid :size="18" /><span>Universos</span></RouterLink>
+      <RouterLink class="tb-btn tb-hub" to="/" title="Trocar de sistema" aria-label="Trocar de sistema"><LayoutGrid :size="18" /><span>Sistemas</span></RouterLink>
       <button class="tb-btn tb-search" @click="store.search.open = true" aria-label="Buscar no livro">
         <Search :size="18" /><span>{{ U().search?.placeholder || 'Buscar…' }}</span><kbd>Ctrl K</kbd>
       </button>

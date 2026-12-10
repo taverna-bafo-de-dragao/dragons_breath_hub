@@ -1,0 +1,6 @@
+{
+  "hill-dwarf": { "desc": "Como anão da colina, você tem sentidos aguçados, intuição profunda e resiliência notável." },
+  "high-elf": { "desc": "Como alto elfo, você tem a mente afiada e domina pelo menos o básico da magia. Em muitos mundos de fantasia há dois tipos de altos elfos. Um é altivo e recluso, e se julga superior aos não elfos e até a outros elfos. O outro é mais comum e mais amigável, e costuma ser encontrado entre humanos e outras raças." },
+  "lightfoot-halfling": { "desc": "Como pequenino pés-leves, você se esconde com facilidade, usando até outras pessoas como cobertura. Você tende a ser afável e a se dar bem com os outros. Os pés-leves têm mais sede de viajar que os outros pequeninos, e costumam viver entre outras raças ou levar uma vida nômade." },
+  "rock-gnome": { "desc": "Como gnomo das rochas, você tem uma inventividade natural e uma robustez maiores que as dos outros gnomos." }
+}

@@ -1,0 +1,129 @@
+{
+  "races:satyr": {
+    "Ram": "Seus ataques desarmados com a cabeça e os chifres causam {{damage info|1d6|bludgeoning|modifier = melee}}.",
+    "Magic Resistance": "Vantagem nos testes de resistência contra magias.",
+    "Mirthful Leaps": "Em qualquer salto em distância ou altura, role 1d8 e some o resultado em pés (cerca de 30 cm por ponto) à distância; isso gasta movimento normalmente.",
+    "Reveler": "Proficiência em Atuação e Persuasão e em um instrumento musical à sua escolha."
+  },
+  "races:sea-elf": {
+    "Child of the Sea": "Você respira ar e água e tem resistência a dano de frio. Deslocamento de natação igual ao de caminhada.",
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Fey Ancestry": "Vantagem nos testes de resistência para evitar ou encerrar a condição enfeitiçado.",
+    "Friend of the Sea": "Você transmite ideias simples a qualquer fera com deslocamento de natação.",
+    "Keen Senses": "Proficiência em Percepção.",
+    "Trance": "Você não precisa dormir; termina um descanso longo em 4 horas de transe. Ao terminar, ganha duas proficiências (armas ou ferramentas) até o próximo descanso longo."
+  },
+  "races:shadar-kai": {
+    "Blessing of the Raven Queen": "Como ação bônus, teleporte-se até 9 m para um espaço desocupado que possa ver. Usos iguais ao bônus de proficiência por descanso longo. A partir do 3º nível, você também ganha resistência a todo dano até o início do seu próximo turno.",
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Fey Ancestry": "Vantagem nos testes de resistência para evitar ou encerrar a condição enfeitiçado.",
+    "Keen Senses": "Proficiência em Percepção.",
+    "Necrotic Resistance": "Resistência a dano necrótico.",
+    "Trance": "Você não precisa dormir; termina um descanso longo em 4 horas de transe. Ao terminar, ganha duas proficiências (armas ou ferramentas) até o próximo descanso longo."
+  },
+  "races:tabaxi": {
+    "Cat's Claws": "Deslocamento de escalada igual ao de caminhada. Seus ataques desarmados com as garras causam {{damage info|1d6|slashing|modifier = melee}}.",
+    "Cat's Talent": "Proficiência em Percepção e Furtividade.",
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Feline Agility": "Ao se mover no seu turno em combate, você pode dobrar o deslocamento até o fim do turno. Depois, só volta a usar após passar um turno inteiro sem se mover."
+  },
+  "races:tortle": {
+    "Claws": "Seus ataques desarmados com as garras causam {{damage info|1d6|slashing|modifier = melee}}.",
+    "Hold Breath": "Você prende a respiração por até 1 hora.",
+    "Natural Armor": "Sua CA base é 17 (a Destreza não soma). Você não se beneficia de armaduras, mas o escudo vale.",
+    "Nature's Intuition": "Proficiência numa perícia entre Adestrar Animais, Medicina, Natureza, Percepção, Furtividade e Sobrevivência.",
+    "Shell Defense": "Como ação, você se recolhe ao casco: +4 na CA e vantagem nos testes de resistência de Força e Constituição, mas fica caído, com deslocamento 0, desvantagem nos testes de Destreza e sem reações. Só pode agir com uma ação bônus para sair."
+  },
+  "races:triton": {
+    "Amphibious": "Você respira ar e água. Deslocamento de natação igual ao de caminhada.",
+    "Control Air and Water": "Você conjura Nuvem de Névoa com este traço; no 3º nível, também Lufada de Vento; no 5º, Caminhar na Água. Cada uma uma vez por descanso longo (ou com espaços). Atributo: Inteligência, Sabedoria ou Carisma.",
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Emissary of the Sea": "Você transmite ideias simples a feras, elementais e monstruosidades com deslocamento de natação.",
+    "Guardian of the Depths": "Resistência a dano de frio."
+  },
+  "races:verdan": {
+    "Black Blood Healing": "Ao gastar Dados de Vida num descanso curto, você rola de novo os resultados 1 e 2 (e usa o novo).",
+    "Limited Telepathy": "Você fala telepaticamente com qualquer criatura que possa ver a até 9 m e que entenda algum idioma; a comunicação é lenta e limitada a ideias simples.",
+    "Persuasive": "Proficiência em Persuasão.",
+    "Telepathic Insight": "Vantagem em todos os testes de resistência de Sabedoria e Carisma."
+  },
+  "races:bugbear": {
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Fey Ancestry": "Vantagem nos testes de resistência para evitar ou encerrar a condição enfeitiçado.",
+    "Long-Limbed": "No seu turno, seu alcance corpo a corpo aumenta em 1,5 m.",
+    "Powerful Build": "Você conta como um tamanho maior para capacidade de carga e para empurrar, arrastar ou erguer peso.",
+    "Sneaky": "Proficiência em Furtividade; você pode passar e parar em espaços que caibam uma criatura Pequena sem se espremer.",
+    "Surprise Attack": "Ao acertar uma criatura que ainda não teve turno no combate, ela sofre {{damage info|2d6|weapon}} extra."
+  },
+  "races:centaur": {
+    "Charge": "Se você se mover pelo menos 9 m em linha reta até um alvo e acertá-lo com um ataque corpo a corpo com arma, pode usar uma ação bônus para atacá-lo com os cascos.",
+    "Equine Build": "Você conta como um tamanho maior para capacidade de carga e para empurrar ou arrastar. Escaladas que exigem mãos e pés custam 1,2 m extras por 30 cm.",
+    "Hooves": "Seus ataques desarmados com os cascos causam {{damage info|1d6|bludgeoning|modifier = melee}}.",
+    "Natural Affinity": "Proficiência numa perícia entre Adestrar Animais, Medicina, Natureza e Sobrevivência."
+  },
+  "races:goblin": {
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Fey Ancestry": "Vantagem nos testes de resistência para evitar ou encerrar a condição enfeitiçado.",
+    "Fury of the Small": "Ao causar dano com ataque ou magia a uma criatura maior que você, some dano extra igual ao seu bônus de proficiência. Uma vez por turno; usos iguais ao bônus de proficiência por descanso longo.",
+    "Nimble Escape": "Você pode usar Desengajar ou Esconder como ação bônus em cada turno seu."
+  },
+  "races:grung": {
+    "Arboreal Alertness": "Proficiência em Percepção. Deslocamento de escalada de 7,5 m.",
+    "Amphibious": "Você respira ar e água.",
+    "Poison Immunity": "Imunidade a dano de veneno e à condição envenenado.",
+    "Poisonous Skin": "Quem o agarrar ou tocar sua pele faz um teste de resistência de Constituição CD 12 ou fica envenenado por 1 minuto (repete no fim de cada turno, longe de você). Como parte de um ataque, você pode untar uma arma perfurante: se acertar, o alvo faz um teste de Constituição CD 12 ou sofre {{damage info|2d4|poison|save = Constituição}}.",
+    "Standing Leap": "Seu salto em distância chega a 7,5 m e em altura a 4,5 m, com ou sem corrida.",
+    "Water Dependency": "Se não ficar imerso em água por pelo menos 1 hora durante o dia, você ganha um nível de exaustão no fim do dia; só se recupera com magia ou 1 hora de imersão."
+  },
+  "races:hobgoblin": {
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Fey Ancestry": "Vantagem nos testes de resistência para evitar ou encerrar a condição enfeitiçado.",
+    "Fey Gift": "Você pode usar Ajudar como ação bônus; usos iguais ao bônus de proficiência por descanso longo. A partir do 3º nível, cada uso traz um benefício à sua escolha: Hospitalidade, Passagem ou Despeito.",
+    "Hospitality": "Hospitalidade: você e a criatura ajudada ganham pontos de vida temporários iguais a 1d6 + o seu bônus de proficiência.",
+    "Passage": "Passagem: você e a criatura ajudada ganham +3 m de deslocamento até o início do seu próximo turno.",
+    "Spite": "Despeito: até o início do seu próximo turno, na primeira vez que a criatura ajudada acertar um ataque, o alvo tem desvantagem no próximo ataque dele em até 1 minuto.",
+    "Fortune from the Many": "Quando errar um ataque ou falhar num teste de atributo ou de resistência, some um bônus igual ao número de aliados que você vê a até 9 m (máximo +3). Usos iguais ao bônus de proficiência por descanso longo."
+  },
+  "races:kobold": {
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Draconic Cry": "Como ação bônus, você solta um grito: até o início do seu próximo turno, você e seus aliados têm vantagem nos ataques contra inimigos a até 3 m que o tenham ouvido. Usos iguais ao bônus de proficiência por descanso longo.",
+    "Kobold Legacy": "Escolha um legado: Astúcia, Desafio ou Feitiçaria Dracônica.",
+    "Craftiness": "Astúcia: proficiência numa perícia entre Arcanismo, Investigação, Medicina, Prestidigitação e Sobrevivência.",
+    "Defiance": "Desafio: vantagem nos testes de resistência para evitar ou encerrar a condição amedrontado.",
+    "Draconic Sorcery": "Feitiçaria Dracônica: você conhece um truque de feiticeiro à sua escolha; Inteligência, Sabedoria ou Carisma é o atributo."
+  },
+  "races:lizardfolk": {
+    "Bite": "Deslocamento de natação igual ao de caminhada. Seus ataques desarmados com a mordida causam {{damage info|1d6|slashing|modifier = melee}}.",
+    "Hold Breath": "Você prende a respiração por até 15 minutos.",
+    "Hungry Jaws": "Como ação bônus, faça um ataque especial de mordida; se acertar, causa o dano normal e você ganha pontos de vida temporários iguais ao bônus de proficiência. Usos iguais ao bônus de proficiência por descanso longo.",
+    "Natural Armor": "Sem armadura, sua CA é 13 + o modificador de Destreza (escudo vale). Você pode usá-la se a armadura der CA menor.",
+    "Nature's Intuition": "Proficiência em duas perícias entre Adestrar Animais, Medicina, Natureza, Percepção, Furtividade e Sobrevivência."
+  },
+  "races:minotaur": {
+    "Horns": "Seus ataques desarmados com os chifres causam {{damage info|1d6|piercing|modifier = melee}}.",
+    "Goring Rush": "Logo depois de usar Disparada e se mover pelo menos 6 m, você pode usar uma ação bônus para atacar com os chifres.",
+    "Hammering Horns": "Logo depois de acertar um ataque corpo a corpo da ação de Ataque, use uma ação bônus para empurrar o alvo (até um tamanho maior): ele faz um teste de resistência de Força (CD 8 + bônus de proficiência + modificador de Força) ou é empurrado até 3 m.",
+    "Labyrinthine Recall": "Você sempre sabe onde fica o norte e tem vantagem nos testes de Sabedoria (Sobrevivência) para se orientar ou rastrear."
+  },
+  "races:orc": {
+    "Adrenaline Rush": "Você pode usar Disparada como ação bônus e, ao fazer isso, ganha pontos de vida temporários iguais ao bônus de proficiência. Usos iguais ao bônus de proficiência por descanso longo.",
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Powerful Build": "Você conta como um tamanho maior para capacidade de carga e para empurrar, arrastar ou erguer peso.",
+    "Relentless Endurance": "Quando cair a 0 pontos de vida sem morrer na hora, você fica com 1. Uma vez por descanso longo."
+  },
+  "races:shifter": {
+    "Bestial Instincts": "Proficiência numa perícia entre Acrobacia, Atletismo, Intimidação e Sobrevivência.",
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Shifting": "Como ação bônus, você assume a forma bestial por 1 minuto (ou até morrer ou voltar como ação bônus) e ganha pontos de vida temporários iguais a 2 × o bônus de proficiência, além do benefício da sua opção. Usos iguais ao bônus de proficiência por descanso longo.",
+    "Beasthide": "Pele de Fera: ao se transformar, ganha mais 1d6 pontos de vida temporários; transformado, +1 na CA.",
+    "Longtooth": "Presa Longa: ao se transformar, e como ação bônus nos turnos seguintes, ataque desarmado com as presas causando {{damage info|1d6|piercing|modifier = melee}}.",
+    "Swiftstride": "Passo Veloz: transformado, +3 m de deslocamento; quando uma criatura termina o turno a até 1,5 m, use a reação para se mover até 3 m sem provocar ataques de oportunidade.",
+    "Wildhunt": "Caçada Selvagem: transformado, vantagem nos testes de Sabedoria, e nenhuma criatura a até 9 m ataca você com vantagem (a menos que esteja incapacitado)."
+  },
+  "races:yuan-ti": {
+    "Darkvision": "Visão no escuro de 18 m: penumbra como luz plena e escuridão como penumbra (só em tons de cinza).",
+    "Magic Resistance": "Vantagem nos testes de resistência contra magias.",
+    "Poison Resilience": "Vantagem nos testes de resistência para evitar ou encerrar a condição envenenado, e resistência a dano de veneno.",
+    "Serpentine Spellcasting": "Você conhece Rajada de Veneno e conjura Amizade Animal à vontade (só em serpentes). No 3º nível, conjura Sugestão com este traço uma vez por descanso longo (ou com espaços de 2º nível ou mais). Atributo: Inteligência, Sabedoria ou Carisma."
+  }
+}

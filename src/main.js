@@ -2,7 +2,7 @@ import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import App from './App.vue'
 import HubView from './hub/HubView.vue'
-import UniverseHome from './components/UniverseHome.vue'
+import SistemaHome from './components/SistemaHome.vue'
 import ChapterView from './components/ChapterView.vue'
 import SheetHost from './components/SheetHost.vue'
 import BuilderHost from './components/BuilderHost.vue'
@@ -24,14 +24,19 @@ const masterRoutes = import.meta.env.DEV
       { path: '/jogos/card-brawl/mestre/configuracoes', name: 'mestre-configuracoes', component: () => import('./games/card-brawl/master/ConfigEditor.vue') },
     ]
   : []
+// Campanhas (Wiki de Campanha): o gerenciador também é só do servidor local; os dados ficam no
+// localStorage e são publicados exportando o JSON para public/stories/<id>.json.
+const campanhasRoutes = import.meta.env.DEV
+  ? [{ path: '/campanhas/mestre/:campanha?/:pagina?', name: 'campanhas-mestre', component: () => import('./stories/gm/MestreCampanhas.vue') }]
+  : []
 import './styles/main.css'
 import './styles/sheet.css'
 import './styles/wizard.css'
 import './hub/hub.css'
-import universes from './universes/index.js'
-import { registerUniverses, getUniverse, active } from './core/universe.js'
+import sistemas from './systems/index.js'
+import { registerSistemas, getSistema, active } from './core/sistema.js'
 
-registerUniverses(universes)
+registerSistemas(sistemas)
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -39,9 +44,19 @@ const router = createRouter({
     { path: '/', name: 'hub', component: HubView },
     { path: '/jogos/card-brawl/jogar/:screen?', name: 'jogar', component: GameHost },
     ...masterRoutes,
+    ...campanhasRoutes,
+    // Wiki dos jogadores: a campanha publicada em public/stories/<id>.json (no site publicado também)
+    { path: '/campanhas/:campanha/:pagina?', name: 'campanhas-wiki', component: () => import('./stories/wiki/WikiCampanhas.vue') },
+    { path: '/campanhas', redirect: '/' },
+    // o modelo de um sistema (D&D 5E…), na mesma Wiki das campanhas
+    // (só no npm run dev: é visão do Mestre; os jogadores veem o sistema pelas fichas)
+    ...(import.meta.env.DEV ? [{ path: '/sistemas/:sistema/:pagina?', name: 'campanhas-sistema', component: () => import('./stories/wiki/WikiCampanhas.vue') }] : []),
+    { path: '/sistemas', redirect: '/' },
+    // Histórias virou Campanhas: links antigos continuam funcionando
+    { path: '/historias/:rest(.*)*', redirect: to => '/campanhas/' + [].concat(to.params.rest ?? []).join('/') },
     { path: '/jogos/:g/wiki/:sec?/:id?', name: 'jogo', component: WikiHost },
     { path: '/jogos/:g', redirect: to => `/jogos/${to.params.g}/wiki` },
-    { path: '/:u', name: 'home', component: UniverseHome },
+    { path: '/:u', name: 'home', component: SistemaHome },
     { path: '/:u/ficha/:id?', name: 'ficha', component: SheetHost },
     { path: '/:u/construir/:id?', name: 'construir', component: BuilderHost },
     { path: '/:u/:cap/:a?/:b?', name: 'cap', component: ChapterView }
@@ -54,12 +69,12 @@ const router = createRouter({
   }
 })
 
-// Ativa o universo da rota. Links antigos, sem universo (#/regras/...), seguem para a Vanguarda.
+// Ativa o sistema da rota. Links antigos, sem sistema (#/regras/...), seguem para a Vanguarda.
 router.beforeEach(to => {
-  if (to.name === 'hub' || to.name === 'jogo' || to.name === 'jogar' || String(to.name).startsWith('mestre')) { active.id = null; return true }
+  if (to.name === 'hub' || to.name === 'jogo' || to.name === 'jogar' || String(to.name).startsWith('mestre') || String(to.name).startsWith('campanhas')) { active.id = null; return true }
   const u = to.params.u
-  if (getUniverse(u)) { active.id = u; return true }
-  const legacy = getUniverse('vanguarda')
+  if (getSistema(u)) { active.id = u; return true }
+  const legacy = getSistema('vanguarda')
   if (legacy && (u === 'ficha' || legacy.book.chapterById[u])) return { path: '/vanguarda' + to.fullPath }
   return { name: 'hub' }
 })

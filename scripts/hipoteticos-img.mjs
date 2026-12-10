@@ -1,6 +1,6 @@
-// Prepara as imagens do universo Hipotéticos em public/img/hipoteticos:
-//  - militantes/<background>.jpg   retratos dos Backgrounds (nome = slug do arquivo, sem os erros de digitação)
-//  - candidatos/<nome>.jpg          Hipotéticos de exemplo e a Suprema Corte
+// Prepara as imagens do sistema Hipotéticos em public/img/hypotheticals:
+//  - militants/<background>.jpg    retratos dos Backgrounds (nome = slug do arquivo, sem os erros de digitação)
+//  - candidates/<nome>.jpg          Hipotéticos de exemplo e a Suprema Corte
 //  - capa.jpg, emblema.png (a urna amarrada da capa), favicon.png
 // uso: node scripts/hipoteticos-img.mjs
 import fs from 'fs'
@@ -9,8 +9,8 @@ import { fileURLToPath } from 'url'
 import { Jimp } from 'jimp'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SRC = path.resolve(root, '../Hipotéticos/Artes')
-const OUT = path.resolve(root, 'public/img/hipoteticos')
+const SRC = path.resolve(root, '../systems/hypotheticals/art')
+const OUT = path.resolve(root, 'public/img/hypotheticals')
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\.[a-z]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 // arquivos que não são Backgrounds
@@ -25,14 +25,14 @@ const ALIAS = {
 }
 
 async function main() {
-  for (const d of ['militantes', 'candidatos']) fs.mkdirSync(path.join(OUT, d), { recursive: true })
+  for (const d of ['militants', 'candidates']) fs.mkdirSync(path.join(OUT, d), { recursive: true })
 
   for (const f of fs.readdirSync(SRC)) {
     const s = slug(f)
     if (s === 'capa') continue
     const img = await Jimp.read(path.join(SRC, f))
     img.resize({ w: 640 })
-    const dir = CANDIDATOS.includes(s) ? 'candidatos' : 'militantes'
+    const dir = CANDIDATOS.includes(s) ? 'candidates' : 'militants'
     await img.write(path.join(OUT, dir, (ALIAS[s] || s) + '.jpg'), { quality: 82 })
   }
 

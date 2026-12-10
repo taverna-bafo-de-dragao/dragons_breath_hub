@@ -1,19 +1,23 @@
 <script setup>
-// Página inicial do HUB, em três categorias: Histórias (wikis em breve, num carrossel), Sistemas
-// (os livros de regras de cada universo) e Jogos.
+// Página inicial do HUB, em três categorias: Campanhas (as wikis de campanha, num carrossel), Sistemas
+// (os livros de regras de cada sistema) e Jogos.
 import { ref } from 'vue'
 import { ArrowRight, Plus, Gamepad2, BookOpen, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import games from '../games/index.js'
-import stories from './stories.js'
-import { universeList, asset } from '../core/universe.js'
+import stories from './campanhas.js'
+// ids das campanhas publicadas em public/stories/<id>.json (gerado no build pelo vite.config.js)
+import published from 'virtual:campanhas-publicadas'
+import { sistemaList, asset } from '../core/sistema.js'
 import { store } from '../core/store.js'
 
-const list = universeList()
-/** A animação das capas foi feita para 4 imagens; histórias com menos repetem as primeiras. */
+const list = sistemaList()
+/** A animação das capas foi feita para 4 imagens; campanhas com menos repetem as primeiras. */
 const covers = s => Array.from({ length: Math.max(4, s.images.length) }, (_, i) => s.images[i % s.images.length]).slice(0, Math.max(4, s.images.length))
 const last = u => store.lastRead?.[u.id]
+/** A Campanha tem Wiki publicada: o cartão vira link. */
+const isPublished = s => published.includes(s.id)
 
-/** O carrossel de Histórias anda uma "página" (a largura visível) por clique. */
+/** O carrossel de Campanhas anda uma "página" (a largura visível) por clique. */
 const track = ref(null)
 const slide = dir => track.value?.scrollBy({ left: dir * track.value.clientWidth * 0.9, behavior: 'smooth' })
 </script>
@@ -25,32 +29,34 @@ const slide = dir => track.value?.scrollBy({ left: dir * track.value.clientWidth
     <section class="hub-stories">
       <header class="hub-sub s-head">
         <div>
-          <span class="hub-kicker">Wikis de universos</span>
-          <h2>Histórias</h2>
-          <p>Tudo de cada universo: personagens, eventos e histórias.</p>
+          <span class="hub-kicker">Wikis de campanha</span>
+          <h2>Campanhas</h2>
+          <p>Tudo de cada campanha: personagens, eventos e histórias.</p>
         </div>
         <div class="s-nav">
-          <button class="s-arrow" aria-label="Histórias anteriores" @click="slide(-1)"><ChevronLeft :size="22" /></button>
-          <button class="s-arrow" aria-label="Próximas histórias" @click="slide(1)"><ChevronRight :size="22" /></button>
+          <button class="s-arrow" aria-label="Campanhas anteriores" @click="slide(-1)"><ChevronLeft :size="22" /></button>
+          <button class="s-arrow" aria-label="Próximas campanhas" @click="slide(1)"><ChevronRight :size="22" /></button>
         </div>
       </header>
       <div ref="track" class="s-track">
-        <article v-for="s in stories" :key="s.id" class="s-card" :aria-label="s.name + ', em breve'">
+        <component :is="isPublished(s) ? 'RouterLink' : 'article'" v-for="s in stories" :key="s.id" class="s-card" :class="{ 's-live': isPublished(s) }"
+          v-bind="isPublished(s) ? { to: '/campanhas/' + s.id, 'aria-label': 'Abrir a Wiki de ' + s.name } : { 'aria-label': s.name + ', em breve' }">
           <div class="s-cover" aria-hidden="true">
             <img v-for="(img, i) in covers(s)" :key="i" :src="img" alt="" loading="lazy" :style="{ '--i': i, '--n': 4 }" />
           </div>
           <div class="s-body">
-            <span class="s-soon">Em breve</span>
+            <span v-if="isPublished(s)" class="s-soon s-open"><BookOpen :size="13" /> Wiki</span>
+            <span v-else class="s-soon">Em breve</span>
             <h3 class="s-name">{{ s.name }}</h3>
           </div>
-        </article>
+        </component>
       </div>
     </section>
 
     <header class="hub-sub hub-systems">
       <span class="hub-kicker">Livros de regras</span>
       <h2>Sistemas</h2>
-      <p>Cada universo é um livro completo, com regras, visual e ferramentas próprios.</p>
+      <p>Cada sistema é um livro completo, com regras, visual e ferramentas próprios.</p>
     </header>
 
     <div class="hub-grid">
@@ -74,11 +80,12 @@ const slide = dir => track.value?.scrollBy({ left: dir * track.value.clientWidth
         <RouterLink v-if="last(u)" class="u-continue" :to="last(u).path">Continuar: <b>{{ last(u).title }}</b></RouterLink>
       </article>
 
+
       <article class="u-card u-soon">
         <div class="u-body">
           <span class="u-soon-ic"><Plus :size="34" /></span>
-          <h2 class="u-name">Próximo universo</h2>
-          <p class="u-pitch">O HUB foi feito para crescer: cada novo universo entra com seu livro, seu tema e suas ferramentas, sem mexer nos outros.</p>
+          <h2 class="u-name">Próximo sistema</h2>
+          <p class="u-pitch">O HUB foi feito para crescer: cada novo sistema entra com seu livro, seu tema e suas ferramentas, sem mexer nos outros.</p>
         </div>
       </article>
     </div>
