@@ -1,4 +1,4 @@
-// Wiki dos jogadores: carrega a campanha publicada (public/stories/<id>.json) uma vez por sessão.
+// Wiki dos jogadores: carrega a campanha publicada (dragons_breath_lore/campaigns/<id>.json) uma vez por sessão.
 // O arquivo passa pelo mesmo fromFile do importar, então dados velhos ou editados à mão são corrigidos.
 import { fromFile } from '../model'
 import { loadTemplate, templateOf } from '../systems'

@@ -1,6 +1,26 @@
-# HUB — Livros básicos interativos
+# Taverna Bafo de Dragão — Hub
 
 Site em Vue 3 + Vite que reúne vários sistemas de RPG, cada um com seu livro, suas regras e seu visual. A página inicial é o seletor de sistemas.
+
+## A lore fica em outro projeto
+
+As campanhas publicadas, os mundos e o material de origem dos sistemas ficam em [`dragons_breath_lore`](https://github.com/domini-crusader/dragons_breath_lore), que precisa estar **ao lado** deste projeto:
+
+```
+C:\Projetos\
+  dragons_breath_hub\     este projeto
+  dragons_breath_lore\    a lore
+```
+
+Outro lugar: defina `LORE_DIR` (caminho relativo a este projeto ou absoluto). O que o Hub usa da lore:
+
+| Lore | Uso no Hub |
+|---|---|
+| `campaigns/<id>.json` | Wiki das campanhas. Servido em `stories/<id>.json` no `npm run dev` e copiado para `dist/stories/` no build |
+| `campaigns/_history/<id>/` | Versão anterior, gravada pelo botão **Publicar** do gerenciador |
+| `systems/<sistema>/` | Fonte dos scripts de conteúdo e imagens (`scripts/*.mjs`) |
+
+O Hub é o único projeto que grava na lore, e só em `campaigns/`. Depois de publicar, faça o commit no repositório da lore.
 
 | Sistema | Gênero | Rota |
 |---|---|---|
@@ -58,7 +78,6 @@ src/
     hypotheticals/       content/ (gerado), lib/ (livro, termos e glossário, ícones), components/ (Backgrounds, mapa, calculadora), theme.css
   styles/main.css        estilos comuns (o tema padrão é o da Vanguarda)
 public/img/<pasta>/     artes de cada sistema (vanguard, desolation, hypotheticals); public/img/stories e games: capas do Hub
-public/stories/          campanhas publicadas (<id>.json); stories-backup/ guarda as versões anteriores
 scripts/                 gen-icons.mjs, logo.mjs (Vanguarda), desolacao-img.mjs, hipoteticos-content.mjs, hipoteticos-img.mjs
 ```
 
@@ -87,14 +106,14 @@ Links internos do conteúdo (`#/regras/...`) ganham sozinhos o prefixo do sistem
 
 ## Ícones e imagens
 
-- `scripts/gen-icons.mjs` gera `src/core/icons.js` só com os ícones usados: a relação da Vanguarda (`../systems/vanguard/docs/Projeto Vanguarda - Relacao de Icones.csv`), a do Desolação (`src/systems/desolation/icons.json`) e os nomes MDI citados no código. Rode de novo sempre que uma relação mudar:
+- `scripts/gen-icons.mjs` gera `src/core/icons.js` só com os ícones usados: a relação da Vanguarda (`../dragons_breath_lore/systems/vanguard/docs/Projeto Vanguarda - Relacao de Icones.csv`), a do Desolação (`src/systems/desolation/icons.json`) e os nomes MDI citados no código. Rode de novo sempre que uma relação mudar:
 
 ```bash
 node scripts/gen-icons.mjs
 ```
 
 - `scripts/logo.mjs` gera os logos da Vanguarda em `public/img/vanguard/`.
-- `scripts/desolacao-img.mjs` prepara as imagens do Desolação a partir de `../systems/desolation/images`: retratos das Especialidades, cenários convertidos para preto e branco (usados como fundo), logo, emblema e favicon.
-- `scripts/hipoteticos-content.mjs` importa o livro `../systems/hypotheticals/Hipotéticos — Livro de Regras.md` para `src/systems/hypotheticals/content/` (limpa a formatação, divide em capítulos, transforma as tabelas de Backgrounds em cartões e insere o mapa e a calculadora). Rode de novo sempre que o livro mudar; não edite os capítulos gerados à mão.
-- `scripts/hipoteticos-img.mjs` prepara as artes de `../systems/hypotheticals/art`: retratos dos Backgrounds, candidatos de exemplo, capa, emblema (a urna da capa) e favicon. O logo é `public/img/hypotheticals/logo-hipoteticos.svg`.
+- `scripts/desolacao-img.mjs` prepara as imagens do Desolação a partir de `../dragons_breath_lore/systems/desolation/images`: retratos das Especialidades, cenários convertidos para preto e branco (usados como fundo), logo, emblema e favicon.
+- `scripts/hipoteticos-content.mjs` importa o livro `../dragons_breath_lore/systems/hypotheticals/Hipotéticos — Livro de Regras.md` para `src/systems/hypotheticals/content/` (limpa a formatação, divide em capítulos, transforma as tabelas de Backgrounds em cartões e insere o mapa e a calculadora). Rode de novo sempre que o livro mudar; não edite os capítulos gerados à mão.
+- `scripts/hipoteticos-img.mjs` prepara as artes de `../dragons_breath_lore/systems/hypotheticals/art`: retratos dos Backgrounds, candidatos de exemplo, capa, emblema (a urna da capa) e favicon. O logo é `public/img/hypotheticals/logo-hipoteticos.svg`.
 - Créditos: inclui material do System Reference Document 5.1 (SRD 5.1), da Wizards of the Coast LLC, licenciado sob a Creative Commons Atribuição 4.0 Internacional (https://creativecommons.org/licenses/by/4.0/legalcode). Ícones: Material Design Icons (Pictogrammers, Apache 2.0) e Font Awesome Free (CC BY 4.0). O crédito do SRD aparece no rodapé do HUB e precisa continuar lá. Mapa do Bostil (Hipotéticos): @svg-maps/brazil (Victor Cazanave), baseado em MapSVG, CC BY 4.0, em src/systems/hypotheticals/lib/brasil-map.js; o crédito aparece embaixo do mapa.

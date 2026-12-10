@@ -221,7 +221,7 @@ export interface Campaign {
   updated: number
 }
 
-/** O arquivo exportado (backup do Mestre e o publicado em public/stories/<id>.json). */
+/** O arquivo exportado (backup do Mestre e o publicado em dragons_breath_lore/campaigns/<id>.json). */
 export interface CampaignFile {
   format: 'campanhas'
   version: 1

@@ -9,7 +9,7 @@ import CampaignList from './CampaignList.vue'
 import CampaignEditor from './CampaignEditor.vue'
 import { provideCampaign } from '../campaignContext'
 import { publishedUrl } from '../wiki/load'
-// ids de public/stories/<id>.json (gerado pelo vite.config.js)
+// ids de dragons_breath_lore/campaigns/<id>.json (gerado pelo vite.config.js)
 import published from 'virtual:campanhas-publicadas'
 import '../campanhas.css'
 
@@ -45,7 +45,7 @@ onMounted(() => { document.title = 'Campanhas · Mestre' })
     <CampaignEditor v-else-if="campaign" :campaign="campaign" :page-id="pageId" />
     <div v-else-if="campaignId" class="hs-empty hs-wide">
       <h2>Campanha não encontrada</h2>
-      <p>Não há campanha <code>{{ campaignId }}</code> neste navegador. Ela não foi publicada (public/stories/) nem criada aqui.</p>
+      <p>Não há campanha <code>{{ campaignId }}</code> neste navegador. Ela não foi publicada (dragons_breath_lore/campaigns/) nem criada aqui.</p>
       <RouterLink class="btn" to="/campanhas/mestre">Ver campanhas</RouterLink>
     </div>
     <CampaignList v-else />

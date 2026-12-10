@@ -172,7 +172,7 @@ watch(() => props.pageId, () => { creating.value = false })
           <b>{{ sysId ? 'Ocultas no sistema' : 'Ocultas nesta campanha' }} ({{ hiddenPages.length }})</b>
           <ul class="hs-pf-chips"><li v-for="h in hiddenPages" :key="h.id" class="chip">{{ h.title }}<button type="button" title="Mostrar de novo" :aria-label="`Mostrar ${h.title}`" @click="unhide(h.id)"><Eye :size="12" /></button></li></ul>
         </div>
-        <p v-if="!sysId" class="hs-meta">Id <code>{{ campaign.id }}</code>. Para publicar, salve o JSON exportado como <code>public/stories/{{ campaign.id }}.json</code>.</p>
+        <p v-if="!sysId" class="hs-meta">Id <code>{{ campaign.id }}</code>. Para publicar, salve o JSON exportado como <code>dragons_breath_lore/campaigns/{{ campaign.id }}.json</code>.</p>
         <div class="hs-counts">
           <div v-for="c in counts" :key="c.id"><b>{{ c.n }}</b><span>{{ c.label }}</span></div>
         </div>

@@ -1,4 +1,4 @@
-// Importa o livro do Hipotéticos ("../systems/hypotheticals/Hipotéticos — Livro de Regras.md") para
+// Importa o livro do Hipotéticos ("../dragons_breath_lore/systems/hypotheticals/Hipotéticos — Livro de Regras.md") para
 // src/systems/hypotheticals/content/*.js, no Markdown estendido do HUB:
 //  - limpa os artefatos do editor (negrito picotado "****", células quebradas com "\", LaTeX);
 //  - divide o livro em capítulos e páginas (cada "##" do livro vira uma página "#");
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'url'
 import { FIELDS, NIVEIS, ALVOS, DURS, EFEITOS } from '../src/systems/hypotheticals/lib/powers.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SRC = path.resolve(root, '../systems/hypotheticals/Hipotéticos — Livro de Regras.md')
+const SRC = path.resolve(root, '../dragons_breath_lore/systems/hypotheticals/Hipotéticos — Livro de Regras.md')
 const OUT = path.resolve(root, 'src/systems/hypotheticals/content')
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 

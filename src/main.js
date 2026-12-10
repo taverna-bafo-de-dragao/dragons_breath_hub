@@ -25,7 +25,7 @@ const masterRoutes = import.meta.env.DEV
     ]
   : []
 // Campanhas (Wiki de Campanha): o gerenciador também é só do servidor local; os dados ficam no
-// localStorage e são publicados exportando o JSON para public/stories/<id>.json.
+// localStorage e são publicados exportando o JSON para dragons_breath_lore/campaigns/<id>.json.
 const campanhasRoutes = import.meta.env.DEV
   ? [{ path: '/campanhas/mestre/:campanha?/:pagina?', name: 'campanhas-mestre', component: () => import('./stories/gm/MestreCampanhas.vue') }]
   : []
@@ -45,7 +45,7 @@ const router = createRouter({
     { path: '/jogos/card-brawl/jogar/:screen?', name: 'jogar', component: GameHost },
     ...masterRoutes,
     ...campanhasRoutes,
-    // Wiki dos jogadores: a campanha publicada em public/stories/<id>.json (no site publicado também)
+    // Wiki dos jogadores: a campanha publicada em dragons_breath_lore/campaigns/<id>.json (no site publicado também)
     { path: '/campanhas/:campanha/:pagina?', name: 'campanhas-wiki', component: () => import('./stories/wiki/WikiCampanhas.vue') },
     { path: '/campanhas', redirect: '/' },
     // o modelo de um sistema (D&D 5E…), na mesma Wiki das campanhas

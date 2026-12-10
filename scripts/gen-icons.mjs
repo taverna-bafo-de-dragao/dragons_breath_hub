@@ -11,7 +11,7 @@ import * as mdi from '@mdi/js'
 import * as fa from '@fortawesome/free-solid-svg-icons'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const csvPath = path.resolve(root, '../systems/vanguard/docs/Projeto Vanguarda - Relacao de Icones.csv')
+const csvPath = path.resolve(root, '../dragons_breath_lore/systems/vanguard/docs/Projeto Vanguarda - Relacao de Icones.csv')
 const rows = fs.readFileSync(csvPath, 'utf8').replace(/^﻿/, '').split(/\r?\n/).slice(1).filter(Boolean).map(l => l.split(';'))
 
 const camel = (prefix, name) => prefix + name.split('-').map(s => s[0].toUpperCase() + s.slice(1)).join('')

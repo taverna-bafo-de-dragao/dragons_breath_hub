@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url'
 import { Jimp } from 'jimp'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SRC = path.resolve(root, '../systems/desolation/images')
+const SRC = path.resolve(root, '../dragons_breath_lore/systems/desolation/images')
 const OUT = path.resolve(root, 'public/img/desolation')
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\.[a-z]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 

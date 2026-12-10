@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Wiki dos jogadores (#/campanhas/:campanha/:pagina?): lê a campanha publicada em
-// public/stories/<id>.json. Só leitura; quem edita é o Mestre, no gerenciador (npm run dev).
+// dragons_breath_lore/campaigns/<id>.json. Só leitura; quem edita é o Mestre, no gerenciador (npm run dev).
 // Também mostra o modelo de um sistema (#/sistemas/:sistema/:pagina?): raças, classes, magias…
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'

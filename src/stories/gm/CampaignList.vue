@@ -44,16 +44,16 @@ function create() {
 const toPublish = computed(() => list.value.filter(c => (stories as { id: string }[]).some(s => s.id === c.id)))
 const publishing = ref(false)
 async function publish() {
-  const names = toPublish.value.map(c => `• ${c.name} → public/stories/${c.id}.json`)
+  const names = toPublish.value.map(c => `• ${c.name} → dragons_breath_lore/campaigns/${c.id}.json`)
   const sys = SYSTEMS.filter(s => store.get(systemCampaignId(s.id))).map(s => `• Sistema ${s.name} → src/stories/systems/editions/${s.id}.json`)
   if (!names.length && !sys.length) { message.value = { kind: 'err', lines: ['Nada para publicar: nenhuma campanha ligada a uma campanha do Hub.'] }; return }
-  if (!confirm(`Publicar?\n\n${[...sys, ...names].join('\n')}\n\nO arquivo anterior de cada campanha fica guardado em stories-backup/.`)) return
+  if (!confirm(`Publicar?\n\n${[...sys, ...names].join('\n')}\n\nO arquivo anterior de cada campanha fica guardado em dragons_breath_lore/campaigns/_history/.`)) return
   await run(toPublish.value.map(c => c.id), 'all')
 }
 /** Publica uma campanha só (sem os sistemas). */
 async function publishOne(c: Campaign) {
   const hub = storyName(c.id) ? '' : '\n\nEla não está ligada a uma campanha do Hub: a Wiki dos jogadores só a abre pelo endereço direto.'
-  if (!confirm(`Publicar "${c.name}" em public/stories/${c.id}.json?\n\nO arquivo anterior fica guardado em stories-backup/.${hub}`)) return
+  if (!confirm(`Publicar "${c.name}" em dragons_breath_lore/campaigns/${c.id}.json?\n\nO arquivo anterior fica guardado em dragons_breath_lore/campaigns/_history/.${hub}`)) return
   await run([c.id], [], c.id)
 }
 /** Publica um sistema só: as edições do Mestre em src/stories/systems/editions/<id>.json. */
@@ -75,7 +75,7 @@ async function run(ids: string[], systemIds: string[] | 'all', key = 'all') {
 }
 
 function remove(c: Campaign) {
-  if (!confirm(`Excluir a campanha "${c.name}" e as ${Object.keys(c.pages).length} páginas dela deste navegador?\n\nNão dá para desfazer aqui; se ela foi publicada, volta do arquivo em public/stories/ ao abrir o Mestre de novo.`)) return
+  if (!confirm(`Excluir a campanha "${c.name}" e as ${Object.keys(c.pages).length} páginas dela deste navegador?\n\nNão dá para desfazer aqui; se ela foi publicada, volta do arquivo em dragons_breath_lore/campaigns/ ao abrir o Mestre de novo.`)) return
   store.remove(c.id)
 }
 
@@ -95,7 +95,7 @@ const when = (t: number) => new Date(t).toLocaleString('pt-BR', { dateStyle: 'sh
       <div>
         <span class="hub-kicker">Mestre</span>
         <h1>Campanhas</h1>
-        <p>Campanhas da Wiki. Ficam salvas neste navegador; <b>Publicar</b> grava as do Hub em <code>public/stories/</code> e as edições do sistema.</p>
+        <p>Campanhas da Wiki. Ficam salvas neste navegador; <b>Publicar</b> grava as do Hub em <code>dragons_breath_lore/campaigns/</code> e as edições do sistema.</p>
       </div>
       <div class="hs-actions">
         <RouterLink class="btn ghost" to="/"><LayoutGrid :size="16" /> Hub</RouterLink>
@@ -170,12 +170,12 @@ const when = (t: number) => new Date(t).toLocaleString('pt-BR', { dateStyle: 'sh
           </div>
         </RouterLink>
         <div class="hs-card-tools">
-          <button class="btn ghost sm" :disabled="publishing" title="Grava esta campanha em public/stories/" @click="publishOne(c)"><Send :size="15" /> {{ busy === c.id ? 'Publicando…' : 'Publicar' }}</button>
+          <button class="btn ghost sm" :disabled="publishing" title="Grava esta campanha em dragons_breath_lore/campaigns/" @click="publishOne(c)"><Send :size="15" /> {{ busy === c.id ? 'Publicando…' : 'Publicar' }}</button>
           <button class="btn ghost sm" title="Baixar o JSON" @click="downloadCampaign(store, c.id)"><Download :size="15" /> JSON</button>
           <button class="btn ghost sm icon" title="Excluir campanha" aria-label="Excluir campanha" @click="remove(c)"><Trash2 :size="15" /></button>
         </div>
       </article>
     </div>
-    <p v-else class="hs-empty">Nenhuma campanha ainda. Crie uma acima; as publicadas em public/stories/ aparecem aqui sozinhas.</p>
+    <p v-else class="hs-empty">Nenhuma campanha ainda. Crie uma acima; as publicadas em dragons_breath_lore/campaigns/ aparecem aqui sozinhas.</p>
   </div>
 </template>

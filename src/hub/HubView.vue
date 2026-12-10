@@ -5,7 +5,7 @@ import { ref } from 'vue'
 import { ArrowRight, Plus, Gamepad2, BookOpen, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import games from '../games/index.js'
 import stories from './campanhas.js'
-// ids das campanhas publicadas em public/stories/<id>.json (gerado no build pelo vite.config.js)
+// ids das campanhas publicadas em dragons_breath_lore/campaigns/<id>.json (gerado no build pelo vite.config.js)
 import published from 'virtual:campanhas-publicadas'
 import { sistemaList, asset } from '../core/sistema.js'
 import { store } from '../core/store.js'

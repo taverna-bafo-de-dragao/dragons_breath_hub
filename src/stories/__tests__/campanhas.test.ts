@@ -1228,7 +1228,7 @@ describe('Religiões: Panteão › Religião › Divindade', () => {
     expect(back.pages[bane].deity!.alignment).toBe('lm')
   })
   it('Os Céus de Etéria carrega o panteão de Faerûn sem problemas', async () => {
-    const raw = (await import('../../../public/stories/os-ceus-de-eteria.json')).default
+    const raw = (await import('@lore/campaigns/os-ceus-de-eteria.json')).default
     // Etéria usa o sistema D&D 5E: as raças do SRD vêm do modelo
     const dnd = fromFile((await import('../systems/dnd5e.json')).default).campaign!
     const r = fromFile(JSON.parse(JSON.stringify(raw)), id => (id === 'dnd5e' ? dnd : null))
@@ -1588,13 +1588,13 @@ describe('Publicar', () => {
     const written: string[] = [], published: string[] = []
     const s = createStore(memory(), () => null, () => [sys],
       async id => { written.push(id); return '' },
-      async (id, text) => { published.push(id); return id === 'ruim' ? { error: 'falhou', file: '', backup: '' } : { error: '', file: `public/stories/${id}.json`, backup: JSON.parse(text).campaign.id === id ? 'b' : '' } })
+      async (id, text) => { published.push(id); return id === 'ruim' ? { error: 'falhou', file: '', backup: '' } : { error: '', file: `dragons_breath_lore/campaigns/${id}.json`, backup: JSON.parse(text).campaign.id === id ? 'b' : '' } })
     s.addSystems()
     s.create('Terra Devastada', 'terra-devastada'); s.create('Ruim', 'ruim'); s.create('Avulsa', 'avulsa')
     const r = await s.publish(['terra-devastada', 'ruim', 'nao-existe'])
     expect(written).toEqual(['dnd5e'])
     expect(published).toEqual(['terra-devastada', 'ruim'])
-    expect(r.done.some(l => l.includes('public/stories/terra-devastada.json (anterior em b)'))).toBe(true)
+    expect(r.done.some(l => l.includes('dragons_breath_lore/campaigns/terra-devastada.json (anterior em b)'))).toBe(true)
     expect(r.errors).toEqual(['Ruim: falhou'])
     expect(s.state.error).toMatch(/falhou/)
   })
@@ -1603,7 +1603,7 @@ describe('Publicar', () => {
     const written: string[] = [], published: string[] = []
     const s = createStore(memory(), () => null, () => [sys],
       async id => { written.push(id); return '' },
-      async id => { published.push(id); return { error: '', file: `public/stories/${id}.json`, backup: '' } })
+      async id => { published.push(id); return { error: '', file: `dragons_breath_lore/campaigns/${id}.json`, backup: '' } })
     s.addSystems()
     s.create('Avulsa', 'avulsa')
     await s.publish(['avulsa'], [])

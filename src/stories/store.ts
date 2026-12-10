@@ -1,6 +1,6 @@
 // Campanhas: as Campanhas do Mestre, guardadas no localStorage deste navegador.
 // Cada campanha fica numa chave própria (`campanhas/campanha/<id>`) e a lista de ids em
-// `campanhas/indice`. Exportar gera o mesmo JSON que é publicado em public/stories/<id>.json.
+// `campanhas/indice`. Exportar gera o mesmo JSON que é publicado em dragons_breath_lore/campaigns/<id>.json.
 import { reactive } from 'vue'
 import { freeId, fromFile, newCampaign, slugify, stripTemplate, toFile } from './model'
 import { SYSTEMS, commitSystem, systemCampaign, systemIdOf, templateOf } from './systems'
@@ -54,7 +54,7 @@ const devWriter: SystemWriter = async (id, text) => {
   } catch (e) { return String((e as Error)?.message ?? e) }
 }
 
-/** Publica uma campanha (public/stories/<id>.json); devolve o erro ou '' e o backup do arquivo anterior. */
+/** Publica uma campanha (dragons_breath_lore/campaigns/<id>.json); devolve o erro ou '' e o backup do arquivo anterior. */
 export type CampaignPublisher = (id: string, text: string) => Promise<{ error: string; file: string; backup: string }>
 /** No servidor local, a rota /__campanhas/publicar (vite.config.js) grava o arquivo. */
 const devPublisher: CampaignPublisher = async (id, text) => {
@@ -151,7 +151,7 @@ export function createStore(
 
   /**
    * Publicar: grava agora as edições dos sistemas (sem esperar) e cada campanha de `ids` em
-   * public/stories/<id>.json. `systemIds`: quais sistemas ('all' = todos os carregados; [] = nenhum).
+   * dragons_breath_lore/campaigns/<id>.json. `systemIds`: quais sistemas ('all' = todos os carregados; [] = nenhum).
    * Devolve uma linha por arquivo e os erros.
    */
   async function publish(ids: string[], systemIds: string[] | 'all' = 'all'): Promise<{ done: string[]; errors: string[] }> {
@@ -254,7 +254,7 @@ let instance: CampanhasStore | null = null
 /** O store do navegador (criado na primeira chamada). */
 export const campanhas = (): CampanhasStore => (instance ??= createStore())
 
-/** Baixa o JSON da campanha como `<id>.json` (para backup ou para public/stories/). */
+/** Baixa o JSON da campanha como `<id>.json` (para backup ou para dragons_breath_lore/campaigns/). */
 export function downloadCampaign(store: CampanhasStore, id: string): boolean {
   const text = store.exportText(id)
   if (!text || typeof document === 'undefined') return false
