@@ -13,7 +13,8 @@
     "checkJs": false,
     "skipLibCheck": true,
     "jsx": "preserve",
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "paths": { "@lore/*": ["../dragons_breath_lore/*"] }
   },
-  "include": ["src/games/card-brawl/**/*.ts", "src/games/card-brawl/**/*.vue", "src/stories/**/*.ts", "src/stories/**/*.vue"]
+  "include": ["src/stories/**/*.ts", "src/stories/**/*.vue"]
 }

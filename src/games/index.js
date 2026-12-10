@@ -1,21 +1,22 @@
-// Jogos jogáveis no HUB. Cada jogo sempre abre sozinho, numa aba própria (botão Jogar), no
-// endereço `src`. Opcionalmente tem uma Wiki em #/jogos/<id>/wiki.
-// Card Brawl Tactics é feito em Web dentro do próprio HUB (src/games/card-brawl/play/, rota
-// #/jogos/card-brawl/jogar); os arquivos de som e efeitos ficam em public/games/card-brawl-web/.
-// Para adicionar um jogo: ponha a capa em public/img/games/ e acrescente-o aqui.
-import { defineAsyncComponent } from 'vue'
+// Jogos da Taverna no HUB. Cada jogo mora no próprio repositório e é publicado à parte (veja o
+// contrato de publicação em dragons_breath_games/docs/); aqui fica só o cartão, com os endereços.
+// Os dados do cartão vêm do game.json publicado pelo jogo. Para adicionar um jogo: ponha a capa em
+// public/img/games/ e acrescente-o aqui.
+
+const CARD_BRAWL = 'https://taverna-bafo-de-dragao.github.io/dragons_breath_card_brawl_web/'
 
 const GAMES = [
   {
     id: 'card-brawl',
     name: 'Card Brawl Tactics',
-    icon: './games/card-brawl-web/emblem-pixel.png',
+    url: CARD_BRAWL,
+    icon: CARD_BRAWL + 'games/card-brawl-web/emblem-pixel.png',
     genre: 'Jogo de cartas tático',
     tagline: 'Monte seu baralho de 20 cartas e invoque criaturas numa grade 16×12.',
     pitch: 'Duelo em turnos contra a IA: cada carta é uma criatura, magia ou equipamento, e a posição no tabuleiro decide o combate. Coleção, loja de pacotes e baralhos próprios; roda direto no navegador e o progresso fica salvo neste navegador.',
     cover: './img/games/card-brawl.jpg',
-    src: './#/jogos/card-brawl/jogar',
-    wiki: defineAsyncComponent(() => import('./card-brawl/CardWiki.vue'))
+    src: CARD_BRAWL + '#/jogos/card-brawl/jogar',
+    wiki: CARD_BRAWL + '#/jogos/card-brawl/wiki'
   }
 ]
 

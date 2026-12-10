@@ -1,7 +1,0 @@
-{
-  "card": "sfx/system/card_draw.wav",
-  "splash": "sfx/system/splash_art.mp3",
-  "equip": "sfx/system/equip.wav",
-  "cursor": "sfx/system/cursor.wav",
-  "select": "sfx/system/select.wav"
-}

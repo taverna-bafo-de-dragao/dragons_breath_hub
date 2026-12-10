@@ -106,7 +106,7 @@ const slide = dir => track.value?.scrollBy({ left: dir * track.value.clientWidth
               <p class="u-pitch">{{ g.pitch }}</p>
               <div class="g-actions">
                 <a class="u-enter" :href="g.src" target="_blank" rel="noopener" :aria-label="'Jogar ' + g.name"><Gamepad2 :size="18" /> Jogar</a>
-                <RouterLink v-if="g.wiki" class="u-enter g-wiki" :to="'/jogos/' + g.id + '/wiki'" :aria-label="'Wiki de ' + g.name"><BookOpen :size="18" /> Wiki</RouterLink>
+                <a v-if="g.wiki" class="u-enter g-wiki" :href="g.wiki" target="_blank" rel="noopener" :aria-label="'Wiki de ' + g.name"><BookOpen :size="18" /> Wiki</a>
               </div>
             </div>
           </div>

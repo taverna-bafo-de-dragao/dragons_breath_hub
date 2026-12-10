@@ -123,8 +123,6 @@
 .g-card .u-enter { text-decoration: none !important; }
 .g-card .u-enter:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #000; }
 .g-card .g-wiki { background: #13161d; color: #fff; border-color: #8be04e; }
-.in-game .dice-fab { display: none; }
-.in-game .main { width: 100%; }
 
 .g-name { display: flex; align-items: center; gap: 10px; }
 .g-icon { width: 1.6em; height: 1.6em; object-fit: contain; flex: none; }

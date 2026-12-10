@@ -10,22 +10,18 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "patch": "node scripts/card-brawl-patch.mjs"
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@mdi/js": "^7.4.47",
     "fuse.js": "^7.5.0",
     "lucide-vue-next": "^1.0.0",
-    "pixelfx": "github:patch-gg/pixelfx#5294518ce7c72e48b6100a744596e0acf57f2826",
-    "pixi.js": "^8.22.0",
     "vue": "^3.5.43",
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.9",
-    "javascript-obfuscator": "^4.2.2",
     "jimp": "^1.6.1",
     "typescript": "^5.9.3",
     "vite": "^8.3.4",

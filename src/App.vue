@@ -12,11 +12,7 @@ import { U, active, asset } from './core/sistema.js'
 const route = useRoute()
 const router = useRouter()
 const inHub = computed(() => !active.id)
-// páginas do Card Brawl (jogo, Wiki e Mestre): sem a barra do topo nem a bandeja de dados
-const cardBrawl = computed(() => route.name === 'jogar' || String(route.name ?? '').startsWith('mestre') || (route.name === 'jogo' && route.params.g === 'card-brawl'))
 const pageKey = computed(() => {
-  if (route.name === 'jogo') return 'jogo/' + route.params.g
-  if (route.name === 'jogar') return 'jogar'
   // Campanhas: a mesma tela entre páginas, para o editor não perder o que está aberto
   if (String(route.name ?? '').startsWith('campanhas')) return String(route.name)
   if (inHub.value) return 'hub'
@@ -37,7 +33,7 @@ watch(() => active.id, id => {
   store.power = null; store.search.open = false
 }, { immediate: true })
 
-// Hub e Wiki dos jogos não têm sistema ativo, então o watch acima não dispara entre eles:
+// Hub e Campanhas não têm sistema ativo, então o watch acima não dispara entre eles:
 // ao voltar para o Hub, a aba ficava com o título da última carta aberta.
 watch(() => route.name, name => { if (name === 'hub') document.title = 'Taverna Bafo de Dragão - HUB' })
 
@@ -123,9 +119,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app" :class="{ 'nav-open': store.nav.open, 'in-hub': inHub, 'nav-mini': store.navMini, 'in-game': route.name === 'jogo' || route.name === 'jogar', 'full-game': route.name === 'jogar', 'no-topbar': cardBrawl }">
-    <!-- O Card Brawl (jogo, Wiki, Mestre) ocupa a tela inteira: sem a barra do topo nem a bandeja de dados -->
-    <TopBar v-if="!cardBrawl" />
+  <div class="app" :class="{ 'nav-open': store.nav.open, 'in-hub': inHub, 'nav-mini': store.navMini }">
+    <TopBar />
     <div class="shell">
       <SideNav v-if="!inHub" />
       <main class="main" id="conteudo">
@@ -135,7 +130,7 @@ onBeforeUnmount(() => {
       </main>
     </div>
     <div class="scrim" v-if="store.nav.open" @click="store.nav.open = false"></div>
-    <DiceTray v-if="!cardBrawl" />
+    <DiceTray />
     <component v-if="U()?.powers?.drawer" :is="U().powers.drawer" />
     <SearchPalette v-if="!inHub" />
     <TipLayer />

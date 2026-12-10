@@ -28,23 +28,11 @@ O Hub é o único projeto que grava na lore, e só em `campaigns/`. Depois de pu
 | Desolação | Survival horror, pós-apocalíptico | `#/desolacao` |
 | Hipotéticos | Sátira política, eleições | `#/hipoteticos` |
 
-Abaixo dos sistemas fica a seção **Jogos**. Cada jogo é um export Web do Godot em `public/games/<id>/`, aberto sozinho em nova aba pelo botão Jogar; a lista fica em `src/games/index.js`.
+Abaixo dos sistemas fica a seção **Jogos**. Os jogos não moram no Hub: cada um tem o próprio repositório e é publicado à parte ([dragons_breath_games](https://github.com/taverna-bafo-de-dragao/dragons_breath_games)). O Hub só mostra o cartão do jogo, com os botões Jogar e Wiki apontando para o endereço publicado; a lista fica em `src/games/index.js`. Links antigos (`#/jogos/<id>/...`) seguem para o jogo publicado.
 
-| Jogo | Arquivos | Wiki |
-|---|---|---|
-| Card Brawl Tactics | `public/games/card-brawl/` | `#/jogos/card-brawl/wiki` (dados em `public/wiki/card-brawl/`) |
-
-O export e os dados da Wiki são **gerados pelo projeto do jogo**; não edite à mão. Na pasta do projeto Godot:
-
-```bash
-../Godot_v4.6.2-stable_win64_console.exe --headless --path . --export-release "Web"
-```
-
-```bash
-../Godot_v4.6.2-stable_win64_console.exe --headless --path . -s res://tools/export_wiki.gd -- "<caminho do Site>/public/wiki/card-brawl"
-```
-
-O `index.pck` do jogo tem cerca de 73 MB (abaixo do limite de 100 MB por arquivo do GitHub).
+| Jogo | Publicado em |
+|---|---|
+| Card Brawl Tactics | https://taverna-bafo-de-dragao.github.io/dragons_breath_card_brawl_web/ |
 
 ## Rodar
 
@@ -70,7 +58,7 @@ src/
   components/            layout e blocos comuns (navegação, capítulo, tabelas, abas, cards, widgets de d20)
   hub/                   seletor de sistemas (HubView.vue, hub.css)
   stories/               Wiki das campanhas: gm/ (gerenciador do Mestre), wiki/, systems/ (modelos D&D 5E e editions/), img/
-  games/                 jogos do Hub (card-brawl/)
+  games/index.js         cartões dos jogos (endereços dos jogos publicados)
   systems/
     index.js             lista dos sistemas do HUB
     vanguard/            content/, lib/ (livro, termos, ícones, ficha), components/ (poderes, ficha), styles/

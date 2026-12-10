@@ -692,7 +692,3 @@ input[type="number"] { width: 80px; }
   .sidenav.nav-collapsed .sn-hub { justify-content: center; padding-left: 0; padding-right: 0; }
 }
 @media (max-width: 900px) { .sn-toggle { display: none; } }
-
-/* Card Brawl Tactics em tela cheia: a rota do jogo não tem barra do topo */
-.app.full-game, .app.no-topbar { --topbar: 0px; }
-.app.full-game .shell, .app.no-topbar .shell { min-height: 100vh; min-height: 100dvh; }
