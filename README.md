@@ -47,6 +47,15 @@ Abre em http://localhost:5173. Para gerar a versão estática (pasta `dist/`, fu
 npm run build
 ```
 
+## Publicar
+
+O Hub fica em https://taverna-bafo-de-dragao.github.io/dragons_breath_hub/ (GitHub Pages, branch `gh-pages`). O build é feito nesta máquina, porque precisa da lore, que é privada:
+
+```bash
+npm run publish:pages      # build + commit na gh-pages
+git push origin gh-pages   # publica
+```
+
 ## Estrutura
 
 ```
