@@ -4,7 +4,7 @@ Site em Vue 3 + Vite que reúne vários sistemas de RPG, cada um com seu livro, 
 
 ## A lore fica em outro projeto
 
-As campanhas publicadas, os mundos e o material de origem dos sistemas ficam em [`dragons_breath_lore`](https://github.com/domini-crusader/dragons_breath_lore), que precisa estar **ao lado** deste projeto:
+As campanhas publicadas, os mundos e o material de origem dos sistemas ficam em [`dragons_breath_lore`](https://github.com/taverna-bafo-de-dragao/dragons_breath_lore), que precisa estar **ao lado** deste projeto:
 
 ```
 C:\Projetos\
